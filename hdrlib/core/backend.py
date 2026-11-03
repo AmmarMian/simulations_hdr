@@ -307,12 +307,16 @@ def get_backend_module(backend: Union[str, "Backend"]) -> ModuleType:
 # ── Data movement ─────────────────────────────────────────────────────────────
 
 
+_MPS_DOWNCAST = {torch.float64: torch.float32, torch.complex128: torch.complex64}
+
+
 def get_data_on_device(data: Array, backend: Union[str, "Backend"]) -> Array:
     """Move *data* to the requested backend and device.
 
     Handles all pairwise conversions between numpy / torch / cupy / jax,
     including automatic float64→float32 downcasting when the target device
-    does not support float64 (torch-mps, jax-metal).
+    does not support float64 (torch-mps, jax-metal), and complex128→complex64
+    on torch-mps. jax-metal has no complex dtypes at all and raises.
 
     Parameters
     ----------
@@ -334,13 +338,11 @@ def get_data_on_device(data: Array, backend: Union[str, "Backend"]) -> Array:
 
     # ── torch target ──────────────────────────────────────────────────────
     if b.lib == "torch":
-        if isinstance(data, torch.Tensor):
-            return data.to(device=b.torch_device)
-        arr = to_numpy(data)
-        tensor = torch.from_numpy(arr)
-        # MPS does not support float64; downcast to float32 automatically
-        if b.is_mps and tensor.dtype == torch.float64:
-            tensor = tensor.float()
+        tensor = data if isinstance(data, torch.Tensor) else torch.from_numpy(to_numpy(data))
+        # MPS has no 64-bit floats: downcast float64 → float32 and
+        # complex128 → complex64 (complex64 itself is supported since torch 2.15).
+        if b.is_mps and tensor.dtype in _MPS_DOWNCAST:
+            tensor = tensor.to(_MPS_DOWNCAST[tensor.dtype])
         return tensor.to(device=b.torch_device)
 
     # ── cupy target ───────────────────────────────────────────────────────
@@ -384,7 +386,8 @@ def get_data_on_device(data: Array, backend: Union[str, "Backend"]) -> Array:
                 raise TypeError(
                     "JAX Metal backend does not support complex-valued arrays "
                     f"(got dtype {arr_np.dtype}). "
-                    "Use --backend jax-cpu for complex SAR data."
+                    "Use --backend torch-mps (complex64 on the Apple GPU) or "
+                    "jax-cpu for complex SAR data."
                 )
 
         # jax.device_put accepts a numpy array directly and places it on the
@@ -658,6 +661,42 @@ def concatenate(backend: Union[str, "Backend"], arrays: list[Array], axis: int =
 # ── Linear algebra helpers ────────────────────────────────────────────────────
 
 
+def batched_inv(X: Array) -> Array:
+    """Inverse of a stack of square matrices ``(..., n, n)``, on any backend.
+
+    Dispatches on the array rather than on a backend argument, like
+    :func:`to_numpy`, so it can replace ``be.linalg.inv`` wherever it appears.
+
+    The one divergence it absorbs: as of torch 2.15, MPS has complex64
+    ``linalg.solve`` but still no complex ``linalg.inv``. There the inverse is
+    computed as ``solve(X, I)``, which is the same LU factorisation underneath.
+
+    Parameters
+    ----------
+    X : Array
+        Square matrices of shape ``(..., n, n)``.
+
+    Returns
+    -------
+    Array
+        Inverses, same shape and dtype as *X*.
+    """
+    if isinstance(X, torch.Tensor):
+        if X.device.type == "mps" and X.is_complex():
+            eye = torch.eye(X.shape[-1], dtype=X.dtype, device=X.device)
+            return torch.linalg.solve(X, eye.expand_as(X))
+        return torch.linalg.inv(X)
+    if _is_cupy_array(X):
+        import cupy as cp
+
+        return cp.linalg.inv(X)
+    if _is_jax_array(X):
+        import jax.numpy as jnp
+
+        return jnp.linalg.inv(X)
+    return np.linalg.inv(X)
+
+
 def batched_eigh(
     backend: Union[str, "Backend"], X: Array, max_batch_size: int = 16000
 ) -> tuple[Array, Array]:
@@ -665,10 +704,10 @@ def batched_eigh(
 
     Device-specific behaviour:
 
-    * **JAX (any device, including Metal)**: uses ``jax.vmap`` over all batch
-      dimensions — no manual chunking, no MPS-style fallback needed.
-    * **torch-mps**: ``linalg.eigh`` is not implemented on MPS; falls back to
-      CPU transparently (2 transfers per call).
+    * **JAX**: uses ``jax.vmap`` over all batch dimensions — no manual
+      chunking. (jax-metal has no ``eigh`` lowering at all and fails here.)
+    * **torch-mps**: native since torch 2.15, real and complex64, and several
+      times faster than the CPU round-trip it used to need.
     * **CUDA (torch or cupy)**: chunks batches larger than *max_batch_size*
       to stay within cuSOLVER limits.
     * **Everything else**: direct ``linalg.eigh`` call.
@@ -689,7 +728,7 @@ def batched_eigh(
     b = _normalize_backend(backend)
     bm = get_backend_module(backend)
 
-    # JAX: vmap for efficient batched eigh on any device (Metal supported natively)
+    # JAX: vmap for efficient batched eigh (cpu / cuda; Metal has no eigh)
     if b.is_jax:
         import jax
 
@@ -698,11 +737,6 @@ def batched_eigh(
         for _ in range(batch_dims):
             eigh_fn = jax.vmap(eigh_fn)
         return eigh_fn(X)
-
-    # torch-mps: eigh not implemented on MPS; fall back to CPU
-    if b.is_mps:
-        eigvals, eigvecs = torch.linalg.eigh(X.cpu())
-        return eigvals.to(b.torch_device), eigvecs.to(b.torch_device)
 
     # CUDA (torch or cupy): chunk large batches to avoid cuSOLVER limits
     if b.is_cuda:
@@ -728,7 +762,7 @@ def batched_eigh(
                 eigenvectors = bm.concatenate(eigvecs_list, axis=0).reshape(X.shape)
             return eigenvalues, eigenvectors
 
-    # Default: numpy / cupy-cpu / torch-cpu
+    # Default: numpy / torch-cpu / torch-mps
     return bm.linalg.eigh(X)
 
 
@@ -1068,6 +1102,7 @@ def empty_cache(backend: Union[str, "Backend"]) -> None:
     """Release unused GPU memory held by the backend's allocator.
 
     * **torch-cuda**: calls ``torch.cuda.empty_cache()``.
+    * **torch-mps**: calls ``torch.mps.empty_cache()``.
     * **cupy**: frees all blocks in the default memory pool.
     * **jax**: no-op (JAX manages its own memory).
     * **CPU / numpy**: no-op.
@@ -1079,6 +1114,8 @@ def empty_cache(backend: Union[str, "Backend"]) -> None:
     b = _normalize_backend(backend)
     if b.is_torch and b.is_cuda:
         torch.cuda.empty_cache()
+    elif b.is_mps:
+        torch.mps.empty_cache()
     elif b.is_cupy:
         try:
             import cupy

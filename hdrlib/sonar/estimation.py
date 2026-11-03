@@ -10,6 +10,7 @@ from typing import Union
 import numpy as np
 
 from ..core.backend import (
+    batched_inv,
     Backend,
     Array,
     get_backend_module,
@@ -110,7 +111,7 @@ def two_array_tyler(
     history = np.full(iter_max, np.nan)
 
     for _iter in range(iter_max):
-        M_inv = be.linalg.inv(M_hat)   # (..., 2m, 2m) or (2m, 2m)
+        M_inv = batched_inv(M_hat)   # (..., 2m, 2m) or (2m, 2m)
         iM11 = M_inv[..., :m, :m]
         iM12 = M_inv[..., :m, m:]
         iM22 = M_inv[..., m:, m:]

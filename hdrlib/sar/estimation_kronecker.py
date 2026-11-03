@@ -8,6 +8,7 @@
 from typing import Tuple
 
 from ..core.backend import (
+    batched_inv,
     Array,
     get_backend_module,
     get_data_on_device,
@@ -178,8 +179,8 @@ def kronecker_mm_h1(
         B = be.where(mask, B_new, B)
         del A_new, B_new, delta_A, delta_B, mask
 
-    iA = be.linalg.inv(A)
-    iB = be.linalg.inv(B)
+    iA = batched_inv(A)
+    iB = batched_inv(B)
     tau = _kronecker_quadratic_forms(M_i, iA, iB, backend_name) / (a * b)  # (..., T, N)
 
     return A, B, tau
@@ -249,8 +250,8 @@ def kronecker_mm_h0(
         del A_new, B_new, delta_A, delta_B, mask
 
     # tau_n = mean_t Q_{t,n} / p  (average quadratic form over dates)
-    iA = be.linalg.inv(A)
-    iB = be.linalg.inv(B)
+    iA = batched_inv(A)
+    iB = batched_inv(B)
     Q = _kronecker_quadratic_forms(M_i_flat, iA, iB, backend_name)  # (..., T*N)
     Q = Q.reshape(*batch_shape, T, N)  # (..., T, N)
     tau = Q.mean(-2) / (a * b)  # mean over T: (..., N)
@@ -288,8 +289,8 @@ def _neg_log_likelihood_kronecker_scaled_gaussian(
     be = get_backend_module(backend_name)
     N, p = X.shape[-2], X.shape[-1]
     M_i = X.reshape(*X.shape[:-1], a, b).swapaxes(-1, -2)  # (..., N, b, a)
-    iA = be.linalg.inv(A)
-    iB = be.linalg.inv(B)
+    iA = batched_inv(A)
+    iB = batched_inv(B)
     Q = _kronecker_quadratic_forms(M_i, iA, iB, backend_name)  # (..., N)
     tau_flat = tau[..., 0]  # (..., N)
     L = p * be.log(tau_flat) + Q / tau_flat
@@ -333,8 +334,8 @@ def _rgrad_kronecker_scaled_gaussian(
     M_i = X.reshape(*X.shape[:-1], a, b).swapaxes(-1, -2)  # (..., N, b, a)
     M_i_H = be.swapaxes(M_i, -1, -2).conj()  # (..., N, a, b)
 
-    iA = be.linalg.inv(A)
-    iB = be.linalg.inv(B)
+    iA = batched_inv(A)
+    iB = batched_inv(B)
     tau_flat = tau[..., 0]  # (..., N)
 
     # Gradient for A: proj_SHPD(A, M_i^H @ iB @ M_i).

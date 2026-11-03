@@ -31,6 +31,7 @@ from typing import Optional, Tuple, Union
 import numpy as np
 
 from ..core.backend import (
+    batched_inv,
     Array,
     Backend,
     batched_eigh,
@@ -127,7 +128,7 @@ def _expm(be, backend, matrix: Array) -> Array:
 def _cholesky_and_inverse(be, matrix: Array) -> Tuple[Array, Array]:
     """Lower Cholesky factor of ``matrix`` and its inverse."""
     factor = be.linalg.cholesky(matrix)
-    return factor, be.linalg.inv(factor)
+    return factor, batched_inv(factor)
 
 
 # ── covariance estimators used as baselines ───────────────────────────────────

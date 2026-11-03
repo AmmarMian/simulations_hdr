@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Union, Tuple, Any
 
 from ..core.backend import (
+    batched_inv,
     Backend,
     Array,
     get_backend_module,
@@ -161,7 +162,7 @@ class OnlineDCGDetector(OnlineDetector):
         # carry the scale. The likelihood is invariant under the joint change.
         log_det = self.be.real(self.be.linalg.slogdet(Sigma_h0)[1])
         Sigma_h0 = Sigma_h0 * self.be.exp(-log_det / n_features)[..., None, None]
-        i_Sigma = self.be.linalg.inv(Sigma_h0)
+        i_Sigma = batched_inv(Sigma_h0)
         q = self.be.real(self.be.einsum(
             "...tni,...ij,...tnj->...tn", X[..., :2, :, :].conj(), i_Sigma,
             X[..., :2, :, :]))
@@ -262,7 +263,7 @@ class OnlineDCGDetector(OnlineDetector):
         """
         n_features = Sigma.shape[-1]
         n_samples = tau.shape[-2]
-        i_Sigma = self.be.linalg.inv(Sigma)
+        i_Sigma = batched_inv(Sigma)
         quad = self.be.real(
             self.be.einsum("...ij,...nji->...n", i_Sigma, scatter))  # (..., n)
         log_det = self.be.real(self.be.linalg.slogdet(Sigma)[1])  # (...)
@@ -292,7 +293,7 @@ class OnlineDCGDetector(OnlineDetector):
         """
         n_features = X.shape[-1]
 
-        i_Sigma = self.be.linalg.inv(Sigma)
+        i_Sigma = batched_inv(Sigma)
         q = self.be.real(
             self.be.einsum("...ni,...ij,...nj->...n", X.conj(), i_Sigma, X)
         )  # (..., n)
@@ -523,8 +524,8 @@ class OnlineKroneckerDetector(OnlineDetector):
         a, b = self.a, self.b
         p = a * b
         n_samples = tau.shape[-2]
-        iA = self.be.linalg.inv(A)
-        iB = self.be.linalg.inv(B)
+        iA = batched_inv(A)
+        iB = batched_inv(B)
         quad = self.be.real(
             self.be.einsum("...ik,...jl,...niklj->...n", iA, iB, scatter))
         log_det_A = self.be.real(self.be.linalg.slogdet(A)[1])
@@ -582,8 +583,8 @@ class OnlineKroneckerDetector(OnlineDetector):
         p = a * b
 
         M_i = X.reshape(*X.shape[:-1], a, b).swapaxes(-1, -2)  # (..., N, b, a)
-        iA = self.be.linalg.inv(A)
-        iB = self.be.linalg.inv(B)
+        iA = batched_inv(A)
+        iB = batched_inv(B)
         Q = _kronecker_quadratic_forms(M_i, iA, iB, self.backend_name)  # (..., N)
 
         log_det_A = self.be.real(self.be.linalg.slogdet(A)[1])  # (...,)

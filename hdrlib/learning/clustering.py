@@ -22,6 +22,7 @@ from typing import Callable, Optional, Tuple, Union
 import numpy as np
 
 from ..core.backend import (
+    batched_inv,
     Array,
     Backend,
     batched_eigh,
@@ -83,7 +84,7 @@ def squared_fisher_distance(
     """
     be = get_backend_module(backend)
     n_features = covariances.shape[-1]
-    inverse_factor = be.linalg.inv(be.linalg.cholesky(reference))
+    inverse_factor = batched_inv(be.linalg.cholesky(reference))
     transformed = inverse_factor @ covariances @ be.swapaxes(inverse_factor, -1, -2)
     # batched_eigh rather than linalg.eigvalsh: on CUDA the latter reaches a
     # cuSOLVER path that refuses batches this routine is routinely given.

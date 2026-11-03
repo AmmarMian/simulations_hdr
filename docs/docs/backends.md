@@ -162,16 +162,19 @@ applies to `permute`, `concatenate`, `masked_set`, `batched_trace` and friends.
 ### Capability dispatch, where the hardware disagrees
 
 Some divergences are not cosmetic. `batched_eigh` computes one mathematical thing —
-eigendecomposition of a stack of SPD matrices — across four different realities:
+eigendecomposition of a stack of SPD matrices — across three different realities:
 
-* **JAX** maps `jax.vmap` over the batch dimensions, which works on Metal natively;
-* **torch-mps** has no `eigh` on MPS at all, so it transparently round-trips through the CPU;
+* **JAX** maps `jax.vmap` over the batch dimensions;
 * **CUDA**, torch or CuPy, chunks batches beyond 16 000 matrices to stay inside cuSOLVER's limits;
-* **everything else** calls `linalg.eigh` directly.
+* **everything else**, MPS included, calls `linalg.eigh` directly.
 
-A caller writes `batched_eigh(backend, X)` and receives eigenvalues and eigenvectors. The
-fact that one of those four paths silently moved data to the host and back is the adapter's
-problem, not the estimator's.
+A caller writes `batched_eigh(backend, X)` and receives eigenvalues and eigenvectors. Which
+of those paths ran is the adapter's problem, not the estimator's.
+
+`batched_inv` is the same idea for a smaller gap. Since torch 2.15, MPS runs complex64
+`solve`, `slogdet`, `cholesky` and `eigh`, but still not complex `inv`; there the adapter
+computes `solve(X, I)` instead, and the SAR estimators, which invert a covariance at every
+iteration, never find out.
 
 ### Strategy objects, where the divergence is structural
 
@@ -227,8 +230,9 @@ when requested, and a missing one raises an `ImportError` naming the exact `uv s
 It would be dishonest to present this as free.
 
 The adapters are real code with real maintenance, and each is a small admission that the
-abstraction leaks: MPS has no `eigh`, JAX-on-Metal rejects complex dtypes — which matters a
-great deal for SAR data — and JAX has no native sliding-window primitive, so `Unfold2D`
+abstraction leaks: MPS has no complex `inv` and no 64-bit floats at all, so SAR data runs
+there in complex64; JAX-on-Metal rejects complex dtypes outright — which matters a great
+deal for SAR data — and has no `eigh` either; and JAX has no native sliding-window primitive, so `Unfold2D`
 computes on the host and copies back. None of these are hidden; they are documented in the
 docstring of the adapter that handles them, which is the right place for them, but they do
 not disappear.
