@@ -126,6 +126,8 @@ def _query_vram_mb(backend: Backend) -> float:
 
     * **torch-cuda**: uses ``torch.cuda.mem_get_info``.
     * **cupy-cuda**: uses ``cupy.cuda.runtime.memGetInfo``.
+    * **torch-mps**: unified memory; Metal's recommended working-set size
+      minus what the MPS allocator already holds.
     * **jax-cuda / jax-metal**: no public free-memory API; returns a
       conservative 4 096 MB default.  Override via the *vram* parameter.
     """
@@ -133,6 +135,11 @@ def _query_vram_mb(backend: Backend) -> float:
         from torch.cuda import mem_get_info
 
         return mem_get_info(device=backend.torch_device)[0] / (1024 * 1024)
+    if backend.is_mps:
+        import torch
+
+        free = torch.mps.recommended_max_memory() - torch.mps.driver_allocated_memory()
+        return max(free, 0) / (1024 * 1024)
     if backend.is_cupy:
         try:
             import cupy

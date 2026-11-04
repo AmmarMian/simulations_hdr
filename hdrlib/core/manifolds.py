@@ -6,6 +6,7 @@ from abc import ABC, abstractmethod
 from typing import Union, Tuple, List, Optional
 
 from .backend import (
+    batched_inv,
     Backend,
     Array,
     get_backend_module,
@@ -487,7 +488,7 @@ class HermitianPositiveDefinite(Manifold):
         $$
         """
         c = self.be.linalg.cholesky(x)
-        c_inv = self.be.linalg.inv(c)
+        c_inv = batched_inv(c)
         temp = c_inv @ u @ self.be.swapaxes(c_inv, -1, -2).conj()
         return self.be.linalg.norm(temp, axis=(-2, -1))
 
@@ -565,7 +566,7 @@ class HermitianPositiveDefinite(Manifold):
         $$
         """
         c = self.be.linalg.cholesky(x)
-        c_inv = self.be.linalg.inv(c)
+        c_inv = batched_inv(c)
         logm = logm_psd(
             c_inv @ y @ self.be.swapaxes(c_inv, -1, -2).conj(), self.backend_name
         )

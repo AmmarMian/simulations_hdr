@@ -24,6 +24,7 @@ from typing import Union
 import numpy as np
 
 from ..core.backend import (
+    batched_inv,
     Backend,
     Array,
     get_backend_module,
@@ -80,7 +81,7 @@ def _compute_R_inv(M_inv: Array, P: Array, be) -> Array:
     """
     Mi_P  = M_inv @ P                                           # (...,2m,2)
     G     = be.swapaxes(P, -1, -2).conj() @ Mi_P               # (...,2,2) or (2,2)
-    G_inv = be.linalg.inv(G)
+    G_inv = batched_inv(G)
     D_inv = Mi_P @ G_inv @ be.swapaxes(Mi_P, -1, -2).conj()    # (...,2m,2m)
     return M_inv - D_inv
 
@@ -89,7 +90,7 @@ def _mimo_mf_stat(x: Array, M_inv: Array, P: Array, be) -> Array:
     """x^H M⁻¹P (P^H M⁻¹P)⁻¹ P^H M⁻¹x  (MIMO matched-filter statistic)."""
     Mi_P  = M_inv @ P                                       # (...,2m,2) or (2m,2)
     G     = be.swapaxes(P, -1, -2).conj() @ Mi_P           # (...,2,2) or (2,2)
-    G_inv = be.linalg.inv(G)
+    G_inv = batched_inv(G)
     # v = P^H M⁻¹ x = Mi_P^H x
     if Mi_P.ndim == 2:
         v = be.einsum("ij,...i->...j", Mi_P.conj(), x)     # (...,2)
@@ -153,7 +154,7 @@ class MNMFGlrt(Detector):
         M = get_data_on_device(np.asarray(M, dtype=np.complex128), backend_name)
         P = get_data_on_device(np.asarray(P, dtype=np.complex128), backend_name)
         self.P = P
-        self.M_inv = be.linalg.inv(M)
+        self.M_inv = batched_inv(M)
         self.R_inv = _compute_R_inv(self.M_inv, P, be)
 
     def _stat(self, x: Array, M_inv: Array, R_inv: Array) -> Array:
@@ -180,7 +181,7 @@ class MNMFGlrt(Detector):
         x = get_data_on_device(X, self.backend_name)
         if M_override is None:
             return self._stat(x, self.M_inv, self.R_inv)
-        M_inv = be.linalg.inv(M_override)
+        M_inv = batched_inv(M_override)
         R_inv = _compute_R_inv(M_inv, self.P, be)
         return self._stat(x, M_inv, R_inv)
 
@@ -230,12 +231,11 @@ class MNMFRao(Detector):
         self.m = m
         self.backend_name = backend_name
         self.be = get_backend_module(backend_name)
-        be = self.be
 
         M = get_data_on_device(np.asarray(M, dtype=np.complex128), backend_name)
         P = get_data_on_device(np.asarray(P, dtype=np.complex128), backend_name)
         self.P = P
-        self.M_inv = be.linalg.inv(M)
+        self.M_inv = batched_inv(M)
 
     def _stat(self, x: Array, M_inv: Array) -> Array:
         be, m = self.be, self.m
@@ -256,7 +256,7 @@ class MNMFRao(Detector):
         x = get_data_on_device(X, self.backend_name)
         if M_override is None:
             return self._stat(x, self.M_inv)
-        return self._stat(x, self.be.linalg.inv(M_override))
+        return self._stat(x, batched_inv(M_override))
 
 
 # ---------------------------------------------------------------------------
@@ -303,8 +303,8 @@ class MNMFIndependent(Detector):
         # Only diagonal blocks needed
         M11 = M[:m, :m]
         M22 = M[m:, m:]
-        self.iM11 = be.linalg.inv(M11)   # (m, m)
-        self.iM22 = be.linalg.inv(M22)
+        self.iM11 = batched_inv(M11)   # (m, m)
+        self.iM22 = batched_inv(M22)
         self.p1 = P[:m, 0]               # (m,)
         self.p2 = P[m:, 1]               # (m,)
         # Precompute q_i = p_i^H M_{ii}^{-1} p_i  (real scalar)
@@ -342,10 +342,9 @@ class MNMFIndependent(Detector):
 
     def compute(self, X: Array, *args, M_override=None, **kwargs) -> Array:
         x = get_data_on_device(X, self.backend_name)
-        be = self.be
         if M_override is None:
             return self._stat(x, self.iM11, self.iM22)
-        iM = be.linalg.inv(M_override)
+        iM = batched_inv(M_override)
         return self._stat(x, iM[..., :self.m, :self.m], iM[..., self.m:, self.m:])
 
 
@@ -401,7 +400,7 @@ class NMFSingleArray(Detector):
 
         sl = slice(0, m) if array_idx == 0 else slice(m, 2 * m)
         Mii = M[sl, sl]
-        self.iMii = be.linalg.inv(Mii)   # (m, m)
+        self.iMii = batched_inv(Mii)   # (m, m)
         self.pi   = P[sl, array_idx]      # (m,)
         self.q    = float(be.real(_quad(self.pi, self.iMii, self.pi, be)))
         self._sl  = sl
@@ -422,10 +421,9 @@ class NMFSingleArray(Detector):
     def compute(self, X: Array, *args, M_override=None, **kwargs) -> Array:
         x = get_data_on_device(X, self.backend_name)
         xi = x[..., self._sl]
-        be = self.be
         if M_override is None:
             return self._stat(xi, self.iMii)
-        iMii = be.linalg.inv(M_override[..., self._sl, self._sl])
+        iMii = batched_inv(M_override[..., self._sl, self._sl])
         return self._stat(xi, iMii)
 
 
@@ -460,17 +458,16 @@ class MimoMatchedFilter(Detector):
         self.m = m
         self.backend_name = backend_name
         self.be = get_backend_module(backend_name)
-        be = self.be
 
         M = get_data_on_device(np.asarray(M, dtype=np.complex128), backend_name)
         P = get_data_on_device(np.asarray(P, dtype=np.complex128), backend_name)
         self.P = P
-        self.M_inv = be.linalg.inv(M)
+        self.M_inv = batched_inv(M)
 
     def compute(self, X: Array, *args, M_override=None, **kwargs) -> Array:
         x   = get_data_on_device(X, self.backend_name)
         be  = self.be
-        M_inv = self.M_inv if M_override is None else be.linalg.inv(M_override)
+        M_inv = self.M_inv if M_override is None else batched_inv(M_override)
         return _mimo_mf_stat(x, M_inv, self.P, be)
 
 

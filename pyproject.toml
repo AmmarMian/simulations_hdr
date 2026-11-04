@@ -20,7 +20,10 @@ dependencies = [
     "qanat",
     "rich>=14.1.0",
     "scipy>=1.16.1",
-    "torch>=2.9.0",
+    # 2.15 is the first release with complex64 linalg on MPS (slogdet, solve,
+    # cholesky, eigh, norm); linalg.inv is still missing and backend.batched_inv
+    # covers it.
+    "torch>=2.15.0",
 ]
 
 # Two independent axes of extras: which chapter you want to run, and which
@@ -57,14 +60,19 @@ chapters = [
     "simulations[context,detection,learning,deeplearning]",
 ]
 jax = [
-    "jax>=0.4",
-    "jaxlib>=0.4",
+    "jax>=0.10",
+    "jaxlib>=0.10",
 ]
 jax-cuda = [
-    "jax[cuda12]>=0.4",
+    "jax[cuda12]>=0.10",
 ]
 jax-metal = [
-    "jax-metal>=0.1",
+    # jax-metal 0.1.1 (the latest) only works against the jax it was built for;
+    # with a current jax every op fails with "default_memory_space is not
+    # supported". It still has no complex dtypes and no eigh at all.
+    "jax-metal==0.1.1",
+    "jax==0.4.34",
+    "jaxlib==0.4.34",
 ]
 cupy = [
     # cupy-cuda12x covers CUDA 12.x; change to cupy-cuda11x for CUDA 11.x
@@ -86,6 +94,14 @@ select = ["E", "F", "W"]
 # Line length is defined above for the formatter but not enforced as a lint
 # error — research scripts intentionally carry long literal/expression lines.
 ignore = ["E501"]
+
+[tool.uv]
+# jax-metal needs the old jax it was built against; without this, uv resolves
+# all extras together and would drag the jax / jax-cuda extras down to 0.4.34.
+conflicts = [
+    [{ extra = "jax-metal" }, { extra = "jax" }],
+    [{ extra = "jax-metal" }, { extra = "jax-cuda" }],
+]
 
 [tool.uv.sources]
 qanat = { git = "https://github.com/ammarmian/qanat" }

@@ -8,6 +8,7 @@ from time import perf_counter
 from typing import Any, Callable, Optional, Tuple, Union
 
 from .backend import (
+    batched_inv,
     Backend,
     Array,
     get_backend_module,
@@ -933,7 +934,7 @@ def _neg_log_likelihood_scaled_gaussian(
         Per-batch negative log-likelihood
     """
     n, p = X.shape[-2], X.shape[-1]
-    i_Sigma = be.linalg.inv(Sigma)
+    i_Sigma = batched_inv(Sigma)
     q = be.real(be.einsum("...ni,...ij,...nj->...n", X.conj(), i_Sigma, X))  # (..., n)
     tau_flat = tau[..., 0]   # (..., n) — squeeze last dim
     L = p * be.log(tau_flat) + q / tau_flat
@@ -961,7 +962,7 @@ def _rgrad_scaled_gaussian(
     r_tau   : Array of shape (..., n_samples, 1) — equals tau - q/p
     """
     n, p = X.shape[-2], X.shape[-1]
-    i_Sigma = be.linalg.inv(Sigma)
+    i_Sigma = batched_inv(Sigma)
     q = be.real(be.einsum("...ni,...ij,...nj->...n", X.conj(), i_Sigma, X))  # (..., n)
     r_tau = tau - q[..., None] / p  # (..., n, 1)
 
@@ -1274,7 +1275,7 @@ class ScaledGaussianNaturalGradientEstimator(Estimator):
 
 def _tyler_quadratic_forms(X: Array, Sigma: Array, be) -> Array:
     """Quadratic forms ``q_i = x_i^H Sigma^{-1} x_i``, of shape (n_samples,)."""
-    i_Sigma = be.linalg.inv(Sigma)
+    i_Sigma = batched_inv(Sigma)
     return be.real(be.einsum("ni,ij,nj->n", X.conj(), i_Sigma, X))
 
 
@@ -1438,7 +1439,6 @@ def minimize_tyler_fixed_point(
         Lists ``cost``, ``gradient_norm`` and ``time``, one entry per iterate,
         starting at the initial point.
     """
-    be = get_backend_module(backend_name)
     n_features = X.shape[-1]
     manifold = HermitianPositiveDefinite(n_features, backend_name=backend_name)
 
@@ -1601,7 +1601,7 @@ def minimize_tyler_euclidean(
     _tyler_history_entry(history, X, Sigma, manifold, start, backend_name)
 
     for _ in range(iter_max):
-        i_Sigma = be.linalg.inv(Sigma)
+        i_Sigma = batched_inv(Sigma)
         gradient = i_Sigma @ tyler_riemannian_gradient(
             X, Sigma, backend_name
         ) @ i_Sigma

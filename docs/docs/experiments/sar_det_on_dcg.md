@@ -178,7 +178,7 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg
 <div class="param-head">
 <span class="param-flag">--backend</span><span class="param-type">str</span><span class="param-default">default <b>numpy</b></span>
 </div>
-<p class="param-help">Computation backend (default: numpy).</p><p class="param-choices">choices: numpy, torch-cpu, torch-cuda, cupy, cupy-cuda, jax-cpu, jax-cuda</p>
+<p class="param-help">Computation backend (default: numpy).</p><p class="param-choices">choices: numpy, torch-cpu, torch-cuda, torch-mps, cupy, cupy-cuda, jax-cpu, jax-cuda</p>
 </div>
 <div class="param">
 <div class="param-head">

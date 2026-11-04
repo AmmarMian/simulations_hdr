@@ -35,9 +35,13 @@ def _cap_tau_step(u_tau, tau, max_exp, be):
     The retraction on R++^n is tau * exp(u / tau); an unbounded exponent
     overflows in the first iterations, where the step is largest and tau can
     still be far from the mode. Scaling the whole vector keeps the direction.
+
+    The bound is per batch element (over its N textures, the last axis): a max
+    over the whole batch made each pixel's step depend on the other pixels
+    processed with it, so the result changed with the image tiling.
     """
     tau_safe = be.where(tau > 1e-12, tau, be.ones_like(tau) * 1e-12)
-    max_ratio = be.max(be.abs(u_tau / tau_safe))
+    max_ratio = be.amax(be.abs(u_tau / tau_safe), axis=-1)[..., None]
     scale = be.where(max_ratio > max_exp, max_exp / max_ratio, be.ones_like(max_ratio))
     return u_tau * scale
 

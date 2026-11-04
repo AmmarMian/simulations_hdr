@@ -8,6 +8,7 @@
 from typing import Tuple
 
 from ..core.backend import (
+    batched_inv,
     Array,
     get_backend_module,
     get_data_on_device,
@@ -15,6 +16,78 @@ from ..core.backend import (
     batched_trace,
 )
 from ..core.manifolds import sqrtm_psd, inv_sqrtm_invsqrtm_psd, KroneckerHermitianPositiveScaledGaussian
+
+
+# -----------------------------------------------------------------------
+# MPS path: the same algebra, without per-sample products
+# -----------------------------------------------------------------------
+#
+# Every product below is one small matrix against each of the N samples
+# M_n (b×a) of a pixel. Written as a stack, that is N·(pixels) products of
+# 3×3 or 4×4 matrices, which torch's MPS matmul runs ~12x slower than the CPU
+# does. Stored once per estimate as (b, N, a) and (a, N, b), the samples turn
+# each of those stacks into a single wide product per pixel, and the
+# per-sample trace into an elementwise product.
+#
+# On the CPU the reshuffling costs more than it saves, so only MPS takes this
+# path; every other backend runs the per-sample code, unchanged.
+
+
+def _use_mps_layout(backend_name) -> bool:
+    from ..core.backend import _normalize_backend
+
+    return _normalize_backend(backend_name).is_mps
+
+
+def _kronecker_layouts(M_i: Array) -> Tuple[Array, Array]:
+    """``(..., N, b, a)`` → ``Lb (..., b, N, a)`` and ``La (..., a, N, b)``.
+
+    ``Lb[..., k, n, j] = La[..., j, n, k] = M_i[..., n, k, j]``, both contiguous.
+    """
+    Lb = M_i.movedim(-3, -2).contiguous()
+    La = M_i.permute(*range(M_i.ndim - 3), -1, -3, -2).contiguous()
+    return Lb, La
+
+
+def _kronecker_wide_products(
+    Lb: Array, La: Array, iA: Array, iB: Array
+) -> Tuple[Array, Array, Array]:
+    """``iB M_n`` and ``M_n iA`` for every n, in layout Lb, and the quadratic forms.
+
+    Returns
+    -------
+    Y : Array of shape (..., b, N, a)
+        ``iB @ M_n``.
+    U : Array of shape (..., b, N, a)
+        ``M_n @ iA``.
+    Q : Array of shape (..., N)
+        ``Re tr(iA M_n^H iB M_n) = Re Σ conj(Y_n) ⊙ U_n``, which holds
+        because iB is Hermitian.
+    """
+    import torch
+
+    *s, b, N, a = Lb.shape
+    Y = (iB @ Lb.reshape(*s, b, N * a)).reshape(*s, b, N, a)
+    U_T = (iA.mT @ La.reshape(*s, a, N * b)).reshape(*s, a, N, b)  # (M_n iA)^T
+    U = U_T.movedim(-1, -3).movedim(-1, -2).contiguous()
+    # Re(conj(y) u) = Re y Re u + Im y Im u, summed on a real view: a reduction
+    # over the complex tensor itself is ~20x slower on MPS.
+    Q = (torch.view_as_real(Y) * torch.view_as_real(U)).reshape(*s, b, N, 2 * a)
+    return Y, U, Q.sum(-1).sum(-2)
+
+
+def _kronecker_weighted_sums(
+    Lb: Array, Y: Array, U: Array, w: Array
+) -> Tuple[Array, Array]:
+    """``Σ_n w_n M_n^H iB M_n`` (a×a) and ``Σ_n w_n M_n iA M_n^H`` (b×b).
+
+    *w* has shape ``(..., N)``; *Y*, *U* come from :func:`_kronecker_wide_products`.
+    """
+    *s, b, N, a = Lb.shape
+    w = w[..., None, :, None].to(Lb.dtype)
+    S_A = Lb.reshape(*s, b * N, a).mH @ (Y * w).reshape(*s, b * N, a)
+    S_B = (U * w).reshape(*s, b, N * a) @ Lb.reshape(*s, b, N * a).mH
+    return S_A, S_B
 
 
 def _kronecker_quadratic_forms(
@@ -52,6 +125,8 @@ def _kronecker_quadratic_forms(
     Array of shape (..., N)
         Per-sample quadratic forms.
     """
+    if _use_mps_layout(backend_name):
+        return _kronecker_wide_products(*_kronecker_layouts(M_i), iA, iB)[2]
     be = get_backend_module(backend_name)
     # iB @ M_i: (..., 1, b, b) @ (..., N, b, a) -> (..., N, b, a)
     iB_M = iB[..., None, :, :] @ M_i
@@ -70,6 +145,7 @@ def _kronecker_mm_step(
     a: int,
     b: int,
     backend_name: str,
+    layouts: "Tuple[Array, Array] | None" = None,
 ) -> Tuple[Array, Array]:
     """One MM geodesic update step for (A, B).
 
@@ -84,6 +160,9 @@ def _kronecker_mm_step(
     a, b : int
         Kronecker factor sizes.
     backend_name : str
+    layouts : tuple of Array, optional
+        ``_kronecker_layouts(M_i)``, for the MPS path. The loops pass it so the
+        layouts are built once per estimate rather than once per iteration.
 
     Returns
     -------
@@ -92,10 +171,17 @@ def _kronecker_mm_step(
     """
     be = get_backend_module(backend_name)
 
-    # iA = be.linalg.inv(A)  # (..., a, a)
-    # iB = be.linalg.inv(B)  # (..., b, b)
     iA, sqrtm_A, isqrtm_A = inv_sqrtm_invsqrtm_psd(A, backend_name)
     iB, sqrtm_B, isqrtm_B = inv_sqrtm_invsqrtm_psd(B, backend_name)
+
+    if _use_mps_layout(backend_name):
+        Lb, La = layouts if layouts is not None else _kronecker_layouts(M_i)
+        Y, U, denominators = _kronecker_wide_products(Lb, La, iA, iB)
+        S_A, S_B = _kronecker_weighted_sums(Lb, Y, U, 1.0 / denominators)
+        M_A, M_B = (a / N_eff) * S_A, (b / N_eff) * S_B
+        A_new = sqrtm_A @ sqrtm_psd(isqrtm_A @ M_A @ isqrtm_A, backend_name) @ sqrtm_A
+        B_new = sqrtm_B @ sqrtm_psd(isqrtm_B @ M_B @ isqrtm_B, backend_name) @ sqrtm_B
+        return A_new, B_new
 
     # M_num_A[n] = M_i[n]^H @ iB @ M_i[n]: (..., N_eff, a, a)
     iB_M = iB[..., None, :, :] @ M_i  # (..., N_eff, b, a)
@@ -162,9 +248,10 @@ def kronecker_mm_h1(
     A = make_writable_copy(backend_name, be.broadcast_to(eye_a, batch_shape + (a, a)))
     B = make_writable_copy(backend_name, be.broadcast_to(eye_b, batch_shape + (b, b)))
 
+    layouts = _kronecker_layouts(M_i) if _use_mps_layout(backend_name) else None
     converged = get_data_on_device(be.zeros(batch_shape, dtype=bool), backend_name)
     for _ in range(iter_max):
-        A_new, B_new = _kronecker_mm_step(M_i, A, B, N, a, b, backend_name)
+        A_new, B_new = _kronecker_mm_step(M_i, A, B, N, a, b, backend_name, layouts)
 
         delta_A = be.linalg.norm(A_new - A, axis=(-2, -1)) / be.linalg.norm(
             A, axis=(-2, -1)
@@ -178,8 +265,8 @@ def kronecker_mm_h1(
         B = be.where(mask, B_new, B)
         del A_new, B_new, delta_A, delta_B, mask
 
-    iA = be.linalg.inv(A)
-    iB = be.linalg.inv(B)
+    iA = batched_inv(A)
+    iB = batched_inv(B)
     tau = _kronecker_quadratic_forms(M_i, iA, iB, backend_name) / (a * b)  # (..., T, N)
 
     return A, B, tau
@@ -232,9 +319,12 @@ def kronecker_mm_h0(
     A = make_writable_copy(backend_name, be.broadcast_to(eye_a, batch_shape + (a, a)))
     B = make_writable_copy(backend_name, be.broadcast_to(eye_b, batch_shape + (b, b)))
 
+    layouts = _kronecker_layouts(M_i_flat) if _use_mps_layout(backend_name) else None
     converged = get_data_on_device(be.zeros(batch_shape, dtype=bool), backend_name)
     for _ in range(iter_max):
-        A_new, B_new = _kronecker_mm_step(M_i_flat, A, B, T * N, a, b, backend_name)
+        A_new, B_new = _kronecker_mm_step(
+            M_i_flat, A, B, T * N, a, b, backend_name, layouts
+        )
 
         delta_A = be.linalg.norm(A_new - A, axis=(-2, -1)) / be.linalg.norm(
             A, axis=(-2, -1)
@@ -249,8 +339,8 @@ def kronecker_mm_h0(
         del A_new, B_new, delta_A, delta_B, mask
 
     # tau_n = mean_t Q_{t,n} / p  (average quadratic form over dates)
-    iA = be.linalg.inv(A)
-    iB = be.linalg.inv(B)
+    iA = batched_inv(A)
+    iB = batched_inv(B)
     Q = _kronecker_quadratic_forms(M_i_flat, iA, iB, backend_name)  # (..., T*N)
     Q = Q.reshape(*batch_shape, T, N)  # (..., T, N)
     tau = Q.mean(-2) / (a * b)  # mean over T: (..., N)
@@ -288,8 +378,8 @@ def _neg_log_likelihood_kronecker_scaled_gaussian(
     be = get_backend_module(backend_name)
     N, p = X.shape[-2], X.shape[-1]
     M_i = X.reshape(*X.shape[:-1], a, b).swapaxes(-1, -2)  # (..., N, b, a)
-    iA = be.linalg.inv(A)
-    iB = be.linalg.inv(B)
+    iA = batched_inv(A)
+    iB = batched_inv(B)
     Q = _kronecker_quadratic_forms(M_i, iA, iB, backend_name)  # (..., N)
     tau_flat = tau[..., 0]  # (..., N)
     L = p * be.log(tau_flat) + Q / tau_flat
@@ -333,9 +423,18 @@ def _rgrad_kronecker_scaled_gaussian(
     M_i = X.reshape(*X.shape[:-1], a, b).swapaxes(-1, -2)  # (..., N, b, a)
     M_i_H = be.swapaxes(M_i, -1, -2).conj()  # (..., N, a, b)
 
-    iA = be.linalg.inv(A)
-    iB = be.linalg.inv(B)
+    iA = batched_inv(A)
+    iB = batched_inv(B)
     tau_flat = tau[..., 0]  # (..., N)
+
+    if _use_mps_layout(backend_name):
+        # Same gradient as below; see the MPS path at the top of the module.
+        Lb, La = _kronecker_layouts(M_i)
+        Y, U, Q = _kronecker_wide_products(Lb, La, iA, iB)
+        S_A, S_B = _kronecker_weighted_sums(Lb, Y, U, 1.0 / be.real(tau_flat))
+        r_A = -manifold.manifolds[0].proj(A, S_A / (b * N))
+        r_B = -manifold.manifolds[1].proj(B, S_B / (a * N))
+        return r_A, r_B, tau_flat - Q / p
 
     # Gradient for A: proj_SHPD(A, M_i^H @ iB @ M_i).
     # No conjugation: with q_i = tr(A^-1 M_i^H B^-1 M_i), which is the
@@ -414,14 +513,17 @@ def _armijo_backtracking_kronecker_scaled_gaussian(
         # Safety cap: clamp exp argument for tau so tau never overshoots by more
         # than exp(max_exp_tau) in one step (prevents Armijo accepting a
         # numerically huge tau that has moved past the MLE).
-        if max_exp_tau is not None:
-            tau_v_safe = be.where(tau_v > 1e-12, tau_v, be.ones_like(tau_v) * 1e-12)
-            max_ratio = float(be.real(be.max(be.abs(r_tau) / tau_v_safe)))
-            if max_ratio > 0:
-                alpha_0_tau = min(alpha_0_tau, max_exp_tau / max_ratio)
-
         alpha_AB  = get_data_on_device(be.ones(f0.shape, dtype=f0.dtype) * alpha_0,     backend_name)
         alpha_tau = get_data_on_device(be.ones(f0.shape, dtype=f0.dtype) * alpha_0_tau, backend_name)
+        if max_exp_tau is not None:
+            # One cap per batch element, over its own N textures. A max over the
+            # whole batch made every pixel's step depend on the other pixels
+            # processed with it, so the maps changed with the image tiling.
+            tau_v_safe = be.where(tau_v > 1e-12, tau_v, be.ones_like(tau_v) * 1e-12)
+            max_ratio = be.real(be.amax(be.abs(r_tau) / tau_v_safe, axis=-1))  # f0.shape
+            positive = max_ratio > 0
+            cap = max_exp_tau / be.where(positive, max_ratio, be.ones_like(max_ratio))
+            alpha_tau = be.where(positive, be.minimum(alpha_tau, cap), alpha_tau)
         accepted  = get_data_on_device(be.zeros(f0.shape, dtype=bool), backend_name)
         last_A, last_B, last_tau = A, B, tau
 
@@ -554,8 +656,12 @@ def kronecker_riemannian_gd_h0(
     else:
         A, B, tau = init
 
-    f_prev = None
-    for _ in range(iter_max):
+    # Every batch element (a pixel, or a Monte Carlo trial) has its own step,
+    # its own acceptance and its own stopping test. A step accepted only when
+    # all elements improved, and a stop on the max over the batch, made each
+    # estimate depend on the others it was batched with.
+    active = get_data_on_device(be.ones(batch_shape, dtype=bool), backend_name)
+    for it in range(iter_max):
         # Gradient of the full-data cost: mean over dates of the per-date gradients.
         r_A = r_B = r_tau = None
         for t in range(T):
@@ -569,32 +675,40 @@ def kronecker_riemannian_gd_h0(
 
         # Armijo on the full-data cost, evaluated as the mean over dates.
         tau_v = tau[..., 0]
-        alpha = alpha_0
-        f0 = sum(
+        f0 = be.real(sum(
             _neg_log_likelihood_kronecker_scaled_gaussian(
                 X[..., t, :, :], A, B, tau, a, b, backend_name)
             for t in range(T)
-        ) / T
-        accepted = False
+        ) / T)
+        alpha = be.ones_like(f0) * alpha_0
+        accepted = be.zeros_like(active)
+        A_acc, B_acc, tau_acc, f_acc = A, B, tau, f0
         for _ in range(40):
             A_new, B_new, tau_v_new = manifold.retr(
-                [A, B, tau_v], [-alpha * r_A, -alpha * r_B, -alpha * r_tau])
+                [A, B, tau_v],
+                [-alpha[..., None, None] * r_A, -alpha[..., None, None] * r_B,
+                 -alpha[..., None] * r_tau])
             tau_new = tau_v_new[..., None]
-            f_new = sum(
+            f_new = be.real(sum(
                 _neg_log_likelihood_kronecker_scaled_gaussian(
                     X[..., t, :, :], A_new, B_new, tau_new, a, b, backend_name)
                 for t in range(T)
-            ) / T
-            if bool(be.all(be.isfinite(f_new) & (f_new < f0))):
-                A, B, tau = A_new, B_new, tau_new
-                accepted = True
+            ) / T)
+            ok = be.isfinite(f_new) & (f_new < f0) & active & ~accepted
+            A_acc = be.where(ok[..., None, None], A_new, A_acc)
+            B_acc = be.where(ok[..., None, None], B_new, B_acc)
+            tau_acc = be.where(ok[..., None, None], tau_new, tau_acc)
+            f_acc = be.where(ok, f_new, f_acc)
+            accepted = accepted | ok
+            if bool(be.all(accepted | ~active)):
                 break
-            alpha *= 0.5
-        if not accepted:
+            alpha = be.where(accepted, alpha, alpha * 0.5)
+        A, B, tau = A_acc, B_acc, tau_acc
+        # An element stops when no step decreased its cost, or, from the second
+        # iteration on, when the relative decrease falls below tol.
+        converged = be.abs(f0 - f_acc) <= tol * be.maximum(be.abs(f0), be.ones_like(f0))
+        active = active & accepted & ~(converged if it > 0 else be.zeros_like(active))
+        if not bool(be.any(active)):
             break
-        f_cur = float(be.real(be.max(f_new)))
-        if f_prev is not None and abs(f_prev - f_cur) <= tol * max(abs(f_prev), 1.0):
-            break
-        f_prev = f_cur
 
     return A, B, tau

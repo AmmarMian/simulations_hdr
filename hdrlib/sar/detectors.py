@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Optional, Union, Any, Tuple
 
 from ..core.backend import (
+    batched_inv,
     Backend,
     get_backend_module,
     get_data_on_device,
@@ -334,7 +335,7 @@ def _tyler_matandtext_fixed_point(
     Sigma = make_writable_copy(backend_name, be.broadcast_to(eye, cov_shape))
 
     for _ in range(iter_max):
-        iSigma = be.linalg.inv(Sigma)  # (batch..., p, p)
+        iSigma = batched_inv(Sigma)  # (batch..., p, p)
 
         # Shared textures: τ_n = sum_t x_{n,t}^H Σ^{-1} x_{n,t}
         # iSigma is (batch..., p, p); insert T dim to broadcast with X (batch..., T, N, p)
@@ -476,7 +477,7 @@ class DeterministicCompoundGaussianGLRT(Detector):
         Sigma_0 = _tyler_matandtext_fixed_point(
             X, tol=self.tol, iter_max=self.iter_max, backend_name=self.backend_name
         )  # (batch..., p, p)
-        iSigma_0 = self.be.linalg.inv(Sigma_0)  # (batch..., p, p)
+        iSigma_0 = batched_inv(Sigma_0)  # (batch..., p, p)
 
         # Texture under H0: τ_0n = (1/T) * sum_t x_{n,t}^H Σ_0^{-1} x_{n,t}
         # iSigma_0 is (batch..., p, p); insert T dim to broadcast with X (batch..., T, N, p)
@@ -491,7 +492,7 @@ class DeterministicCompoundGaussianGLRT(Detector):
         if self.verbosity:
             logger.info("Computing Σ_t via standard Tyler (H1)...")
         Sigma_t = self.tyler_estimator.compute(X)  # (batch..., T, p, p)
-        iSigma_t = self.be.linalg.inv(Sigma_t)  # (batch..., T, p, p)
+        iSigma_t = batched_inv(Sigma_t)  # (batch..., T, p, p)
 
         # Texture under H1: τ_{t,n} = x_{n,t}^H Σ_t^{-1} x_{n,t}
         # (batch..., T, N, p) @ (batch..., T, p, p) → (batch..., T, N, p)

@@ -13,6 +13,11 @@ uv sync --extra detection --extra jax-cuda
 
 The chapter extra and the hardware extra are independent and compose freely.
 
+On Apple silicon, the real-data scripts run on the GPU with `--backend torch-mps`
+and need nothing extra. MPS has no 64-bit floats, so everything runs in complex64
+(the SAR data already is complex64). `jax-metal` cannot be used in this chapter:
+it has no complex dtypes.
+
 ## Data
 
 Some figures need real sonar and SAR data:

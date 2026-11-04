@@ -93,6 +93,9 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
             "numpy",
             "torch-cpu",
             "torch-cuda",
+            # complex64 on the Apple GPU (torch >= 2.15). jax-metal is left out on
+            # purpose: it has no complex dtypes, and SAR data is complex.
+            "torch-mps",
             "cupy",
             "cupy-cuda",
             "jax-cpu",
