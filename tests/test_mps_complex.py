@@ -142,3 +142,35 @@ def test_sar_detector_mps_matches_cpu(run, make_detector):
     assert np.isfinite(out).all()
     scale = np.abs(ref).max()
     np.testing.assert_allclose(out, ref, rtol=0, atol=1e-4 * scale)
+
+
+# ── Kronecker MPS path: same numbers as the per-sample code ───────────────────
+
+
+@requires_mps
+def test_kronecker_mps_path_matches_cpu():
+    from hdrlib.core.manifolds import KroneckerHermitianPositiveScaledGaussian
+    from hdrlib.sar import estimation_kronecker as ek
+
+    a, b, N = 3, 4, 30
+    rng = np.random.default_rng(2)
+    X = (rng.standard_normal((5, 2, N, a * b))
+         + 1j * rng.standard_normal((5, 2, N, a * b))).astype(np.complex64)
+    A = _hpd_stack(10, a, seed=3).reshape(5, 2, a, a)
+    B = _hpd_stack(10, b, seed=4).reshape(5, 2, b, b)
+    tau = rng.uniform(0.5, 2.0, (5, 2, N, 1)).astype(np.float32)
+
+    def run(bn):
+        Xd, Ad, Bd, td = (get_data_on_device(v, bn) for v in (X, A, B, tau))
+        M = Xd.reshape(*Xd.shape[:-1], a, b).swapaxes(-1, -2)
+        step = ek._kronecker_mm_step(M, Ad, Bd, N, a, b, bn)
+        quad = ek._kronecker_quadratic_forms(M, batched_inv(Ad), batched_inv(Bd), bn)
+        manifold = KroneckerHermitianPositiveScaledGaussian(a, b, N, backend_name=bn)
+        grad = ek._rgrad_kronecker_scaled_gaussian(
+            Xd, Ad, Bd, td, manifold, manifold.be, a, b, bn)
+        return [to_numpy(v) for v in (*step, quad, *grad)]
+
+    names = ["A_new", "B_new", "Q", "r_A", "r_B", "r_tau"]
+    for name, ref, out in zip(names, run("torch-cpu"), run("torch-mps")):
+        np.testing.assert_allclose(out, ref, rtol=0, atol=1e-4 * np.abs(ref).max(),
+                                   err_msg=name)

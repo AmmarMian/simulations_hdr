@@ -18,6 +18,78 @@ from ..core.backend import (
 from ..core.manifolds import sqrtm_psd, inv_sqrtm_invsqrtm_psd, KroneckerHermitianPositiveScaledGaussian
 
 
+# -----------------------------------------------------------------------
+# MPS path: the same algebra, without per-sample products
+# -----------------------------------------------------------------------
+#
+# Every product below is one small matrix against each of the N samples
+# M_n (b×a) of a pixel. Written as a stack, that is N·(pixels) products of
+# 3×3 or 4×4 matrices, which torch's MPS matmul runs ~12x slower than the CPU
+# does. Stored once per estimate as (b, N, a) and (a, N, b), the samples turn
+# each of those stacks into a single wide product per pixel, and the
+# per-sample trace into an elementwise product.
+#
+# On the CPU the reshuffling costs more than it saves, so only MPS takes this
+# path; every other backend runs the per-sample code, unchanged.
+
+
+def _use_mps_layout(backend_name) -> bool:
+    from ..core.backend import _normalize_backend
+
+    return _normalize_backend(backend_name).is_mps
+
+
+def _kronecker_layouts(M_i: Array) -> Tuple[Array, Array]:
+    """``(..., N, b, a)`` → ``Lb (..., b, N, a)`` and ``La (..., a, N, b)``.
+
+    ``Lb[..., k, n, j] = La[..., j, n, k] = M_i[..., n, k, j]``, both contiguous.
+    """
+    Lb = M_i.movedim(-3, -2).contiguous()
+    La = M_i.permute(*range(M_i.ndim - 3), -1, -3, -2).contiguous()
+    return Lb, La
+
+
+def _kronecker_wide_products(
+    Lb: Array, La: Array, iA: Array, iB: Array
+) -> Tuple[Array, Array, Array]:
+    """``iB M_n`` and ``M_n iA`` for every n, in layout Lb, and the quadratic forms.
+
+    Returns
+    -------
+    Y : Array of shape (..., b, N, a)
+        ``iB @ M_n``.
+    U : Array of shape (..., b, N, a)
+        ``M_n @ iA``.
+    Q : Array of shape (..., N)
+        ``Re tr(iA M_n^H iB M_n) = Re Σ conj(Y_n) ⊙ U_n``, which holds
+        because iB is Hermitian.
+    """
+    import torch
+
+    *s, b, N, a = Lb.shape
+    Y = (iB @ Lb.reshape(*s, b, N * a)).reshape(*s, b, N, a)
+    U_T = (iA.mT @ La.reshape(*s, a, N * b)).reshape(*s, a, N, b)  # (M_n iA)^T
+    U = U_T.movedim(-1, -3).movedim(-1, -2).contiguous()
+    # Re(conj(y) u) = Re y Re u + Im y Im u, summed on a real view: a reduction
+    # over the complex tensor itself is ~20x slower on MPS.
+    Q = (torch.view_as_real(Y) * torch.view_as_real(U)).reshape(*s, b, N, 2 * a)
+    return Y, U, Q.sum(-1).sum(-2)
+
+
+def _kronecker_weighted_sums(
+    Lb: Array, Y: Array, U: Array, w: Array
+) -> Tuple[Array, Array]:
+    """``Σ_n w_n M_n^H iB M_n`` (a×a) and ``Σ_n w_n M_n iA M_n^H`` (b×b).
+
+    *w* has shape ``(..., N)``; *Y*, *U* come from :func:`_kronecker_wide_products`.
+    """
+    *s, b, N, a = Lb.shape
+    w = w[..., None, :, None].to(Lb.dtype)
+    S_A = Lb.reshape(*s, b * N, a).mH @ (Y * w).reshape(*s, b * N, a)
+    S_B = (U * w).reshape(*s, b, N * a) @ Lb.reshape(*s, b, N * a).mH
+    return S_A, S_B
+
+
 def _kronecker_quadratic_forms(
     M_i: Array,
     iA: Array,
@@ -53,6 +125,8 @@ def _kronecker_quadratic_forms(
     Array of shape (..., N)
         Per-sample quadratic forms.
     """
+    if _use_mps_layout(backend_name):
+        return _kronecker_wide_products(*_kronecker_layouts(M_i), iA, iB)[2]
     be = get_backend_module(backend_name)
     # iB @ M_i: (..., 1, b, b) @ (..., N, b, a) -> (..., N, b, a)
     iB_M = iB[..., None, :, :] @ M_i
@@ -71,6 +145,7 @@ def _kronecker_mm_step(
     a: int,
     b: int,
     backend_name: str,
+    layouts: "Tuple[Array, Array] | None" = None,
 ) -> Tuple[Array, Array]:
     """One MM geodesic update step for (A, B).
 
@@ -85,6 +160,9 @@ def _kronecker_mm_step(
     a, b : int
         Kronecker factor sizes.
     backend_name : str
+    layouts : tuple of Array, optional
+        ``_kronecker_layouts(M_i)``, for the MPS path. The loops pass it so the
+        layouts are built once per estimate rather than once per iteration.
 
     Returns
     -------
@@ -93,10 +171,17 @@ def _kronecker_mm_step(
     """
     be = get_backend_module(backend_name)
 
-    # iA = be.linalg.inv(A)  # (..., a, a)
-    # iB = be.linalg.inv(B)  # (..., b, b)
     iA, sqrtm_A, isqrtm_A = inv_sqrtm_invsqrtm_psd(A, backend_name)
     iB, sqrtm_B, isqrtm_B = inv_sqrtm_invsqrtm_psd(B, backend_name)
+
+    if _use_mps_layout(backend_name):
+        Lb, La = layouts if layouts is not None else _kronecker_layouts(M_i)
+        Y, U, denominators = _kronecker_wide_products(Lb, La, iA, iB)
+        S_A, S_B = _kronecker_weighted_sums(Lb, Y, U, 1.0 / denominators)
+        M_A, M_B = (a / N_eff) * S_A, (b / N_eff) * S_B
+        A_new = sqrtm_A @ sqrtm_psd(isqrtm_A @ M_A @ isqrtm_A, backend_name) @ sqrtm_A
+        B_new = sqrtm_B @ sqrtm_psd(isqrtm_B @ M_B @ isqrtm_B, backend_name) @ sqrtm_B
+        return A_new, B_new
 
     # M_num_A[n] = M_i[n]^H @ iB @ M_i[n]: (..., N_eff, a, a)
     iB_M = iB[..., None, :, :] @ M_i  # (..., N_eff, b, a)
@@ -163,9 +248,10 @@ def kronecker_mm_h1(
     A = make_writable_copy(backend_name, be.broadcast_to(eye_a, batch_shape + (a, a)))
     B = make_writable_copy(backend_name, be.broadcast_to(eye_b, batch_shape + (b, b)))
 
+    layouts = _kronecker_layouts(M_i) if _use_mps_layout(backend_name) else None
     converged = get_data_on_device(be.zeros(batch_shape, dtype=bool), backend_name)
     for _ in range(iter_max):
-        A_new, B_new = _kronecker_mm_step(M_i, A, B, N, a, b, backend_name)
+        A_new, B_new = _kronecker_mm_step(M_i, A, B, N, a, b, backend_name, layouts)
 
         delta_A = be.linalg.norm(A_new - A, axis=(-2, -1)) / be.linalg.norm(
             A, axis=(-2, -1)
@@ -233,9 +319,12 @@ def kronecker_mm_h0(
     A = make_writable_copy(backend_name, be.broadcast_to(eye_a, batch_shape + (a, a)))
     B = make_writable_copy(backend_name, be.broadcast_to(eye_b, batch_shape + (b, b)))
 
+    layouts = _kronecker_layouts(M_i_flat) if _use_mps_layout(backend_name) else None
     converged = get_data_on_device(be.zeros(batch_shape, dtype=bool), backend_name)
     for _ in range(iter_max):
-        A_new, B_new = _kronecker_mm_step(M_i_flat, A, B, T * N, a, b, backend_name)
+        A_new, B_new = _kronecker_mm_step(
+            M_i_flat, A, B, T * N, a, b, backend_name, layouts
+        )
 
         delta_A = be.linalg.norm(A_new - A, axis=(-2, -1)) / be.linalg.norm(
             A, axis=(-2, -1)
@@ -337,6 +426,15 @@ def _rgrad_kronecker_scaled_gaussian(
     iA = batched_inv(A)
     iB = batched_inv(B)
     tau_flat = tau[..., 0]  # (..., N)
+
+    if _use_mps_layout(backend_name):
+        # Same gradient as below; see the MPS path at the top of the module.
+        Lb, La = _kronecker_layouts(M_i)
+        Y, U, Q = _kronecker_wide_products(Lb, La, iA, iB)
+        S_A, S_B = _kronecker_weighted_sums(Lb, Y, U, 1.0 / be.real(tau_flat))
+        r_A = -manifold.manifolds[0].proj(A, S_A / (b * N))
+        r_B = -manifold.manifolds[1].proj(B, S_B / (a * N))
+        return r_A, r_B, tau_flat - Q / p
 
     # Gradient for A: proj_SHPD(A, M_i^H @ iB @ M_i).
     # No conjugation: with q_i = tr(A^-1 M_i^H B^-1 M_i), which is the
