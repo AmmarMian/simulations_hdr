@@ -513,14 +513,17 @@ def _armijo_backtracking_kronecker_scaled_gaussian(
         # Safety cap: clamp exp argument for tau so tau never overshoots by more
         # than exp(max_exp_tau) in one step (prevents Armijo accepting a
         # numerically huge tau that has moved past the MLE).
-        if max_exp_tau is not None:
-            tau_v_safe = be.where(tau_v > 1e-12, tau_v, be.ones_like(tau_v) * 1e-12)
-            max_ratio = float(be.real(be.max(be.abs(r_tau) / tau_v_safe)))
-            if max_ratio > 0:
-                alpha_0_tau = min(alpha_0_tau, max_exp_tau / max_ratio)
-
         alpha_AB  = get_data_on_device(be.ones(f0.shape, dtype=f0.dtype) * alpha_0,     backend_name)
         alpha_tau = get_data_on_device(be.ones(f0.shape, dtype=f0.dtype) * alpha_0_tau, backend_name)
+        if max_exp_tau is not None:
+            # One cap per batch element, over its own N textures. A max over the
+            # whole batch made every pixel's step depend on the other pixels
+            # processed with it, so the maps changed with the image tiling.
+            tau_v_safe = be.where(tau_v > 1e-12, tau_v, be.ones_like(tau_v) * 1e-12)
+            max_ratio = be.real(be.amax(be.abs(r_tau) / tau_v_safe, axis=-1))  # f0.shape
+            positive = max_ratio > 0
+            cap = max_exp_tau / be.where(positive, max_ratio, be.ones_like(max_ratio))
+            alpha_tau = be.where(positive, be.minimum(alpha_tau, cap), alpha_tau)
         accepted  = get_data_on_device(be.zeros(f0.shape, dtype=bool), backend_name)
         last_A, last_B, last_tau = A, B, tau
 
@@ -653,8 +656,12 @@ def kronecker_riemannian_gd_h0(
     else:
         A, B, tau = init
 
-    f_prev = None
-    for _ in range(iter_max):
+    # Every batch element (a pixel, or a Monte Carlo trial) has its own step,
+    # its own acceptance and its own stopping test. A step accepted only when
+    # all elements improved, and a stop on the max over the batch, made each
+    # estimate depend on the others it was batched with.
+    active = get_data_on_device(be.ones(batch_shape, dtype=bool), backend_name)
+    for it in range(iter_max):
         # Gradient of the full-data cost: mean over dates of the per-date gradients.
         r_A = r_B = r_tau = None
         for t in range(T):
@@ -668,32 +675,40 @@ def kronecker_riemannian_gd_h0(
 
         # Armijo on the full-data cost, evaluated as the mean over dates.
         tau_v = tau[..., 0]
-        alpha = alpha_0
-        f0 = sum(
+        f0 = be.real(sum(
             _neg_log_likelihood_kronecker_scaled_gaussian(
                 X[..., t, :, :], A, B, tau, a, b, backend_name)
             for t in range(T)
-        ) / T
-        accepted = False
+        ) / T)
+        alpha = be.ones_like(f0) * alpha_0
+        accepted = be.zeros_like(active)
+        A_acc, B_acc, tau_acc, f_acc = A, B, tau, f0
         for _ in range(40):
             A_new, B_new, tau_v_new = manifold.retr(
-                [A, B, tau_v], [-alpha * r_A, -alpha * r_B, -alpha * r_tau])
+                [A, B, tau_v],
+                [-alpha[..., None, None] * r_A, -alpha[..., None, None] * r_B,
+                 -alpha[..., None] * r_tau])
             tau_new = tau_v_new[..., None]
-            f_new = sum(
+            f_new = be.real(sum(
                 _neg_log_likelihood_kronecker_scaled_gaussian(
                     X[..., t, :, :], A_new, B_new, tau_new, a, b, backend_name)
                 for t in range(T)
-            ) / T
-            if bool(be.all(be.isfinite(f_new) & (f_new < f0))):
-                A, B, tau = A_new, B_new, tau_new
-                accepted = True
+            ) / T)
+            ok = be.isfinite(f_new) & (f_new < f0) & active & ~accepted
+            A_acc = be.where(ok[..., None, None], A_new, A_acc)
+            B_acc = be.where(ok[..., None, None], B_new, B_acc)
+            tau_acc = be.where(ok[..., None, None], tau_new, tau_acc)
+            f_acc = be.where(ok, f_new, f_acc)
+            accepted = accepted | ok
+            if bool(be.all(accepted | ~active)):
                 break
-            alpha *= 0.5
-        if not accepted:
+            alpha = be.where(accepted, alpha, alpha * 0.5)
+        A, B, tau = A_acc, B_acc, tau_acc
+        # An element stops when no step decreased its cost, or, from the second
+        # iteration on, when the relative decrease falls below tol.
+        converged = be.abs(f0 - f_acc) <= tol * be.maximum(be.abs(f0), be.ones_like(f0))
+        active = active & accepted & ~(converged if it > 0 else be.zeros_like(active))
+        if not bool(be.any(active)):
             break
-        f_cur = float(be.real(be.max(f_new)))
-        if f_prev is not None and abs(f_prev - f_cur) <= tol * max(abs(f_prev), 1.0):
-            break
-        f_prev = f_cur
 
     return A, B, tau
