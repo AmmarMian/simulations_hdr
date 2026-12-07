@@ -1,8 +1,9 @@
 <div class="page-header">
   <div class="eyebrow">HDR Dissertation</div>
   <h1>Experiments</h1>
-  <p class="standfirst">Four chapters spanning the theoretical foundations and practical algorithms
-  for covariance estimation, detection and learning in high-dimensional data.</p>
+  <p class="standfirst">The experiments behind the two volumes of the dissertation: the
+  state of the art (volume II) and the three contribution chapters on detection, learning and
+  deep learning (volume I).</p>
 </div>
 
 <div class="xp-toc" id="xp-toc">
@@ -10,26 +11,26 @@
 <nav class="xp-toc-list" aria-label="Chapters">
 
 <a class="xp-toc-item is-active" href="../chapters/1-context/" data-panel="panel-1">
-  <span class="xp-toc-num">01</span>
-  <span class="xp-toc-title">Context</span>
+  <span class="xp-toc-num">II</span>
+  <span class="xp-toc-title">Context · vol. II, ch. 1–4</span>
   <span class="xp-toc-meta">13 experiments</span>
 </a>
 
 <a class="xp-toc-item" href="../chapters/2-detection/" data-panel="panel-2">
-  <span class="xp-toc-num">02</span>
-  <span class="xp-toc-title">Detection</span>
+  <span class="xp-toc-num">I.1</span>
+  <span class="xp-toc-title">Detection · vol. I, ch. 1</span>
   <span class="xp-toc-meta">18 experiments</span>
 </a>
 
 <a class="xp-toc-item" href="../chapters/3-learning/" data-panel="panel-3">
-  <span class="xp-toc-num">03</span>
-  <span class="xp-toc-title">Learning</span>
+  <span class="xp-toc-num">I.2</span>
+  <span class="xp-toc-title">Learning · vol. I, ch. 2</span>
   <span class="xp-toc-meta">2 experiments</span>
 </a>
 
 <a class="xp-toc-item" href="../chapters/4-deeplearning/" data-panel="panel-4">
-  <span class="xp-toc-num">04</span>
-  <span class="xp-toc-title">Deep Learning</span>
+  <span class="xp-toc-num">I.3</span>
+  <span class="xp-toc-title">Deep Learning · vol. I, ch. 3</span>
   <span class="xp-toc-meta xp-toc-meta--pending">In preparation</span>
 </a>
 
@@ -38,7 +39,7 @@
 <div class="xp-toc-panels">
 
 <div class="xp-toc-panel" id="panel-1">
-  <p class="xp-toc-panel-eyebrow">01 · Context</p>
+  <p class="xp-toc-panel-eyebrow">Vol. II · ch. 1–4 · Context</p>
   <p class="xp-toc-panel-desc">Signal models for SAR and airborne radar. Elliptical distributions,
   scatter matrix estimation, and the statistical framework underpinning the rest of the work.
   Why the Gaussian model breaks down — and what to use instead.</p>
@@ -52,7 +53,7 @@
 </div>
 
 <div class="xp-toc-panel" id="panel-2" hidden>
-  <p class="xp-toc-panel-eyebrow">02 · Detection</p>
+  <p class="xp-toc-panel-eyebrow">Vol. I · ch. 1 · Detection</p>
   <p class="xp-toc-panel-desc">Hypothesis testing under structured covariance models. The Generalised
   Likelihood Ratio Test for Kronecker-structured scatter matrices, online estimation algorithms,
   and Monte-Carlo power-curve analysis across sample-size regimes.</p>
@@ -67,7 +68,7 @@
 </div>
 
 <div class="xp-toc-panel" id="panel-3" hidden>
-  <p class="xp-toc-panel-eyebrow">03 · Learning</p>
+  <p class="xp-toc-panel-eyebrow">Vol. I · ch. 2 · Learning</p>
   <p class="xp-toc-panel-desc">Where the criterion leaves the model. Learning a graph one wants to
   read, or a partition one wants to be right, is not something a likelihood scores — so the model
   comes back as a constraint or as a correction. Penalised elliptical likelihood under a low-rank
@@ -82,7 +83,7 @@
 </div>
 
 <div class="xp-toc-panel" id="panel-4" hidden>
-  <p class="xp-toc-panel-eyebrow">04 · Deep Learning</p>
+  <p class="xp-toc-panel-eyebrow">Vol. I · ch. 3 · Deep Learning</p>
   <p class="xp-toc-panel-desc">Algorithm unrolling and geometry-aware neural architectures for
   covariance estimation. Learning iteration counts, step sizes, and regularisation schedules
   directly from data — while respecting the manifold structure of HPD matrices.</p>

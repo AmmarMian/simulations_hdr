@@ -1,4 +1,4 @@
-# Chapter 3 · Learning under a corrected model
+# Learning under a corrected model · Volume I, chapter 2
 
 Clustering covariance matrices on the SPD cone, comparing four ways of
 estimating the centre of a cluster: the sample covariance, two shrinkage

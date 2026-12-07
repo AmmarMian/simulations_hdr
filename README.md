@@ -19,14 +19,16 @@ Riemannian geometry on the SPD cone, random-matrix corrections, detection. It
 runs on numpy, torch (CPU/CUDA), cupy or jax through one backend layer, so the
 same script runs on a laptop and on a GPU.
 
-The numbered directories hold the experiments, one per dissertation chapter:
+The dissertation comes in two volumes: volume I holds the contributions,
+volume II the state of the art and the reproduced papers. The numbered
+directories map onto them as follows:
 
-| | Chapter | Topic |
+| | Dissertation | Topic |
 |---|---|---|
-| `1-context/` | 1 | Background illustrations |
-| `2-detection/` | 2 | Change detection in SAR and sonar |
-| `3-learning/` | 3 | Learning under a corrected model |
-| `4-deeplearning/` | 4 | Deep learning on the SPD manifold |
+| `1-context/` | Vol. II, ch. 1–4 | Background illustrations for the state of the art |
+| `2-detection/` | Vol. I, ch. 1 | Detection in SAR and sonar |
+| `3-learning/` | Vol. I, ch. 2 | Learning under a corrected model |
+| `4-deeplearning/` | Vol. I, ch. 3 | Deep learning on the SPD manifold |
 
 ## Quick start
 
@@ -36,7 +38,7 @@ Needs Python ≥ 3.12, [uv](https://docs.astral.sh/uv/) and
 ```sh
 git clone https://github.com/AmmarMian/simulations_hdr
 cd simulations_hdr
-uv sync --extra chapters     # environment for all four chapters, including qanat
+uv sync --extra chapters     # environment for all four experiment folders, including qanat
 just init-qanat              # create the local experiment database
 just register-experiments    # register the 40 experiments with qanat
 ```

@@ -1,4 +1,4 @@
-# Chapter 2 · Detection
+# Detection · Volume I, chapter 1
 
 Deciding whether something changed between two radar or sonar acquisitions of
 the same scene, when the only description of the background is a covariance

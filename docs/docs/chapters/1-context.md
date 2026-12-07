@@ -1,6 +1,6 @@
-# Chapter 1 · Context
+# Context · Volume II, chapters 1–4
 
-Figures illustrating the statistical ideas the later chapters build on:
+Figures illustrating the statistical ideas the contribution chapters (volume I) build on:
 elliptical distributions and how they differ from the Gaussian, what a
 covariance estimated from few samples looks like, and how the space of
 covariance matrices behaves when it is treated as a curved surface rather than

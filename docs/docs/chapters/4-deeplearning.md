@@ -1,4 +1,4 @@
-# Chapter 4 · Deep learning on the SPD manifold
+# Deep learning on the SPD manifold · Volume I, chapter 3
 
 Neural network layers that operate directly on covariance matrices — SPDNet —
 and what their building blocks cost: the ReEig threshold, the batch-norm layer,

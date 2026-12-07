@@ -59,7 +59,7 @@ run, and which hardware you want to run it on — so install only what you need:
 # base: what hdrlib itself imports (numpy, scipy, matplotlib, torch-cpu) plus qanat
 uv sync
 
-# by chapter
+# by experiment folder
 uv sync --extra context        # 1 · Context
 uv sync --extra detection      # 2 · Detection
 uv sync --extra learning       # 3 · Learning
@@ -73,7 +73,7 @@ uv sync --extra jax-cuda       # JAX CUDA
 uv sync --extra jax-metal      # Apple Silicon
 ```
 
-The two axes compose: `uv sync --extra learning --extra cupy` gives chapter 3 on a
+The two axes compose: `uv sync --extra learning --extra cupy` gives the learning experiments (vol. I, ch. 2) on a
 CUDA card.
 
 `uv sync` installs qanat along with everything else — it comes from git rather than PyPI,
