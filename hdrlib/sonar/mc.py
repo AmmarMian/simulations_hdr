@@ -373,8 +373,10 @@ if not args.tikz:
     if args.use_latex:
         _mpl.rcParams.update({"text.usetex": True})
 
-# Legends sit outside the axes: inside, the curves run under the entries.
-_LEGEND = dict(loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=False)
+# Legends sit outside the axes: inside, the curves run under the entries. Below
+# the axis rather than to its right, since the axis already spans \\textwidth.
+_LEGEND = dict(loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=3,
+               frameon=False)
 
 here = Path(__file__).parent
 stem = $stem_repr
@@ -382,15 +384,24 @@ title = $title_repr
 data = np.load(here / (stem + ".npz"), allow_pickle=True)
 detector_names = data["detector_names"].tolist()
 snr_db = data["snr_db"]
-colors = ["#5ca8d3", "#e06b6b", "#a57bc5", "#6bbf6b", "#e0a050", "#50c8c0"]
-styles = ["-", "--", "-.", ":", (0,(3,1,1,1)), (0,(5,2))]
+# One colour per test, one line style per covariance: known (solid), Tyler
+# (dashed), SCM (dotted). Cycling six colours over ten curves gave M-ANMF-G-TYL
+# the colour and dash of M-NMF-G.
+_COLOR = {"G": "#5ca8d3", "R": "#e06b6b", "I": "#a57bc5",
+          "SA-1": "#6bbf6b", "SA-2": "#e0a050", "MIMO-MF": "#50c8c0"}
+def _style(name):
+    if name.endswith("-TYL"):
+        return _COLOR[name.split("-")[2]], "--"
+    if name.endswith("-SCM"):
+        return _COLOR[name.split("-")[2]], ":"
+    if name.startswith("M-NMF-"):
+        return _COLOR[name[-1]], "-"
+    return _COLOR.get(name, "gray"), "-"
 
 fig, ax = plt.subplots(figsize=(8, 5))
-for i, name in enumerate(detector_names):
-    ax.plot(snr_db, data[f"pd_{name}"],
-            color=colors[i % len(colors)],
-            linestyle=styles[i % len(styles)],
-            label=name)
+for name in detector_names:
+    color, ls = _style(name)
+    ax.plot(snr_db, data[f"pd_{name}"], color=color, linestyle=ls, label=name)
 ax.set_xlabel("SNR (dB)")
 ax.set_ylabel("PD")
 ax.set_ylim(-0.02, 1.02)
@@ -411,6 +422,13 @@ plt.show()
 _MC_PD_ANGLE_TEMPLATE = Template("""\
 #!/usr/bin/env python
 # Auto-generated — edit freely to restyle.
+#
+# Three figures from one run:
+#   *_pd_angle_maps   one Pd(theta1, theta2) colour map per detector (2x2)
+#   *_pd_angle_cuts   cuts through the nominal direction, all detectors overlaid
+#   *_pd_angle_surf   the same maps as 3-D surfaces (PDF only: PGFPlots surf at
+#                     this resolution is too heavy for the manuscript build)
+# --tikz writes the .tex of the first two.
 from pathlib import Path
 import argparse
 import numpy as np
@@ -420,7 +438,8 @@ $style_dict
 parser = argparse.ArgumentParser()
 parser.add_argument("--tikz", action="store_true")
 parser.add_argument("--no-save", action="store_true")
-parser.add_argument("--detector", default=None)
+parser.add_argument("--detectors", default=None,
+                    help="Comma-separated subset to plot (default: all, at most 4 maps).")
 args = parser.parse_args()
 
 # The dark theme is for reading on screen. Exported to PGFPlots it would paint a
@@ -430,33 +449,122 @@ if not args.tikz:
     import matplotlib as _mpl
     _mpl.rcParams.update(_DARK_STYLE)
 
-# Legends sit outside the axes: inside, the curves run under the entries.
-_LEGEND = dict(loc="upper left", bbox_to_anchor=(1.02, 1.0), frameon=False)
-
 here = Path(__file__).parent
 stem = $stem_repr
 title = $title_repr
 data = np.load(here / (stem + ".npz"), allow_pickle=True)
 detector_names = data["detector_names"].tolist()
-theta_grid = data["theta_grid"]
+names = args.detectors.split(",") if args.detectors else detector_names
+names = [n for n in names if f"pd_map_{n}" in data][:4]
+theta = data["theta_grid"]
+# pd_map[i, j] = Pd at (theta1 = theta[i], theta2 = theta[j]).
+maps = {n: data[f"pd_map_{n}"] for n in names}
+k0 = int(np.argmin(np.abs(theta - np.median(theta))))   # nominal direction
+_COLOR = {"SA-1": "#6bbf6b", "SA-2": "#e0a050", "M-NMF-G": "#5ca8d3",
+          "M-NMF-R": "#e06b6b", "M-NMF-I": "#a57bc5", "MIMO-MF": "#50c8c0"}
+_LS = {"M-NMF-R": "--"}
+TH1, TH2 = r"$$\\theta_1$$ (deg)", r"$$\\theta_2$$ (deg)"
+ext = [theta[0], theta[-1], theta[0], theta[-1]]
 
-to_plot = [args.detector] if args.detector else detector_names
-for name in to_plot:
-    if f"pd_map_{name}" not in data:
-        print(f"Detector {name!r} not found. Available: {detector_names}"); continue
-    pd_map = data[f"pd_map_{name}"]  # (n_theta, n_theta)
-    fig, ax = plt.subplots(figsize=(6, 5))
-    im = ax.pcolormesh(theta_grid, theta_grid, pd_map,
-                        vmin=0, vmax=1, cmap="viridis")
-    plt.colorbar(im, ax=ax, label="PD")
-    ax.set_xlabel(r"$$\\theta_1$$ (deg)")
-    ax.set_ylabel(r"$$\\theta_2$$ (deg)")
-    if not args.tikz:
-        ax.set_title(title + f" — {name}")
-    fig.tight_layout()
-    if not args.no_save:
-        out = here / (stem + f"_pd_angle_{name}.pdf")
-        fig.savefig(out); print(f"Saved {out}")
+def _save(fig, suffix, tikz_kw=None):
+    if args.no_save:
+        return
+    out = here / f"{stem}_pd_angle_{suffix}.pdf"
+    fig.savefig(out, bbox_inches="tight"); print(f"Saved {out}")
+    if args.tikz and tikz_kw is not None:
+        from hdrlib.core.exporter import save_tikz
+        plt.figure(fig.number)
+        save_tikz(str(here / f"{stem}_pd_angle_{suffix}.tex"), **tikz_kw)
+
+# --- 1. colour maps ---------------------------------------------------------
+nr = 1 if len(names) <= 2 else 2
+nc = min(2, len(names))
+fig, axes = plt.subplots(nr, nc, figsize=(4.2 * nc, 3.8 * nr), squeeze=False)
+for ax, n in zip(axes.ravel(), names):
+    # x = theta1, y = theta2: transpose so that rows follow theta2.
+    im = ax.imshow(maps[n].T, origin="lower", extent=ext, vmin=0, vmax=1,
+                   cmap="viridis", aspect="equal", interpolation="nearest")
+    ax.set_title(n)
+    ax.set_xlabel(TH1); ax.set_ylabel(TH2)
+for ax in axes.ravel()[len(names):]:
+    ax.set_visible(False)
+fig.colorbar(im, ax=axes.ravel().tolist(), label="PD", shrink=0.8)
+if not args.tikz:
+    fig.suptitle(title)
+_save(fig, "maps", dict(axis_width=r"0.4\\textwidth", axis_height=r"0.4\\textwidth",
+                        vertical_sep="2cm"))
+
+# --- 2. cuts through the nominal direction ---------------------------------
+fig, (a1, a2) = plt.subplots(2, 1, figsize=(8, 6))
+for n in names:
+    kw = dict(color=_COLOR.get(n, "gray"), linestyle=_LS.get(n, "-"))
+    # label= on the panel that carries the legend only: matplot2tikz gathers
+    # every labelled curve of that axis, and nothing from the other one.
+    a1.plot(theta, maps[n][:, k0], **kw)             # theta2 nominal, theta1 swept
+    a2.plot(theta, maps[n][k0, :], label=n, **kw)    # theta1 nominal, theta2 swept
+a1.set_xlabel(TH1); a2.set_xlabel(TH2)
+for a in (a1, a2):
+    a.set_ylabel("PD"); a.set_ylim(-0.02, 1.02)
+a1.set_title(rf"$$\\theta_2 = {theta[k0]:g}^\\circ$$")
+a2.set_title(rf"$$\\theta_1 = {theta[k0]:g}^\\circ$$")
+a2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.6), ncol=len(names),
+          frameon=False)
+fig.tight_layout()
+_save(fig, "cuts", dict(axis_width=r"\\textwidth", axis_height="4cm", vertical_sep="2cm"))
+
+# --- 3. surfaces (preview, PDF only) ---------------------------------------
+T1, T2 = np.meshgrid(theta, theta, indexing="ij")
+fig = plt.figure(figsize=(4.2 * nc, 3.6 * nr))
+for idx, n in enumerate(names):
+    ax = fig.add_subplot(nr, nc, idx + 1, projection="3d")
+    ax.plot_surface(T1, T2, maps[n], cmap="viridis", vmin=0, vmax=1,
+                    rstride=1, cstride=1, linewidth=0, antialiased=False)
+    ax.set_title(n); ax.set_xlabel(TH1); ax.set_ylabel(TH2); ax.set_zlim(0, 1)
+    ax.view_init(elev=30, azim=-135)
+fig.tight_layout()
+_save(fig, "surf")
+
+# matplot2tikz does not export 3-D axes: the PGFPlots surfaces are written
+# here by hand, subsampled to at most 51 x 51 nodes per panel so that the
+# manuscript build stays reasonable (pdflatex memory, externalisation time).
+def _write_surf_tikz(path, step=None, view=(-52, 30)):
+    n = len(theta)
+    step = step or max(1, int(np.ceil((n - 1) / 50)))
+    idx = np.arange(0, n, step)
+    lines = [
+        "% Written by the plot script of this run (3-D surfaces, hand-made PGFPlots).",
+        "\\\\begin{tikzpicture}",
+        "\\\\begin{groupplot}[",
+        f"  group style={{group size={nc} by {nr}, horizontal sep=1.2cm, vertical sep=1.6cm}},",
+        "  width=0.42\\\\textwidth, height=0.42\\\\textwidth,",
+        f"  view={{{view[0]}}}{{{view[1]}}},",
+        "  colormap name=viridis, point meta min=0, point meta max=1,",
+        f"  xmin={theta[0]:g}, xmax={theta[-1]:g}, ymin={theta[0]:g}, ymax={theta[-1]:g},",
+        "  zmin=0, zmax=1,",
+        "  xlabel={$$\\\\theta_1$$ (deg)}, ylabel={$$\\\\theta_2$$ (deg)}, zlabel={$$P_{\\\\mathrm{d}}$$},",
+        "  label style={font=\\\\footnotesize}, tick label style={font=\\\\scriptsize},",
+        "  title style={font=\\\\footnotesize},",
+        "  grid=major, grid style={gray!25},",
+        "]",
+    ]
+    for k_, n_ in enumerate(names):
+        Z = maps[n_][np.ix_(idx, idx)]
+        # One colour bar per row, on the right-hand panel: same scale [0, 1].
+        cb = (", colorbar, colorbar style={width=0.15cm, ytick={0,0.5,1},"
+              " ylabel={$$P_{\\\\mathrm{d}}$$}, yticklabel style={font=\\\\scriptsize},"
+              " ylabel style={font=\\\\footnotesize}}") if k_ % nc == nc - 1 else ""
+        lines.append(f"\\\\nextgroupplot[title={{{n_}}}{cb}]")
+        lines.append(f"\\\\addplot3[surf, shader=interp, mesh/rows={len(idx)}] table {{%")
+        for a, i in enumerate(idx):
+            for b, j in enumerate(idx):
+                lines.append(f"{theta[i]:.4g} {theta[j]:.4g} {Z[a, b]:.4g}")
+        lines.append("};")
+    lines += ["\\\\end{groupplot}", "\\\\end{tikzpicture}", ""]
+    Path(path).write_text("\\n".join(lines))
+    print(f"Saved {path}")
+
+if args.tikz and not args.no_save:
+    _write_surf_tikz(here / f"{stem}_pd_angle_surf.tex")
 plt.show()
 """)
 

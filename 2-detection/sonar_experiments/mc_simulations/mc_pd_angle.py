@@ -47,21 +47,41 @@ _CHUNK = 200
 # Detector registry
 # ---------------------------------------------------------------------------
 
-def _build_detectors(m, M, P_nominal, backend_name="numpy"):
-    glrt  = det.MNMFGlrt(m, M, P_nominal, backend_name)
-    rao   = det.MNMFRao(m, M, P_nominal, backend_name)
-    indep = det.MNMFIndependent(m, M, P_nominal, backend_name)
+# Known-covariance detectors only by default: the map measures the angular
+# selectivity of each test, and the adaptive variants (a 2m x 2m Tyler fixed
+# point per trial and per cell) would multiply the cost by ~100 for a question
+# the figure does not ask.
+DEFAULT_DETECTORS = ("SA-1", "SA-2", "M-NMF-G", "M-NMF-R")
 
-    tyl_est = est.TwoArrayTylerEstimator(m, backend_name=backend_name)
-    scm_est = SCMEstimator(backend_name=backend_name)
+_FACTORIES = {
+    "SA-1":    lambda m, M, P, b: det.NMFSingleArray(m, M, P, array_idx=0, backend_name=b),
+    "SA-2":    lambda m, M, P, b: det.NMFSingleArray(m, M, P, array_idx=1, backend_name=b),
+    "M-NMF-G": lambda m, M, P, b: det.MNMFGlrt(m, M, P, b),
+    "M-NMF-R": lambda m, M, P, b: det.MNMFRao(m, M, P, b),
+    "M-NMF-I": lambda m, M, P, b: det.MNMFIndependent(m, M, P, b),
+    "MIMO-MF": lambda m, M, P, b: det.MimoMatchedFilter(m, M, P, b),
+    "M-ANMF-G-TYL": lambda m, M, P, b: det.AdaptiveSonarDetector(
+        det.MNMFGlrt(m, M, P, b), est.TwoArrayTylerEstimator(m, backend_name=b)),
+    "M-ANMF-R-TYL": lambda m, M, P, b: det.AdaptiveSonarDetector(
+        det.MNMFRao(m, M, P, b), est.TwoArrayTylerEstimator(m, backend_name=b)),
+    "M-ANMF-G-SCM": lambda m, M, P, b: det.AdaptiveSonarDetector(
+        det.MNMFGlrt(m, M, P, b), SCMEstimator(backend_name=b)),
+}
 
-    return {
-        "M-NMF-G":       glrt,
-        "M-NMF-R":       rao,
-        "M-NMF-I":       indep,
-        "M-ANMF-G-TYL":  det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P_nominal, backend_name), tyl_est),
-        "M-ANMF-G-SCM":  det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P_nominal, backend_name), scm_est),
-    }
+
+def _build_detectors(m, M, P_nominal, backend_name="numpy", names=DEFAULT_DETECTORS):
+    """Detectors steered to P_nominal -- never to the true direction of the cell."""
+    return {name: _FACTORIES[name](m, M, P_nominal, backend_name) for name in names}
+
+
+def _cell_seeds(seed, i, j, n_ang, c):
+    """Primary and secondary seeds of chunk c in cell (i, j), disjoint across cells.
+
+    The former scheme (seed + c + i*1e5 + j*1e3, secondary at +1e4) handed the
+    secondary data of cell (i, j) to cell (i, j+10) as its primary data.
+    """
+    base = seed + 1_000_000 * (i * n_ang + j) + c
+    return base, base + 500_000
 
 
 # ---------------------------------------------------------------------------
@@ -69,20 +89,21 @@ def _build_detectors(m, M, P_nominal, backend_name="numpy"):
 # ---------------------------------------------------------------------------
 
 def _worker_h0(args):
-    chunk_seed, n, m, K, M, P_nominal, tau_shape, tau_scale = args
-    dets = _build_detectors(m, M, P_nominal, "numpy")
+    chunk_seed, n, m, K, M, P_nominal, tau_shape, tau_scale, names = args
+    dets = _build_detectors(m, M, P_nominal, "numpy", names)
     x    = sim.generate_sonar_data_h0(n, m, M, tau_shape, tau_scale, seed=chunk_seed)
     xsec = sim.generate_secondary_data(n, K, m, M, tau_shape, tau_scale, seed=chunk_seed + 10000)
     return smc.run_detectors(x, dets, X_secondary=xsec)
 
 
-def _run_pool_h0(n_trials, chunk_size, m, K, M, P_nominal, tau_shape, tau_scale, seed, n_workers):
+def _run_pool_h0(n_trials, chunk_size, m, K, M, P_nominal, tau_shape, tau_scale, seed, n_workers,
+                 names=DEFAULT_DETECTORS):
     # One task per worker — chunk_size is for GPU batching only.
     n_w = n_workers or os.cpu_count() or 1
     worker_chunk = math.ceil(n_trials / n_w)
     c_starts, chunk, n_chunks = chunk_trial_ranges(n_trials, worker_chunk)
     worker_args = [
-        (seed + c, min(chunk, n_trials - c), m, K, M, P_nominal, tau_shape, tau_scale)
+        (seed + c, min(chunk, n_trials - c), m, K, M, P_nominal, tau_shape, tau_scale, names)
         for c in c_starts
     ]
     all_stats: list[dict] = []
@@ -108,18 +129,18 @@ def _run_pool_h0(n_trials, chunk_size, m, K, M, P_nominal, tau_shape, tau_scale,
 # ---------------------------------------------------------------------------
 
 def _worker_angle(args):
-    i, j, th1, th2, alpha_fixed, n_trials, chunk_size, m, K, M, P_nominal, \
+    i, j, n_ang, th1, th2, alpha_fixed, n_trials, chunk_size, m, K, M, P_nominal, \
         tau_shape, tau_scale, seed, thresholds = args
     P_ij = sim.make_steering_matrix(m, float(th1), float(th2))
-    dets = _build_detectors(m, M, P_nominal, "numpy")
+    dets = _build_detectors(m, M, P_nominal, "numpy", tuple(thresholds))
     h1_stats: dict[str, list] = {name: [] for name in dets}
     c_starts, chunk, _ = chunk_trial_ranges(n_trials, chunk_size)
     for c in c_starts:
         n = min(chunk, n_trials - c)
+        s_x, s_sec = _cell_seeds(seed, i, j, n_ang, c)
         x    = sim.generate_sonar_data_h1(n, m, M, P_ij, alpha_fixed, tau_shape, tau_scale,
-                                           seed=seed + c + i * 100000 + j * 1000)
-        xsec = sim.generate_secondary_data(n, K, m, M, tau_shape, tau_scale,
-                                           seed=seed + 10000 + c + i * 100000 + j * 1000)
+                                           seed=s_x)
+        xsec = sim.generate_secondary_data(n, K, m, M, tau_shape, tau_scale, seed=s_sec)
         cs = smc.run_detectors(x, dets, X_secondary=xsec)
         for name, s in cs.items():
             h1_stats[name].append(s)
@@ -133,7 +154,7 @@ def _run_pool_angles(theta_grid, alpha_fixed, n_trials, chunk_size, m, K, M, P_n
     n_ang = len(theta_grid)
     n_tasks = n_ang * n_ang
     worker_args = [
-        (i, j, theta_grid[i], theta_grid[j], alpha_fixed, n_trials, chunk_size,
+        (i, j, n_ang, theta_grid[i], theta_grid[j], alpha_fixed, n_trials, chunk_size,
          m, K, M, P_nominal, tau_shape, tau_scale, seed, thresholds)
         for i in range(n_ang) for j in range(n_ang)
     ]
@@ -156,8 +177,9 @@ def _run_pool_angles(theta_grid, alpha_fixed, n_trials, chunk_size, m, K, M, P_n
 # Batched path (non-numpy backends)
 # ---------------------------------------------------------------------------
 
-def _run_batched_h0(n_trials, chunk_size, backend, m, K, M, P_nominal, tau_shape, tau_scale, seed):
-    dets = _build_detectors(m, M, P_nominal, backend)
+def _run_batched_h0(n_trials, chunk_size, backend, m, K, M, P_nominal, tau_shape, tau_scale, seed,
+                    names=DEFAULT_DETECTORS):
+    dets = _build_detectors(m, M, P_nominal, backend, names)
     c_starts, chunk, n_chunks = chunk_trial_ranges(n_trials, chunk_size)
     all_stats: dict[str, list] = {name: [] for name in dets}
 
@@ -189,6 +211,9 @@ def _run_batched_angles(theta_grid, alpha_fixed, n_trials, chunk_size, backend,
     det_names = list(thresholds.keys())
     pd_maps = {name: np.zeros((n_ang, n_ang)) for name in det_names}
     c_starts, chunk, _ = chunk_trial_ranges(n_trials, chunk_size)
+    # Steered to the nominal direction once for all cells. Building them with
+    # P_ij, as before, matched every detector to the true direction: a flat map.
+    dets = _build_detectors(m, M, P_nominal, backend, tuple(det_names))
 
     logger.info(f"H1 angle grid: {n_ang}×{n_ang} cells on {backend}...")
     with RichProgress(
@@ -201,14 +226,13 @@ def _run_batched_angles(theta_grid, alpha_fixed, n_trials, chunk_size, backend,
         for i, th1 in enumerate(theta_grid):
             for j, th2 in enumerate(theta_grid):
                 P_ij = sim.make_steering_matrix(m, float(th1), float(th2))
-                dets = _build_detectors(m, M, P_ij, backend)
                 h1_stats: dict[str, list] = {name: [] for name in dets}
                 for c in c_starts:
                     n = min(chunk, n_trials - c)
+                    s_x, s_sec = _cell_seeds(seed, i, j, n_ang, c)
                     x    = sim.generate_sonar_data_h1(n, m, M, P_ij, alpha_fixed, tau_shape, tau_scale,
-                                                       seed=seed + c + i * 100000 + j * 1000)
-                    xsec = sim.generate_secondary_data(n, K, m, M, tau_shape, tau_scale,
-                                                       seed=seed + 10000 + c + i * 100000 + j * 1000)
+                                                       seed=s_x)
+                    xsec = sim.generate_secondary_data(n, K, m, M, tau_shape, tau_scale, seed=s_sec)
                     cs = smc.run_detectors(get_data_on_device(x, backend), dets,
                                            X_secondary=get_data_on_device(xsec, backend))
                     for name, s in cs.items():
@@ -235,7 +259,14 @@ def main():
     parser.add_argument("--chunk-size", type=int, default=_CHUNK,
         help=f"Trials per worker chunk (numpy/Pool) or per GPU memory batch (non-numpy). "
              f"Default {_CHUNK}.")
+    parser.add_argument("--detectors", default=",".join(DEFAULT_DETECTORS),
+        help=f"Comma-separated detectors among {sorted(_FACTORIES)} "
+             f"(default {','.join(DEFAULT_DETECTORS)}).")
     args = parser.parse_args()
+    names = tuple(d.strip() for d in args.detectors.split(",") if d.strip())
+    unknown = [d for d in names if d not in _FACTORIES]
+    if unknown:
+        parser.error(f"unknown detectors {unknown}; choose among {sorted(_FACTORIES)}")
 
     if args.debug:
         smc.apply_debug(args, logger, n_trials_h0=200, n_trials=200, n_theta=7)
@@ -257,9 +288,9 @@ def main():
     stats_h0, t_h0 = timed_run(
         args,
         lambda: _run_pool_h0(args.n_trials_h0, args.chunk_size, m, K, M, P_nominal,
-                             tau_shape, tau_scale, args.seed, args.n_workers),
+                             tau_shape, tau_scale, args.seed, args.n_workers, names),
         lambda: _run_batched_h0(args.n_trials_h0, args.chunk_size, args.backend, m, K, M, P_nominal,
-                                tau_shape, tau_scale, args.seed),
+                                tau_shape, tau_scale, args.seed, names),
     )
     thresholds = {name: smc.threshold_at_pfa(stats_h0[name], args.pfa) for name in stats_h0}
     logger.info(f"Thresholds: { {k: f'{v:.4f}' for k, v in thresholds.items()} }")
@@ -277,11 +308,11 @@ def main():
         args,
         lambda: _run_pool_angles(theta_grid, alpha_fixed, args.n_trials, args.chunk_size,
                                  m, K, M, P_nominal, tau_shape, tau_scale,
-                                 args.seed + 1, thresholds, args.n_workers,
+                                 args.seed + 10**9, thresholds, args.n_workers,
                                  args.export_path),
         lambda: _run_batched_angles(theta_grid, alpha_fixed, args.n_trials, args.chunk_size,
                                     args.backend, m, K, M, P_nominal, tau_shape, tau_scale,
-                                    args.seed + 1, thresholds),
+                                    args.seed + 10**9, thresholds),
     )
 
     elapsed = t_h0 + t_h1

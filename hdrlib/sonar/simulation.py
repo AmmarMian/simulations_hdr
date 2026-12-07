@@ -126,6 +126,18 @@ def make_steering_matrix(
 # Data generation
 # ---------------------------------------------------------------------------
 
+def _apply_array_textures(c, m, tau_shape, tau_scale, rng):
+    """Multiply each array's block of c by the root of its OWN texture.
+
+    The two-texture model of JOE24 (Section 5: tau_i ~ Gam(nu, 1/nu) for each
+    array i) draws one texture per array and per sample. A single texture for
+    the whole 2m-vector, as was done before, is the special case tau_1 = tau_2:
+    it does not exercise what the two-texture estimator and detectors are for.
+    """
+    tau = rng.gamma(tau_shape, tau_scale, size=c.shape[:-1] + (2,))
+    return np.sqrt(np.repeat(tau, m, axis=-1)) * c
+
+
 def generate_sonar_data_h0(
     n_trials: int,
     m: int,
@@ -148,11 +160,12 @@ def generate_sonar_data_h0(
     L = np.linalg.cholesky(M)
     g = (rng.standard_normal((n_trials, p)) +
          1j * rng.standard_normal((n_trials, p))) / np.sqrt(2)
-    c = (g @ L.T.conj()).astype(np.complex128)
+    # Rows are x^T: x = L g has covariance L L^H = M, hence g @ L.T (the former
+    # g @ L.T.conj() gave conj(M), invisible only because M is real here).
+    c = (g @ L.T).astype(np.complex128)
     if tau_shape == 1.0 and tau_scale == 1.0:
         return c
-    tau = rng.gamma(tau_shape, tau_scale, size=(n_trials, 1))
-    return np.sqrt(tau) * c
+    return _apply_array_textures(c, m, tau_shape, tau_scale, rng)
 
 
 def generate_sonar_data_h1(
@@ -199,11 +212,10 @@ def generate_secondary_data(
     L = np.linalg.cholesky(M)
     g = (rng.standard_normal((n_trials, K, p)) +
          1j * rng.standard_normal((n_trials, K, p))) / np.sqrt(2)
-    c = (g @ L.T.conj()).astype(np.complex128)
+    c = (g @ L.T).astype(np.complex128)
     if tau_shape == 1.0 and tau_scale == 1.0:
         return c
-    tau = rng.gamma(tau_shape, tau_scale, size=(n_trials, K, 1))
-    return np.sqrt(tau) * c
+    return _apply_array_textures(c, m, tau_shape, tau_scale, rng)
 
 
 # ---------------------------------------------------------------------------
