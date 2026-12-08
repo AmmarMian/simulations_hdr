@@ -42,7 +42,19 @@ _SPECIAL = {
 }
 
 
-def figures(only=None):
+# hdrlib modules that do not compute: a script importing only these cannot be
+# affected by a change in hdrlib's numerics, and need not be replayed for it.
+_PRESENTATION = {"hdrlib.core.exporter", "hdrlib.core.plot_style", "hdrlib.core.plotly_style",
+                 "hdrlib.core.logging_config"}
+
+
+def computes_with_hdrlib(script: str) -> bool:
+    src = (ROOT / script).read_text()
+    mods = {a or b for a, b in re.findall(r"from (hdrlib[\w.]*) import|^import (hdrlib[\w.]*)", src, re.M)}
+    return bool(mods - _PRESENTATION)
+
+
+def figures(only=None, hdrlib_only=False):
     out = []
     for p in sorted(EXPORTS.glob("*/*/prov.json")):
         d = json.loads(p.read_text())
@@ -55,6 +67,8 @@ def figures(only=None):
         m = re.search(r"/([1-4]-[a-z]+/.*\.py)$", script)
         if not m:
             raise ValueError(f"{p}: cannot locate script {script!r} in the repo")
+        if hdrlib_only and not computes_with_hdrlib(m.group(1)):
+            continue
         out.append(dict(exp=exp, id=fid, script=m.group(1), args=d.get("args", {}),
                         elapsed=d.get("elapsed_s")))
     return out
@@ -103,10 +117,10 @@ def build_argv(fig, out_dir: Path, opts: set[str]) -> list[str]:
     return argv
 
 
-def run(out: Path, only=None, max_seconds=None):
+def run(out: Path, only=None, max_seconds=None, hdrlib_only=False):
     out.mkdir(parents=True, exist_ok=True)
     log = {}
-    for fig in figures(only):
+    for fig in figures(only, hdrlib_only):
         name = f"{fig['exp']}/{fig['id']}"
         if max_seconds is not None and (fig["elapsed"] or 0) > max_seconds:
             print(f"  skip {name:45s} (recorded {fig['elapsed']:.0f}s > {max_seconds}s)")
@@ -164,21 +178,24 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("list")
     s.add_argument("--only", nargs="*")
+    s.add_argument("--hdrlib-only", action="store_true")
     s = sub.add_parser("run")
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--only", nargs="*", help="exp/id prefixes")
     s.add_argument("--max-seconds", type=float, default=None,
                    help="skip figures whose recorded run took longer")
+    s.add_argument("--hdrlib-only", action="store_true",
+                   help="skip scripts that only use hdrlib to export or style figures")
     s = sub.add_parser("compare")
     s.add_argument("a", type=Path)
     s.add_argument("b", type=Path)
     a = p.parse_args(argv)
     if a.cmd == "list":
-        for f in figures(a.only):
+        for f in figures(a.only, a.hdrlib_only):
             print(f"{f['exp']}/{f['id']:22s} {f['elapsed'] or 0:8.1f}s  {f['script']}")
         return 0
     if a.cmd == "run":
-        run(a.out, a.only, a.max_seconds)
+        run(a.out, a.only, a.max_seconds, a.hdrlib_only)
         return 0
     return compare(a.a, a.b)
 
