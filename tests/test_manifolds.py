@@ -24,7 +24,7 @@ class TestHPD:
 
     def test_exp_log_roundtrip_scalar(self):
         """Exponential-logarithm map should roundtrip for scalar input."""
-        manifold = HermitianPositiveDefinite(3, backend_name="numpy")
+        manifold = HermitianPositiveDefinite(3)
 
         x = _rng.standard_normal((3, 3)) + 1j * _rng.standard_normal((3, 3))
         x = 0.5 * (x + x.conj().T)  # hermitianize
@@ -43,7 +43,7 @@ class TestHPD:
 
     def test_exp_log_roundtrip_batched(self):
         """Exponential-logarithm should roundtrip for batched input."""
-        manifold = HermitianPositiveDefinite(3, backend_name="numpy")
+        manifold = HermitianPositiveDefinite(3)
 
         # Batch of 4 HPD matrices
         batch_shape = (2, 2)
@@ -65,7 +65,7 @@ class TestHPD:
 
     def test_inner_product_positive(self):
         """Inner product with u, u should be positive for nonzero u."""
-        manifold = HermitianPositiveDefinite(3, backend_name="numpy")
+        manifold = HermitianPositiveDefinite(3)
 
         x = _rng.standard_normal((3, 3)) + 1j * _rng.standard_normal((3, 3))
         x = 0.5 * (x + x.conj().T) + 4 * np.eye(3)
@@ -78,7 +78,7 @@ class TestHPD:
 
     def test_batched_inner_product_shape(self):
         """Batched inner product should return shape (...)."""
-        manifold = HermitianPositiveDefinite(3, backend_name="numpy")
+        manifold = HermitianPositiveDefinite(3)
 
         batch_shape = (2, 3)
         X = _rng.standard_normal((*batch_shape, 3, 3)) + 1j * _rng.standard_normal((*batch_shape, 3, 3))
@@ -99,7 +99,7 @@ class TestSHPD:
 
     def test_det_preserved_after_exp(self):
         """det(exp_x(u)) should equal 1 for SHPD."""
-        manifold = SpecialHermitianPositiveDefinite(3, backend_name="numpy")
+        manifold = SpecialHermitianPositiveDefinite(3)
 
         x = _rng.standard_normal((3, 3)) + 1j * _rng.standard_normal((3, 3))
         x = 0.5 * (x + x.conj().T) + 4 * np.eye(3)
@@ -122,7 +122,7 @@ class TestStrictlyPositiveVectors:
 
     def test_exp_preserves_positivity(self):
         """exp_x(u) should remain strictly positive."""
-        manifold = StrictlyPositiveVectors(5, backend_name="numpy")
+        manifold = StrictlyPositiveVectors(5)
 
         x = np.abs(_rng.standard_normal((5))) + 0.1
         u = _rng.standard_normal((5))
@@ -132,7 +132,7 @@ class TestStrictlyPositiveVectors:
 
     def test_inner_product_positive_batched(self):
         """Inner product inner(x, u, u) should be positive for batched input."""
-        manifold = StrictlyPositiveVectors(5, backend_name="numpy")
+        manifold = StrictlyPositiveVectors(5)
 
         batch_shape = (3, 2)
         x = np.abs(_rng.standard_normal((*batch_shape, 5))) + 0.1
@@ -144,7 +144,7 @@ class TestStrictlyPositiveVectors:
 
     def test_log_exp_roundtrip(self):
         """log and exp should roundtrip."""
-        manifold = StrictlyPositiveVectors(5, backend_name="numpy")
+        manifold = StrictlyPositiveVectors(5)
 
         x = np.abs(_rng.standard_normal((5))) + 0.1
         y = np.abs(_rng.standard_normal((5))) + 0.1
@@ -164,7 +164,7 @@ class TestScaledGaussianFIM:
 
     def test_inner_product_scalar_shape(self):
         """Inner product for single input should return scalar."""
-        manifold = ScaledGaussianFIM(3, 5, backend_name="numpy")
+        manifold = ScaledGaussianFIM(3, 5)
 
         Sigma = _rng.standard_normal((3, 3)) + 1j * _rng.standard_normal((3, 3))
         Sigma = 0.5 * (Sigma + Sigma.conj().T) + 4 * np.eye(3)
@@ -181,7 +181,7 @@ class TestScaledGaussianFIM:
 
     def test_inner_product_batched_shape(self):
         """Inner product for batched input should return shape (...)."""
-        manifold = ScaledGaussianFIM(3, 5, backend_name="numpy")
+        manifold = ScaledGaussianFIM(3, 5)
 
         batch_shape = (2, 2)
 

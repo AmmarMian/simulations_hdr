@@ -145,7 +145,13 @@ REFERENCE_FOR = {"array-api-strict": "numpy"}
 # Case-name prefixes whose code has been migrated to the standard, and which
 # must therefore also pass on array-api-strict against numpy's references.
 # Each migration step adds its prefixes here; at the end it covers everything.
-STRICT_READY: tuple[str, ...] = ()
+STRICT_READY: tuple[str, ...] = (
+    "core.manifolds",
+    "core.elliptical",
+    "core.estimation",
+    "core.simulation",
+    "core.detection",
+)
 
 
 def available_backends() -> list[str]:

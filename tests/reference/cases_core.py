@@ -6,6 +6,8 @@ from __future__ import annotations
 import numpy as np
 
 from hdrlib.core import backend as B
+from hdrlib.core.devices import to_numpy
+from hdrlib.core.xp import array_namespace
 from hdrlib.core import elliptical as E
 from hdrlib.core import estimation as EST
 from hdrlib.core import manifolds as M
@@ -224,8 +226,8 @@ def _(backend):
 def _(backend):
     X = put(_data(0, (2, 3), 40, 4), backend)
     return {
-        "centered": EST.SCMEstimator(backend_name=backend).compute(X),
-        "uncentered": EST.SCMEstimator(assume_centered=False, backend_name=backend).compute(X),
+        "centered": EST.SCMEstimator().compute(X),
+        "uncentered": EST.SCMEstimator(assume_centered=False).compute(X),
     }
 
 
@@ -233,8 +235,8 @@ def _(backend):
 def _(backend):
     X = put(_data(1, (), 30, 3, cplx=False), backend)
     return {
-        "centered": EST.SCMEstimator(backend_name=backend).compute(X),
-        "uncentered": EST.SCMEstimator(assume_centered=False, backend_name=backend).compute(X),
+        "centered": EST.SCMEstimator().compute(X),
+        "uncentered": EST.SCMEstimator(assume_centered=False).compute(X),
     }
 
 
@@ -245,15 +247,15 @@ def _(backend):
         "tyler": EST._tyler_m_estimator_function(q, n_features=4),
         "student": EST._student_t_m_estimator_function(q, df=5, n_features=4),
         "student_default": EST._student_t_m_estimator_function(q),
-        "huber": EST._huber_m_estimator_function(q, lbda=2.0, beta=1.5, backend_name=backend),
-        "huber_default": EST._huber_m_estimator_function(q, backend_name=backend),
+        "huber": EST._huber_m_estimator_function(q, lbda=2.0, beta=1.5),
+        "huber_default": EST._huber_m_estimator_function(q),
     }
 
 
 @case("core.estimation.weights.huber_invalid")
 def _(backend):
     q = put(np.linspace(0.2, 6.0, 6), backend)
-    return {"w": EST._huber_m_estimator_function(q, lbda=-1.0, backend_name=backend)}
+    return {"w": EST._huber_m_estimator_function(q, lbda=-1.0)}
 
 
 @case("core.estimation.fixed_point.tyler_complex_batched")
@@ -261,10 +263,10 @@ def _(backend):
     X = put(_textured(2, (2, 3), 40, 4), backend)
     return {
         "trace": EST.fixed_point_m_estimation_centered(
-            X, iter_max=15, tol=1e-12, backend_name=backend, normalization="trace", n_features=4
+            X, iter_max=15, tol=1e-12, normalization="trace", n_features=4
         ),
         "det_short": EST.fixed_point_m_estimation_centered(
-            X, iter_max=3, tol=1e-12, backend_name=backend, normalization="det", n_features=4
+            X, iter_max=3, tol=1e-12, normalization="det", n_features=4
         ),
     }
 
@@ -274,7 +276,7 @@ def _(backend):
     X = put(_textured(3, (2,), 40, 4), backend)
     init2d = put(hpd(30, 4), backend)
     init_b = put(hpd(31, 4, (2,)), backend)
-    kw = dict(iter_max=8, tol=1e-12, backend_name=backend, normalization="trace", n_features=4)
+    kw = dict(iter_max=8, tol=1e-12, normalization="trace", n_features=4)
     return {
         "init2d": EST.fixed_point_m_estimation_centered(X, init=init2d, **kw),
         "init_batched": EST.fixed_point_m_estimation_centered(X, init=init_b, **kw),
@@ -287,7 +289,7 @@ def _(backend):
     out = {}
     for norm in (None, "none", "diag", "trace", "det"):
         out[str(norm)] = EST.fixed_point_m_estimation_centered(
-            X, iter_max=6, tol=1e-12, backend_name=backend, normalization=norm, n_features=3
+            X, iter_max=6, tol=1e-12, normalization=norm, n_features=3
         )
     return out
 
@@ -297,7 +299,7 @@ def _(backend):
     X = put(_textured(5, (2, 3), 50, 3), backend)
     return {
         "loose": EST.fixed_point_m_estimation_centered(
-            X, iter_max=50, tol=1e-2, backend_name=backend, normalization="trace", n_features=3
+            X, iter_max=50, tol=1e-2, normalization="trace", n_features=3
         ),
     }
 
@@ -307,7 +309,7 @@ def _(backend):
     X = put(_textured(6, (2, 3), 30, 3), backend)
     return {
         "chunked": EST.fixed_point_m_estimation_centered(
-            X, iter_max=6, tol=1e-12, backend_name=backend, normalization="trace",
+            X, iter_max=6, tol=1e-12, normalization="trace",
             iteration_chunk_size=4, n_features=3,
         ),
     }
@@ -319,11 +321,10 @@ def _(backend):
     return {
         "real_student": EST.fixed_point_m_estimation_centered(
             X, m_estimator_function=E.student_t_weight_real, df=4, n_features=3,
-            iter_max=8, tol=1e-12, backend_name=backend,
+            iter_max=8, tol=1e-12,
         ),
         "gaussian_weight": EST.fixed_point_m_estimation_centered(
             X, m_estimator_function=lambda x, **kw: x * 0 + 1, iter_max=2, tol=1e-12,
-            backend_name=backend,
         ),
     }
 
@@ -331,13 +332,13 @@ def _(backend):
 @case("core.estimation.tyler.complex_batched")
 def _(backend):
     X = put(_textured(8, (2, 3), 50, 4), backend)
-    return {"cov": EST.TylerEstimator(backend_name=backend, tol=1e-12, iter_max=20).compute(X)}
+    return {"cov": EST.TylerEstimator(tol=1e-12, iter_max=20).compute(X)}
 
 
 @case("core.estimation.tyler.real_single")
 def _(backend):
     X = put(_textured(9, (), 40, 3, cplx=False), backend)
-    return {"cov": EST.TylerEstimator(backend_name=backend, tol=1e-12, iter_max=15).compute(X)}
+    return {"cov": EST.TylerEstimator(tol=1e-12, iter_max=15).compute(X)}
 
 
 @case("core.estimation.tyler.options")
@@ -347,10 +348,10 @@ def _(backend):
     out = {}
     for norm in ("det", "diag", None):
         out[f"norm_{norm}"] = EST.TylerEstimator(
-            normalization=norm, backend_name=backend, tol=1e-12, iter_max=5
+            normalization=norm, tol=1e-12, iter_max=5
         ).compute(X)
-    out["init"] = EST.TylerEstimator(backend_name=backend, tol=1e-12, iter_max=5, init=init).compute(X)
-    out["iter1"] = EST.TylerEstimator(backend_name=backend, tol=1e-12, iter_max=1).compute(X)
+    out["init"] = EST.TylerEstimator(tol=1e-12, iter_max=5, init=init).compute(X)
+    out["iter1"] = EST.TylerEstimator(tol=1e-12, iter_max=1).compute(X)
     return out
 
 
@@ -358,9 +359,9 @@ def _(backend):
 def _(backend):
     X = put(_textured(11, (2, 3), 50, 4), backend)
     return {
-        "df3": EST.StudentTEstimator(backend_name=backend, tol=1e-12, iter_max=15).compute(X),
+        "df3": EST.StudentTEstimator(tol=1e-12, iter_max=15).compute(X),
         "df8_trace": EST.StudentTEstimator(
-            df=8, normalization="trace", backend_name=backend, tol=1e-12, iter_max=15
+            df=8, normalization="trace", tol=1e-12, iter_max=15
         ).compute(X),
     }
 
@@ -371,7 +372,7 @@ def _(backend):
     init = put(hpd(33, 3, complex_=False), backend)
     return {
         "cov": EST.StudentTEstimator(
-            df=5, backend_name=backend, tol=1e-12, iter_max=10, init=init
+            df=5, tol=1e-12, iter_max=10, init=init
         ).compute(X),
     }
 
@@ -380,12 +381,12 @@ def _(backend):
 def _(backend):
     X = put(_textured(13, (2, 3), 50, 4), backend)
     return {
-        "default": EST.HuberEstimator(backend_name=backend, tol=1e-12, iter_max=10).compute(X),
+        "default": EST.HuberEstimator(tol=1e-12, iter_max=10).compute(X),
         "clipped": EST.HuberEstimator(
-            lbda=3.0, beta=1.2, backend_name=backend, tol=1e-12, iter_max=12
+            lbda=3.0, beta=1.2, tol=1e-12, iter_max=12
         ).compute(X),
         "det": EST.HuberEstimator(
-            lbda=3.0, normalization="det", backend_name=backend, tol=1e-12, iter_max=12
+            lbda=3.0, normalization="det", tol=1e-12, iter_max=12
         ).compute(X),
     }
 
@@ -393,13 +394,13 @@ def _(backend):
 @case("core.estimation.huber.real_single")
 def _(backend):
     X = put(_textured(14, (), 40, 3, cplx=False), backend)
-    return {"cov": EST.HuberEstimator(lbda=2.5, backend_name=backend, tol=1e-12, iter_max=10).compute(X)}
+    return {"cov": EST.HuberEstimator(lbda=2.5, tol=1e-12, iter_max=10).compute(X)}
 
 
 @case("core.estimation.scaled_gaussian_natural_gradient.complex_batched")
 def _(backend):
     X = put(_textured(15, (2, 2), 30, 3), backend)
-    Sigma, tau = EST.natural_gradient_scaled_gaussian(X, tol=1e-10, iter_max=10, backend_name=backend)
+    Sigma, tau = EST.natural_gradient_scaled_gaussian(X, tol=1e-10, iter_max=10)
     return {"Sigma": Sigma, "tau": tau}
 
 
@@ -409,7 +410,6 @@ def _(backend):
     Sigma, tau = EST.natural_gradient_scaled_gaussian(
         X, tol=1e-10, iter_max=8, alpha_0=0.5, armijo_rho=0.6,
         init_Sigma=put(_shpd(34, 3), backend), init_tau=put(np.ones((30, 1)) * 1.5, backend),
-        backend_name=backend,
     )
     return {"Sigma": Sigma, "tau": tau}
 
@@ -418,7 +418,7 @@ def _(backend):
 def _(backend):
     X = put(_textured(17, (2,), 30, 3), backend)
     Sigma, tau = EST.ScaledGaussianNaturalGradientEstimator(
-        tol=1e-10, iter_max=6, backend_name=backend
+        tol=1e-10, iter_max=6
     ).compute(X)
     return {"Sigma": Sigma, "tau": tau}
 
@@ -428,8 +428,8 @@ def _(backend):
     X = put(_textured(18, (), 40, 4), backend)
     Sigma = put(hpd(35, 4), backend)
     return {
-        "cost": EST.tyler_cost(X, Sigma, backend),
-        "grad": EST.tyler_riemannian_gradient(X, Sigma, backend),
+        "cost": EST.tyler_cost(X, Sigma),
+        "grad": EST.tyler_riemannian_gradient(X, Sigma),
     }
 
 
@@ -438,9 +438,12 @@ def _(backend):
     X = put(_textured(19, (), 40, 3, cplx=False), backend)
     Sigma = put(hpd(36, 3, complex_=False), backend)
     return {
-        "cost": EST.tyler_cost(X, Sigma, backend),
-        "grad": EST.tyler_riemannian_gradient(X, Sigma, backend),
+        "cost": EST.tyler_cost(X, Sigma),
+        "grad": EST.tyler_riemannian_gradient(X, Sigma),
     }
+
+
+_NOT_STRICT = ("numpy", "torch-cpu", "torch-mps", "torch-cuda", "cupy", "jax-cpu", "jax-cuda")
 
 
 def _history(h):
@@ -450,9 +453,9 @@ def _history(h):
 @case("core.estimation.minimize_tyler.fixed_point")
 def _(backend):
     X = put(_textured(20, (), 50, 4), backend)
-    S1, h1 = EST.minimize_tyler_fixed_point(X, iter_max=12, tol=1e-12, backend_name=backend)
+    S1, h1 = EST.minimize_tyler_fixed_point(X, iter_max=12, tol=1e-12)
     S2, h2 = EST.minimize_tyler_fixed_point(
-        X, init=put(hpd(37, 4), backend), iter_max=4, tol=1e-12, backend_name=backend
+        X, init=put(hpd(37, 4), backend), iter_max=4, tol=1e-12
     )
     return {"Sigma": S1, "hist": _history(h1), "Sigma_init": S2, "hist_init": _history(h2)}
 
@@ -460,7 +463,7 @@ def _(backend):
 @case("core.estimation.minimize_tyler.fixed_point_real_early_stop")
 def _(backend):
     X = put(_textured(21, (), 60, 3, cplx=False), backend)
-    S1, h1 = EST.minimize_tyler_fixed_point(X, iter_max=100, tol=1e-3, backend_name=backend)
+    S1, h1 = EST.minimize_tyler_fixed_point(X, iter_max=100, tol=1e-3)
     return {"Sigma": S1, "hist": _history(h1)}
 
 
@@ -471,7 +474,7 @@ def _(backend):
     for retr in ("second_order", "exp"):
         def run(retr=retr):
             S1, h1 = EST.minimize_tyler_riemannian(
-                X, iter_max=10, tol=1e-12, retraction=retr, backend_name=backend
+                X, iter_max=10, tol=1e-12, retraction=retr
             )
             return {"Sigma": S1, "hist": _history(h1)}
 
@@ -484,7 +487,7 @@ def _(backend):
     X = put(_textured(23, (), 50, 3, cplx=False), backend)
     S1, h1 = EST.minimize_tyler_riemannian(
         X, init=put(hpd(38, 3, complex_=False), backend), iter_max=8, tol=1e-12, alpha_0=0.8,
-        retraction="first_order", backend_name=backend,
+        retraction="first_order",
     )
     return {"Sigma": S1, "hist": _history(h1)}
 
@@ -492,13 +495,18 @@ def _(backend):
 @case("core.estimation.minimize_tyler.riemannian_bad_retraction")
 def _(backend):
     X = put(_textured(24, (), 30, 3), backend)
-    return {"r": EST.minimize_tyler_riemannian(X, retraction="bogus", backend_name=backend)[0]}
+    return {"r": EST.minimize_tyler_riemannian(X, retraction="bogus")[0]}
 
 
-@case("core.estimation.minimize_tyler.euclidean")
+# Not run on array-api-strict: after its first step the Euclidean line search
+# only accepts steps of ~1e-14 (the descent has stalled on the cost's rounding
+# noise), so how many such steps are taken before the search gives up depends on
+# the summation order of the backend (strict's einsum fallback differs from
+# numpy's), not on the algorithm. The numbers of the first iterations do agree.
+@case("core.estimation.minimize_tyler.euclidean", backends=_NOT_STRICT)
 def _(backend):
     X = put(_textured(25, (), 50, 4), backend)
-    S1, h1 = EST.minimize_tyler_euclidean(X, iter_max=10, tol=1e-12, backend_name=backend)
+    S1, h1 = EST.minimize_tyler_euclidean(X, iter_max=10, tol=1e-12)
     return {"Sigma": S1, "hist": _history(h1)}
 
 
@@ -507,7 +515,7 @@ def _(backend):
     X = put(_textured(26, (), 50, 3, cplx=False), backend)
     S1, h1 = EST.minimize_tyler_euclidean(
         X, init=put(hpd(39, 3, complex_=False), backend), iter_max=6, tol=1e-12,
-        alpha_0=0.5, backend_name=backend,
+        alpha_0=0.5,
     )
     return {"Sigma": S1, "hist": _history(h1)}
 
@@ -518,12 +526,12 @@ def _(backend):
     init = put(hpd(41, 4), backend)
 
     def run1():
-        m1, h1 = EST.frechet_mean_affine_invariant(covs, iter_max=15, tol=1e-12, backend_name=backend)
+        m1, h1 = EST.frechet_mean_affine_invariant(covs, iter_max=15, tol=1e-12)
         return {"mean": m1, "hist": _history(h1)}
 
     def run2():
         m2, h2 = EST.frechet_mean_affine_invariant(
-            covs, init=init, iter_max=5, tol=1e-12, step=0.7, backend_name=backend
+            covs, init=init, iter_max=5, tol=1e-12, step=0.7
         )
         return {"mean": m2, "hist": _history(h2)}
 
@@ -533,14 +541,14 @@ def _(backend):
 @case("core.estimation.frechet_mean_affine_invariant.real")
 def _(backend):
     covs = put(hpd(42, 3, (5,), complex_=False), backend)
-    m1, h1 = EST.frechet_mean_affine_invariant(covs, iter_max=10, tol=1e-12, backend_name=backend)
+    m1, h1 = EST.frechet_mean_affine_invariant(covs, iter_max=10, tol=1e-12)
     return {"mean": m1, "hist": _history(h1)}
 
 
 @case("core.estimation.scaled_gaussian_riemannian_gd_h0.complex")
 def _(backend):
     X = put(_textured(27, (), 20, 3).reshape(2, 10, 3), backend)
-    Sigma, tau = EST.scaled_gaussian_riemannian_gd_h0(X, iter_max=6, tol=1e-10, backend_name=backend)
+    Sigma, tau = EST.scaled_gaussian_riemannian_gd_h0(X, iter_max=6, tol=1e-10)
     return {"Sigma": Sigma, "tau": tau}
 
 
@@ -548,7 +556,7 @@ def _(backend):
 def _(backend):
     X = put(_textured(28, (), 2 * 3 * 12, 3).reshape(2, 3, 12, 3)[:, :, :, :], backend)
     Sigma, tau = EST.scaled_gaussian_riemannian_gd_h0(
-        X, iter_max=5, tol=1e-10, alpha_0=0.5, backend_name=backend
+        X, iter_max=5, tol=1e-10, alpha_0=0.5
     )
     return {"Sigma": Sigma, "tau": tau}
 
@@ -561,8 +569,8 @@ def _(backend):
 @case("core.manifolds.multiherm")
 def _(backend):
     return {
-        "complex": M.multiherm(put(crandn(0, (2, 3, 4, 4)), backend), backend),
-        "real": M.multiherm(put(rng(1).standard_normal((4, 4)), backend), backend),
+        "complex": M.multiherm(put(crandn(0, (2, 3, 4, 4)), backend)),
+        "real": M.multiherm(put(rng(1).standard_normal((4, 4)), backend)),
     }
 
 
@@ -570,15 +578,15 @@ def _(backend):
 def _(backend):
     # slightly non-Hermitian input, symmetrised internally
     A = hpd(2, 4, (2, 3)) + 1e-3 * crandn(3, (2, 3, 4, 4))
-    w, v = M.eigh_psd(put(A, backend), backend)
-    xp = B.get_backend_module(backend)
-    return {"w": w, "proj0": v[..., :, :1] @ xp.swapaxes(v[..., :, :1], -1, -2).conj()}
+    w, v = M.eigh_psd(put(A, backend))
+    xp = array_namespace(v)
+    return {"w": w, "proj0": v[..., :, :1] @ xp.conj(v[..., :, :1].mT)}
 
 
 def _matfun_case(name, fn, batch, cplx, p=4):
     @case(f"core.manifolds.{name}.{'complex' if cplx else 'real'}{'_batched' if batch else '_single'}")
     def _(backend):
-        return {"out": fn(put(hpd(4, p, batch, cplx), backend), backend)}
+        return {"out": fn(put(hpd(4, p, batch, cplx), backend))}
 
 
 for _batch, _cplx in (((2, 3), True), ((), False)):
@@ -591,7 +599,7 @@ for _batch, _cplx in (((2, 3), True), ((), False)):
 def _(backend):
     out = {}
     for tag, cplx, batch in (("complex", True, (2, 3)), ("real", False, ())):
-        s, i = M.sqrtm_invsqrtm_psd(put(hpd(5, 4, batch, cplx), backend), backend)
+        s, i = M.sqrtm_invsqrtm_psd(put(hpd(5, 4, batch, cplx), backend))
         out[tag] = {"sqrtm": s, "invsqrtm": i}
     return out
 
@@ -600,7 +608,7 @@ def _(backend):
 def _(backend):
     out = {}
     for tag, cplx, batch in (("complex", True, (2, 3)), ("real", False, ())):
-        a, s, i = M.inv_sqrtm_invsqrtm_psd(put(hpd(6, 4, batch, cplx), backend), backend)
+        a, s, i = M.inv_sqrtm_invsqrtm_psd(put(hpd(6, 4, batch, cplx), backend))
         out[tag] = {"inv": a, "sqrtm": s, "invsqrtm": i}
     return out
 
@@ -636,7 +644,7 @@ def _hpd_manifold_case(name, cplx, batch):
     @case(f"core.manifolds.hpd.{name}")
     def _(backend):
         p = 4
-        Mf = M.HermitianPositiveDefinite(p, backend_name=backend)
+        Mf = M.HermitianPositiveDefinite(p)
         x = put(hpd(10, p, batch, cplx), backend)
         y = put(hpd(11, p, batch, cplx), backend)
         u = put(_herm(12, p, batch, cplx), backend)
@@ -655,7 +663,7 @@ def _shpd_manifold_case(name, cplx, batch):
     @case(f"core.manifolds.shpd.{name}")
     def _(backend):
         p = 3
-        Mf = M.SpecialHermitianPositiveDefinite(p, backend_name=backend)
+        Mf = M.SpecialHermitianPositiveDefinite(p)
         x = put(_shpd(20, p, batch, cplx), backend)
         y = put(_shpd(21, p, batch, cplx), backend)
         eg = put(_herm(24, p, batch, cplx), backend)
@@ -673,7 +681,7 @@ def _spv_manifold_case(name, batch):
     @case(f"core.manifolds.spv.{name}")
     def _(backend):
         n = 5
-        Mf = M.StrictlyPositiveVectors(n, backend_name=backend)
+        Mf = M.StrictlyPositiveVectors(n)
         x = put(_spv(30, n, batch), backend)
         y = put(_spv(31, n, batch), backend)
         u = put(rng(32).standard_normal(tuple(batch) + (n,)), backend)
@@ -688,15 +696,15 @@ _spv_manifold_case("single", ())
 
 @case("core.manifolds.hpd.ehess2rhess")
 def _(backend):
-    Mf = M.HermitianPositiveDefinite(3, backend_name=backend)
+    Mf = M.HermitianPositiveDefinite(3)
     x = put(hpd(40, 3), backend)
     return {"r": _safe(lambda: Mf.ehess2rhess(
         x, put(_herm(41, 3), backend), put(_herm(42, 3), backend), put(_herm(43, 3), backend)))}
 
 
 def _rand_checks_hpd(Mf, batch, p, backend):
-    x = Mf.rand(batch)
-    xn = B.to_numpy(x)
+    x = Mf.rand(batch, device=backend)
+    xn = to_numpy(x)
     herm = np.max(np.abs(xn - np.conj(np.swapaxes(xn, -1, -2))))
     ev = np.linalg.eigvalsh(xn)
     return x, {"shape": np.array(xn.shape), "hermitian": bool(herm < 1e-5), "min_eig_ge_1": bool(ev.min() > 1 - 1e-4),
@@ -707,19 +715,19 @@ def _rand_checks_hpd(Mf, batch, p, backend):
 def _(backend):
     # rand() takes no seed, so only seed-independent properties are recorded.
     out = {}
-    Mh = M.HermitianPositiveDefinite(4, backend_name=backend)
+    Mh = M.HermitianPositiveDefinite(4)
     _, out["hpd"] = _rand_checks_hpd(Mh, (2, 3), 4, backend)
     _, out["hpd_single"] = _rand_checks_hpd(Mh, (), 4, backend)
-    Ms = M.SpecialHermitianPositiveDefinite(3, backend_name=backend)
-    xs = B.to_numpy(Ms.rand((2,)))
+    Ms = M.SpecialHermitianPositiveDefinite(3)
+    xs = to_numpy(Ms.rand((2,), device=backend))
     out["shpd"] = {"shape": np.array(xs.shape), "det_one": bool(np.max(np.abs(np.linalg.det(xs) - 1)) < 1e-4)}
-    Mv = M.StrictlyPositiveVectors(5, backend_name=backend)
-    xv = B.to_numpy(Mv.rand((2, 3)))
+    Mv = M.StrictlyPositiveVectors(5)
+    xv = to_numpy(Mv.rand((2, 3), device=backend))
     out["spv"] = {"shape": np.array(xv.shape), "positive": bool(xv.min() > 0)}
     # randvec: unit norm in the manifold metric
     x = put(hpd(50, 4), backend)
     out["hpd_randvec_unit_norm"] = _safe(
-        lambda: bool(abs(float(B.to_numpy(Mh.norm(x, Mh.randvec(x)))) - 1) < 1e-4)
+        lambda: bool(abs(float(to_numpy(Mh.norm(x, Mh.randvec(x)))) - 1) < 1e-4)
     )
     return out
 
@@ -727,7 +735,7 @@ def _(backend):
 @case("core.manifolds.product.scaled_gaussian_fim")
 def _(backend):
     d, n = 3, 6
-    Mf = M.ScaledGaussianFIM(d, n, backend_name=backend)
+    Mf = M.ScaledGaussianFIM(d, n)
     out = {}
     for tag, batch in (("batched", (2,)), ("single", ())):
         x = [put(_shpd(60, d, batch), backend), put(_spv(61, n, batch), backend)]
@@ -742,7 +750,7 @@ def _(backend):
 @case("core.manifolds.product.kronecker_elliptical")
 def _(backend):
     a, b = 2, 3
-    Mf = M.KroneckerHermitianPositiveElliptical(a, b, alpha=1.5, backend_name=backend)
+    Mf = M.KroneckerHermitianPositiveElliptical(a, b, alpha=1.5)
     batch = (2,)
     x = [put(_shpd(70, a, batch), backend), put(hpd(71, b, batch), backend)]
     y = [put(_shpd(72, a, batch), backend), put(hpd(73, b, batch), backend)]
@@ -755,7 +763,7 @@ def _(backend):
 @case("core.manifolds.product.kronecker_scaled_gaussian")
 def _(backend):
     a, b, n = 2, 3, 5
-    Mf = M.KroneckerHermitianPositiveScaledGaussian(a, b, n, backend_name=backend)
+    Mf = M.KroneckerHermitianPositiveScaledGaussian(a, b, n)
     batch = (2,)
     x = [put(_shpd(80, a, batch), backend), put(_shpd(81, b, batch), backend), put(_spv(82, n, batch), backend)]
     y = [put(_shpd(83, a, batch), backend), put(_shpd(84, b, batch), backend), put(_spv(85, n, batch), backend)]
@@ -790,39 +798,39 @@ def _product_ops(Mf, x, y, u, v, eg):
 @case("core.elliptical.sample_gamma")
 def _(backend):
     return {
-        "shape_gt1": E.sample_gamma(2.5, 50, backend, seed=3, scale=0.5),
-        "shape_lt1": E.sample_gamma(0.6, 50, backend, seed=3),
-        "shape_1": E.sample_gamma(1.0, 20, backend, seed=4),
+        "shape_gt1": E.sample_gamma(2.5, 50, device=backend, seed=3, scale=0.5),
+        "shape_lt1": E.sample_gamma(0.6, 50, device=backend, seed=3),
+        "shape_1": E.sample_gamma(1.0, 20, device=backend, seed=4),
     }
 
 
 @case("core.elliptical.sample_chi2")
 def _(backend):
     return {
-        "int_df": E.sample_chi2(4, 40, backend, seed=5),
-        "frac_df": E.sample_chi2(3.5, 40, backend, seed=5),
+        "int_df": E.sample_chi2(4, 40, device=backend, seed=5),
+        "frac_df": E.sample_chi2(3.5, 40, device=backend, seed=5),
     }
 
 
 @case("core.elliptical.sample_uniform_sphere")
 def _(backend):
-    return {"s": E.sample_uniform_sphere(10, 3, backend, seed=6)}
+    return {"s": E.sample_uniform_sphere(10, 3, device=backend, seed=6)}
 
 
 def _dists(backend):
     return {
-        "gaussian": E.GaussianDistribution(3, backend_name=backend),
-        "student": E.StudentTDistribution(3, dof=5.0, backend_name=backend),
-        "student_raw": E.StudentTDistribution(3, dof=1.5, normalize=False, backend_name=backend),
-        "k": E.KDistribution(3, dof=2.5, backend_name=backend),
-        "gg": E.GeneralizedGaussianDistribution(3, shape=0.6, backend_name=backend),
-        "gg_scale": E.GeneralizedGaussianDistribution(3, shape=1.5, scale=2.0, normalize=False, backend_name=backend),
+        "gaussian": E.GaussianDistribution(3),
+        "student": E.StudentTDistribution(3, dof=5.0),
+        "student_raw": E.StudentTDistribution(3, dof=1.5, normalize=False),
+        "k": E.KDistribution(3, dof=2.5),
+        "gg": E.GeneralizedGaussianDistribution(3, shape=0.6),
+        "gg_scale": E.GeneralizedGaussianDistribution(3, shape=1.5, scale=2.0, normalize=False),
     }
 
 
 @case("core.elliptical.modular_variate")
 def _(backend):
-    return {k: d.sample_modular_variate(30, seed=9) for k, d in _dists(backend).items()}
+    return {k: d.sample_modular_variate(30, device=backend, seed=9) for k, d in _dists(backend).items()}
 
 
 @case("core.elliptical.modular_quantile")
@@ -838,7 +846,7 @@ def _(backend):
 
 @case("core.elliptical.student_nonnormalizable")
 def _(backend):
-    E.StudentTDistribution(3, dof=2.0, backend_name=backend)
+    E.StudentTDistribution(3, dof=2.0)
     return {}
 
 
@@ -883,7 +891,7 @@ def _(backend):
     for k, cls in (("gaussian", E.GaussianDistribution), ("student", lambda n, **kw: E.StudentTDistribution(n, dof=5.0, **kw)),
                    ("k", lambda n, **kw: E.KDistribution(n, dof=2.5, **kw)),
                    ("gg", lambda n, **kw: E.GeneralizedGaussianDistribution(n, shape=0.6, **kw))):
-        out[k] = E.isodensity_ellipse(scatter, cls(2, backend_name=backend), 0.9, n_points=20)
+        out[k] = E.isodensity_ellipse(scatter, cls(2), 0.9, n_points=20)
     return out
 
 
@@ -925,25 +933,22 @@ def _(backend):
 @case("core.detection.online_detector_state")
 def _(backend):
     class _Cumsum(OnlineDetector):
-        def __init__(self, backend_name):
-            self.backend_name = backend_name
+        def __init__(self):
             self.state = None
 
         def initialize(self, X):
-            self.save_state(X.sum(axis=-1))
+            self.save_state(array_namespace(X).sum(X, axis=-1))
             return self.state
 
         def compute(self, past_value, X, state):
-            new_state = state + X.sum(axis=-1)
+            new_state = state + array_namespace(X).sum(X, axis=-1)
             return past_value + new_state, new_state
 
     class _Energy(Detector):
-        backend_name = "numpy"
-
         def compute(self, X, *args, **kwargs):
             return (X * X.conj()).real.sum(axis=-1)
 
-    det = _Cumsum(backend)
+    det = _Cumsum()
     X0 = put(crandn(110, (2, 4)), backend)
     X1 = put(crandn(111, (2, 4)), backend)
     r0 = det.initialize(X0)
@@ -951,6 +956,6 @@ def _(backend):
     out = {"r0": r0, "r1": r1, "state": det.state}
     det.reset_state()
     out["reset_is_none"] = det.state is None
-    out["energy"] = _Energy().compute(B.to_numpy(X0))
+    out["energy"] = _Energy().compute(to_numpy(X0))
     out["threshold_raises"] = _safe(lambda: _Energy().get_threshold(0.01))
     return out

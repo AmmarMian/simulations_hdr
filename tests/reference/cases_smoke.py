@@ -7,7 +7,7 @@ from tests.reference.harness import case, crandn, put
 @case("smoke.scm_complex")
 def _(backend):
     X = crandn(0, (3, 40, 4))
-    return {"cov": SCMEstimator(backend_name=backend).compute(put(X, backend))}
+    return {"cov": SCMEstimator().compute(put(X, backend))}
 
 
 @case("smoke.raises", backends=("numpy",))
