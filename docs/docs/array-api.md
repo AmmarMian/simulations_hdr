@@ -110,6 +110,10 @@ than as a chain of reshapes. Prefer `@` when it is a plain matrix product.
 * Never assume float64. MPS and Metal do not have it; take the dtype from the input.
 * A computation that is wrong in single precision says so with
   `require_double(X, what=..., reason=...)`; do not silently upcast.
+* Reduced-precision matrix products are off: a JAX device set up through
+  `hdrlib.core.devices` forces `jax_default_matmul_precision="highest"`, since JAX on
+  NVIDIA GPUs otherwise uses TF32 and the fixed-point estimators amplify it (6% error on
+  the natural-gradient estimator). torch keeps TF32 off for matmul by default; leave it so.
 * Dtype capabilities come from the library:
   `xp.__array_namespace_info__().default_dtypes(device=device(X))`.
 

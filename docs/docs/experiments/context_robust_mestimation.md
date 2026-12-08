@@ -61,7 +61,7 @@ uv run python 1-context/robust_mestimation/main.py
 <span class="kn">from</span><span class="w"> </span><span class="nn">matplot2tikz</span><span class="w"> </span><span class="kn">import</span> <span class="n">save</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_style</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_prov_sidecar</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_data_on_device</span><span class="p">,</span> <span class="n">to_numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Device</span><span class="p">,</span> <span class="n">to_device</span><span class="p">,</span> <span class="n">to_numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.estimation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">SCMEstimator</span><span class="p">,</span>
     <span class="n">TylerEstimator</span><span class="p">,</span>
@@ -76,15 +76,15 @@ uv run python 1-context/robust_mestimation/main.py
 <span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">build_distributions</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">n_features</span><span class="p">,</span> <span class="n">dof_student</span><span class="p">,</span> <span class="n">dof_k</span><span class="p">,</span> <span class="n">shape_gengauss</span><span class="p">,</span> <span class="n">backend</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_distributions</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">n_features</span><span class="p">,</span> <span class="n">dof_student</span><span class="p">,</span> <span class="n">dof_k</span><span class="p">,</span> <span class="n">shape_gengauss</span><span class="p">):</span>
     <span class="n">factories</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="s2">&quot;gaussian&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">GaussianDistribution</span><span class="p">(</span><span class="n">n_features</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="s2">&quot;gaussian&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">GaussianDistribution</span><span class="p">(</span><span class="n">n_features</span><span class="p">),</span>
         <span class="s2">&quot;student&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">StudentTDistribution</span><span class="p">(</span>
-            <span class="n">n_features</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">dof_student</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">backend</span>
+            <span class="n">n_features</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">dof_student</span>
         <span class="p">),</span>
-        <span class="s2">&quot;k&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">KDistribution</span><span class="p">(</span><span class="n">n_features</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">dof_k</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="s2">&quot;k&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">KDistribution</span><span class="p">(</span><span class="n">n_features</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">dof_k</span><span class="p">),</span>
         <span class="s2">&quot;gengauss&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">GeneralizedGaussianDistribution</span><span class="p">(</span>
-            <span class="n">n_features</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="n">shape_gengauss</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">backend</span>
+            <span class="n">n_features</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="n">shape_gengauss</span>
         <span class="p">),</span>
     <span class="p">}</span>
     <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">factories</span><span class="p">)</span>
@@ -187,10 +187,10 @@ uv run python 1-context/robust_mestimation/main.py
 
     <span class="n">distributions</span> <span class="o">=</span> <span class="n">build_distributions</span><span class="p">(</span>
         <span class="n">args</span><span class="o">.</span><span class="n">distributions</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">dof_student</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">dof_k</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">shape_gengauss</span><span class="p">,</span>
-        <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="n">mean_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-    <span class="n">shape_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">shape_true</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">dev</span> <span class="o">=</span> <span class="n">Device</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">mean_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">dev</span><span class="p">)</span>
+    <span class="n">shape_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">shape_true</span><span class="p">,</span> <span class="n">dev</span><span class="p">)</span>
 
     <span class="n">samples</span><span class="p">,</span> <span class="n">estimates</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">offset</span><span class="p">,</span> <span class="n">distribution</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">distributions</span><span class="p">):</span>
@@ -415,6 +415,16 @@ uv run python 1-context/robust_mestimation/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_robust_mestimation.json" data-title="context_robust_mestimation"></div>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">Shape estimation error (Frobenius), N = 50:
+  gaussian  scm=0.025  mle=0.025  tyler=0.045
+  student   scm=0.504  mle=0.089  tyler=0.048
+  k         scm=0.694  mle=0.144  tyler=0.158
+  gengauss  scm=0.322  mle=0.151  tyler=0.103
+Saved ellipses in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_robust_mestimation/run_15/scmvstyler.tex
+</div>
+</details>
 </div>
 
 ## Config

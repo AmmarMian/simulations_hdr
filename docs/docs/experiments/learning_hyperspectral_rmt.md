@@ -50,7 +50,7 @@ uv run python 3-learning/hyperspectral-rmt/main.py
 <span class="c1"># disagree informatively: accuracy is dominated by the large classes, mIoU is</span>
 <span class="c1"># not.</span>
 <span class="c1">#</span>
-<span class="c1"># Backend-free, float64 (see hdrlib.learning.rmt.require_double), and no</span>
+<span class="c1"># Backend-free, float64 (see hdrlib.core.xp.require_double), and no</span>
 <span class="c1"># scikit-learn: the pipeline must be able to run on a GPU backend.</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
@@ -68,7 +68,7 @@ uv run python 3-learning/hyperspectral-rmt/main.py
     <span class="n">mean_iou</span><span class="p">,</span>
     <span class="n">riemannian_kmeans</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_data_on_device</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Device</span><span class="p">,</span> <span class="n">to_device</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_prov_sidecar</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.learning.hyperspectral</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">crop_labels</span><span class="p">,</span>
@@ -94,15 +94,15 @@ uv run python 3-learning/hyperspectral-rmt/main.py
     <span class="c1"># here. Without this, --backend torch-cuda dies in remove_global_mean on</span>
     <span class="c1"># torch.mean(&lt;numpy.ndarray&gt;). The labels stay on the host: they are only</span>
     <span class="c1"># ever indexed and scored there.</span>
-    <span class="n">cube</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">cube</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
-    <span class="n">centred</span> <span class="o">=</span> <span class="n">remove_global_mean</span><span class="p">(</span><span class="n">cube</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+    <span class="n">cube</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">cube</span><span class="p">,</span> <span class="n">Device</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="n">backend</span><span class="p">))</span>
+    <span class="n">centred</span> <span class="o">=</span> <span class="n">remove_global_mean</span><span class="p">(</span><span class="n">cube</span><span class="p">)</span>
     <span class="c1"># Global scale normalisation. The affine-invariant distance is unchanged by</span>
     <span class="c1"># a common positive factor, so this is statistically free; it is not free</span>
     <span class="c1"># numerically, since raw radiance puts the eigenvalues around 1e8 and the</span>
     <span class="c1"># descents lose most of their precision before they start.</span>
     <span class="n">centred</span> <span class="o">=</span> <span class="n">centred</span> <span class="o">/</span> <span class="n">centred</span><span class="o">.</span><span class="n">std</span><span class="p">()</span>
-    <span class="n">reduced</span> <span class="o">=</span> <span class="n">pca_image</span><span class="p">(</span><span class="n">centred</span><span class="p">,</span> <span class="n">n_features</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
-    <span class="n">windows</span> <span class="o">=</span> <span class="n">sliding_window_vectorize</span><span class="p">(</span><span class="n">reduced</span><span class="p">,</span> <span class="n">window_size</span><span class="p">,</span> <span class="n">stride</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+    <span class="n">reduced</span> <span class="o">=</span> <span class="n">pca_image</span><span class="p">(</span><span class="n">centred</span><span class="p">,</span> <span class="n">n_features</span><span class="p">)</span>
+    <span class="n">windows</span> <span class="o">=</span> <span class="n">sliding_window_vectorize</span><span class="p">(</span><span class="n">reduced</span><span class="p">,</span> <span class="n">window_size</span><span class="p">,</span> <span class="n">stride</span><span class="p">)</span>
     <span class="n">truth</span> <span class="o">=</span> <span class="n">crop_labels</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">window_size</span><span class="p">,</span> <span class="n">stride</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">windows</span><span class="p">,</span> <span class="n">truth</span><span class="p">,</span> <span class="n">labels</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">n_classes</span>
 
@@ -212,7 +212,7 @@ uv run python 3-learning/hyperspectral-rmt/main.py
             <span class="n">windows</span><span class="p">,</span> <span class="n">n_classes</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">n_init</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">n_init</span><span class="p">,</span>
             <span class="n">max_iter</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">max_iter</span><span class="p">,</span> <span class="n">mean_iterations</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">mean_iterations</span><span class="p">,</span>
             <span class="n">revive_empty</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">revive_empty</span><span class="p">,</span>
-            <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+            <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">segmented</span> <span class="o">=</span> <span class="n">unvectorize_labels</span><span class="p">(</span>
             <span class="n">labels</span><span class="p">,</span> <span class="o">*</span><span class="n">image_shape</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">window_size</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">stride</span>

@@ -223,6 +223,23 @@ uv run python 1-context/scm_grandnombres/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_scm_grandnombres.json" data-title="context_scm_grandnombres"></div>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">Launching simulation
+Working... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
+Done.
+Saved mean error in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_scm_grandnombres/run_4/mean.tex
+Saved cov error in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_scm_grandnombres/run_4/cov.tex
+</div>
+</details>
+<details class="exp-log">
+<summary>stderr</summary>
+<div class="exp-log-text">/Users/ammarmian/Research/HDR/simulations_hdr/.venv/lib/python3.12/site-packages/matplot2tikz/_cleanfigure.py:149: UserWarning: Cleaning Line Collections (scatter plot) is not supported yet.
+  _recursive_cleanfigure(child, target_resolution, scale_precision)
+/Users/ammarmian/Research/HDR/simulations_hdr/.venv/lib/python3.12/site-packages/matplot2tikz/_cleanfigure.py:149: UserWarning: Cleaning Line Collections (scatter plot) is not supported yet.
+  _recursive_cleanfigure(child, target_resolution, scale_precision)
+</div>
+</details>
 </div>
 
 ## Config

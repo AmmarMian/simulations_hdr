@@ -22,7 +22,7 @@ uv run python 3-learning/hyperspectral-metrics/main.py
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/3-learning/hyperspectral-metrics/main.py" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">333 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">335 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">3-learning/hyperspectral-metrics/main.py</p>
 <div class="highlight"><pre><span></span><span class="c1"># What does the geometry alone buy? Euclidean against Riemannian K-means.</span>
@@ -69,19 +69,20 @@ uv run python 3-learning/hyperspectral-metrics/main.py
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">Device</span><span class="p">,</span>
     <span class="n">empty_cache</span><span class="p">,</span>
-    <span class="n">get_data_on_device</span><span class="p">,</span>
     <span class="n">peak_memory_bytes</span><span class="p">,</span>
     <span class="n">reset_peak_memory</span><span class="p">,</span>
+    <span class="n">to_device</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.xp</span><span class="w"> </span><span class="kn">import</span> <span class="n">require_double</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.learning.clustering</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">SPD_METRICS</span><span class="p">,</span>
     <span class="n">clustering_accuracy</span><span class="p">,</span>
     <span class="n">match_labels</span><span class="p">,</span>
     <span class="n">reference_mean_iou</span><span class="p">,</span>
     <span class="n">mean_iou</span><span class="p">,</span>
-    <span class="n">require_double</span><span class="p">,</span>
     <span class="n">spd_kmeans</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_prov_sidecar</span>
@@ -154,10 +155,11 @@ uv run python 3-learning/hyperspectral-metrics/main.py
             <span class="s2">&quot;cube; the windows would not fit. Choose n_features well below the &quot;</span>
             <span class="s2">&quot;number of bands (five is the configuration of the published table).&quot;</span>
         <span class="p">)</span>
-    <span class="n">cube</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">cube</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+    <span class="n">dev</span> <span class="o">=</span> <span class="n">Device</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">cube</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">cube</span><span class="p">,</span> <span class="n">dev</span><span class="p">)</span>
     <span class="n">require_double</span><span class="p">(</span><span class="n">cube</span><span class="p">,</span> <span class="s2">&quot;the hyperspectral cube&quot;</span><span class="p">)</span>
 
-    <span class="n">centred</span> <span class="o">=</span> <span class="n">remove_global_mean</span><span class="p">(</span><span class="n">cube</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+    <span class="n">centred</span> <span class="o">=</span> <span class="n">remove_global_mean</span><span class="p">(</span><span class="n">cube</span><span class="p">)</span>
     <span class="c1"># Global scale normalisation. The affine-invariant distance is unchanged by</span>
     <span class="c1"># a common positive factor, so this is statistically free; it is not free</span>
     <span class="c1"># numerically, since raw radiance puts the eigenvalues around 1e8 and the</span>
@@ -165,17 +167,17 @@ uv run python 3-learning/hyperspectral-metrics/main.py
     <span class="c1"># metrics are *not* scale-invariant, so for them this fixes the units the</span>
     <span class="c1"># comparison is made in — one more reason to do it before the split.</span>
     <span class="n">centred</span> <span class="o">=</span> <span class="n">centred</span> <span class="o">/</span> <span class="n">centred</span><span class="o">.</span><span class="n">std</span><span class="p">()</span>
-    <span class="n">reduced</span> <span class="o">=</span> <span class="n">pca_image</span><span class="p">(</span><span class="n">centred</span><span class="p">,</span> <span class="n">n_features</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
-    <span class="n">windows</span> <span class="o">=</span> <span class="n">sliding_window_vectorize</span><span class="p">(</span><span class="n">reduced</span><span class="p">,</span> <span class="n">window_size</span><span class="p">,</span> <span class="n">stride</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+    <span class="n">reduced</span> <span class="o">=</span> <span class="n">pca_image</span><span class="p">(</span><span class="n">centred</span><span class="p">,</span> <span class="n">n_features</span><span class="p">)</span>
+    <span class="n">windows</span> <span class="o">=</span> <span class="n">sliding_window_vectorize</span><span class="p">(</span><span class="n">reduced</span><span class="p">,</span> <span class="n">window_size</span><span class="p">,</span> <span class="n">stride</span><span class="p">)</span>
     <span class="n">truth</span> <span class="o">=</span> <span class="n">crop_labels</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">window_size</span><span class="p">,</span> <span class="n">stride</span><span class="p">)</span>
 
     <span class="c1"># Formed once, here, rather than inside the K-means: none of these three</span>
     <span class="c1"># metrics needs the samples the covariance came from, which is exactly what</span>
     <span class="c1"># lets the windows be dropped before the loop starts. On Salinas that is</span>
     <span class="c1"># 108 MB returned against 22 MB kept.</span>
-    <span class="n">covariances</span> <span class="o">=</span> <span class="n">scm</span><span class="p">(</span><span class="n">windows</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+    <span class="n">covariances</span> <span class="o">=</span> <span class="n">scm</span><span class="p">(</span><span class="n">windows</span><span class="p">)</span>
     <span class="k">del</span> <span class="n">windows</span><span class="p">,</span> <span class="n">reduced</span><span class="p">,</span> <span class="n">centred</span><span class="p">,</span> <span class="n">cube</span>
-    <span class="n">empty_cache</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">empty_cache</span><span class="p">(</span><span class="n">dev</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">covariances</span><span class="p">,</span> <span class="n">truth</span><span class="p">,</span> <span class="n">labels</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">n_classes</span>
 
 
@@ -273,7 +275,7 @@ uv run python 3-learning/hyperspectral-metrics/main.py
         <span class="n">labels</span><span class="p">,</span> <span class="n">inertia</span><span class="p">,</span> <span class="n">histories</span> <span class="o">=</span> <span class="n">spd_kmeans</span><span class="p">(</span>
             <span class="n">covariances</span><span class="p">,</span> <span class="n">n_classes</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="n">metric</span><span class="p">,</span> <span class="n">n_init</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">n_init</span><span class="p">,</span>
             <span class="n">max_iter</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">max_iter</span><span class="p">,</span> <span class="n">mean_iterations</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">mean_iterations</span><span class="p">,</span>
-            <span class="n">max_batch</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">max_batch</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span>
+            <span class="n">max_batch</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">max_batch</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">,</span>
             <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">segmented</span> <span class="o">=</span> <span class="n">unvectorize_labels</span><span class="p">(</span>

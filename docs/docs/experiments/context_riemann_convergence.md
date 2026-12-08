@@ -39,7 +39,7 @@ uv run python 1-context/riemann_convergence/main.py
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/1-context/riemann_convergence/main.py" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">240 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">241 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">1-context/riemann_convergence/main.py</p>
 <div class="highlight"><pre><span></span><span class="c1"># Three ways of minimising the same criterion</span>
@@ -69,7 +69,7 @@ uv run python 1-context/riemann_convergence/main.py
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_style</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_tikz</span><span class="p">,</span> <span class="n">write_prov_sidecar</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_data_on_device</span><span class="p">,</span> <span class="n">to_numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Device</span><span class="p">,</span> <span class="n">to_device</span><span class="p">,</span> <span class="n">to_numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.estimation</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">minimize_tyler_fixed_point</span><span class="p">,</span>
     <span class="n">minimize_tyler_riemannian</span><span class="p">,</span>
@@ -161,15 +161,16 @@ uv run python 1-context/riemann_convergence/main.py
     <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">storage_path</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
     <span class="n">d</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">n_features</span>
-    <span class="n">manifold</span> <span class="o">=</span> <span class="n">HermitianPositiveDefinite</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">dev</span> <span class="o">=</span> <span class="n">Device</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">manifold</span> <span class="o">=</span> <span class="n">HermitianPositiveDefinite</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
 
     <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">)</span>
     <span class="n">scatter</span> <span class="o">=</span> <span class="n">scatter_matrix</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">condition</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span>
-    <span class="n">distribution</span> <span class="o">=</span> <span class="n">StudentTDistribution</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">dof</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">distribution</span> <span class="o">=</span> <span class="n">StudentTDistribution</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">dof</span><span class="p">)</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">sample_elliptical</span><span class="p">(</span>
         <span class="n">args</span><span class="o">.</span><span class="n">n_samples</span><span class="p">,</span>
-        <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
-        <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">scatter</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
+        <span class="n">to_device</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="n">dev</span><span class="p">),</span>
+        <span class="n">to_device</span><span class="p">(</span><span class="n">scatter</span><span class="p">,</span> <span class="n">dev</span><span class="p">),</span>
         <span class="n">distribution</span><span class="p">,</span>
         <span class="n">seed</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">,</span>
     <span class="p">)</span>
@@ -183,7 +184,7 @@ uv run python 1-context/riemann_convergence/main.py
     <span class="p">}</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">minimize</span> <span class="ow">in</span> <span class="n">runs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">solutions</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">histories</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span>
-            <span class="n">data</span><span class="p">,</span> <span class="n">iter_max</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">iter_max</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">tol</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span>
+            <span class="n">data</span><span class="p">,</span> <span class="n">iter_max</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">iter_max</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">tol</span>
         <span class="p">)</span>
 
     <span class="c1"># The reference value is the smallest cost any of the three reached: the</span>
@@ -242,8 +243,8 @@ uv run python 1-context/riemann_convergence/main.py
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">history</span> <span class="ow">in</span> <span class="n">histories</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">distance</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span>
             <span class="n">manifold</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span>
-                <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">solutions</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
-                <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">solutions</span><span class="p">[</span><span class="s2">&quot;point fixe&quot;</span><span class="p">],</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
+                <span class="n">to_device</span><span class="p">(</span><span class="n">solutions</span><span class="p">[</span><span class="n">name</span><span class="p">],</span> <span class="n">dev</span><span class="p">),</span>
+                <span class="n">to_device</span><span class="p">(</span><span class="n">solutions</span><span class="p">[</span><span class="s2">&quot;point fixe&quot;</span><span class="p">],</span> <span class="n">dev</span><span class="p">),</span>
             <span class="p">)</span>
         <span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span>
@@ -380,6 +381,15 @@ uv run python 1-context/riemann_convergence/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_convergence.json" data-title="context_riemann_convergence"></div>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">d = 10, N = 100, Student nu = 3, condition 100
+  point fixe                    29 iterations   final gap 5.33e-15   gradient 4.29e-13   0.003 s   distance to the fixed point 5.42e-15
+  gradient riemannien           28 iterations   final gap 0.00e+00   gradient 3.05e-09   0.006 s   distance to the fixed point 4.88e-09
+  gradient euclidien projeté   150 iterations   final gap 5.79e-02   gradient 3.06e-01   0.068 s   distance to the fixed point 3.87e-01
+Saved convergence curves in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_riemann_convergence/run_32/convergence.tex
+</div>
+</details>
 </div>
 
 ## Config

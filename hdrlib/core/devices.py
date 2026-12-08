@@ -123,6 +123,12 @@ def _pin_jax_default_device(device: str) -> None:
         return
     os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
     platform = "gpu" if device == "cuda" else device
+    # On NVIDIA GPUs JAX runs float32 matrix products in TF32 by default (a
+    # 10-bit mantissa). The fixed-point estimators amplify that error: Tyler
+    # moved by ~1e-3 relative and the natural-gradient estimator by ~6e-2
+    # against float64, where full float32 gives ~1e-6. torch (TF32 off for
+    # matmul by default) and CuPy are not affected.
+    jax.config.update("jax_default_matmul_precision", "highest")
     try:
         jax.config.update("jax_default_device", jax.devices(platform)[0])
     except RuntimeError as e:

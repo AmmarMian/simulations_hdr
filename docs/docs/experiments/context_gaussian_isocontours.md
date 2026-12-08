@@ -275,6 +275,11 @@ uv run python 1-context/probability_densities/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_gaussian_isocontours.json" data-title="context_gaussian_isocontours"></div>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">Saved isocontours in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_gaussian_isocontours/run_12/gaussian_isocontours.tex
+</div>
+</details>
 </div>
 
 ## Config

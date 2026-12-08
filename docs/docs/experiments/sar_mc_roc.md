@@ -114,7 +114,7 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_roc_detectors.py
              <span class="s2">&quot;in seconds. Results are NOT publication grade.&quot;</span><span class="p">)</span>
     <span class="n">args</span> <span class="o">=</span> <span class="n">parser</span><span class="o">.</span><span class="n">parse_args</span><span class="p">()</span>
 
-    <span class="n">init_logging</span><span class="p">(</span><span class="n">args</span><span class="p">)</span>
+    <span class="n">init_logging</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">debug</span><span class="p">:</span>
         <span class="n">args</span><span class="o">.</span><span class="n">n_trials</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">T_list</span> <span class="o">=</span> <span class="mi">60</span><span class="p">,</span> <span class="s2">&quot;3,10&quot;</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;--debug: 60 trials, T in {3, 10}. Pipeline check only.&quot;</span><span class="p">)</span>

@@ -38,7 +38,7 @@ uv run python 1-context/riemann_frobenius_rao/main.py
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/1-context/riemann_frobenius_rao/main.py" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">223 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">224 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">1-context/riemann_frobenius_rao/main.py</p>
 <div class="highlight"><pre><span></span><span class="c1"># The same two estimators, measured with two different rulers</span>
@@ -68,7 +68,7 @@ uv run python 1-context/riemann_frobenius_rao/main.py
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_style</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_tikz</span><span class="p">,</span> <span class="n">write_prov_sidecar</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_data_on_device</span><span class="p">,</span> <span class="n">to_numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Device</span><span class="p">,</span> <span class="n">to_device</span><span class="p">,</span> <span class="n">to_numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.estimation</span><span class="w"> </span><span class="kn">import</span> <span class="n">SCMEstimator</span><span class="p">,</span> <span class="n">minimize_tyler_fixed_point</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.elliptical</span><span class="w"> </span><span class="kn">import</span> <span class="n">StudentTDistribution</span><span class="p">,</span> <span class="n">sample_elliptical</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.manifolds</span><span class="w"> </span><span class="kn">import</span> <span class="n">HermitianPositiveDefinite</span>
@@ -154,13 +154,14 @@ uv run python 1-context/riemann_frobenius_rao/main.py
     <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">storage_path</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
     <span class="n">d</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">n_features</span>
-    <span class="n">manifold</span> <span class="o">=</span> <span class="n">HermitianPositiveDefinite</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">dev</span> <span class="o">=</span> <span class="n">Device</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">manifold</span> <span class="o">=</span> <span class="n">HermitianPositiveDefinite</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
 
     <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">seed</span><span class="p">)</span>
     <span class="n">scatter</span> <span class="o">=</span> <span class="n">scatter_matrix</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">condition</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span>
-    <span class="n">scatter_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">scatter</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-    <span class="n">mean_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-    <span class="n">distribution</span> <span class="o">=</span> <span class="n">StudentTDistribution</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">dof</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">scatter_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">scatter</span><span class="p">,</span> <span class="n">dev</span><span class="p">)</span>
+    <span class="n">mean_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="n">dev</span><span class="p">)</span>
+    <span class="n">distribution</span> <span class="o">=</span> <span class="n">StudentTDistribution</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">dof</span><span class="p">)</span>
 
     <span class="n">estimators</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;scm&quot;</span><span class="p">,</span> <span class="s2">&quot;Tyler&quot;</span><span class="p">)</span>
     <span class="n">errors</span> <span class="o">=</span> <span class="p">{</span>
@@ -180,11 +181,11 @@ uv run python 1-context/riemann_frobenius_rao/main.py
                     <span class="n">seed</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">seed</span> <span class="o">+</span> <span class="mi">1000</span> <span class="o">*</span> <span class="n">index</span> <span class="o">+</span> <span class="n">trial</span><span class="p">,</span>
                 <span class="p">)</span>
                 <span class="n">tyler</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">minimize_tyler_fixed_point</span><span class="p">(</span>
-                    <span class="n">data</span><span class="p">,</span> <span class="n">iter_max</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">iter_max</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span>
+                    <span class="n">data</span><span class="p">,</span> <span class="n">iter_max</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">iter_max</span>
                 <span class="p">)</span>
                 <span class="n">estimates</span> <span class="o">=</span> <span class="p">{</span>
                     <span class="s2">&quot;scm&quot;</span><span class="p">:</span> <span class="n">normalize_determinant</span><span class="p">(</span>
-                        <span class="n">to_numpy</span><span class="p">(</span><span class="n">SCMEstimator</span><span class="p">(</span><span class="n">backend_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+                        <span class="n">to_numpy</span><span class="p">(</span><span class="n">SCMEstimator</span><span class="p">()</span><span class="o">.</span><span class="n">compute</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
                     <span class="p">),</span>
                     <span class="s2">&quot;Tyler&quot;</span><span class="p">:</span> <span class="n">normalize_determinant</span><span class="p">(</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">tyler</span><span class="p">)),</span>
                 <span class="p">}</span>
@@ -194,7 +195,7 @@ uv run python 1-context/riemann_frobenius_rao/main.py
                     <span class="p">)</span>
                     <span class="n">errors</span><span class="p">[(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot;rao&quot;</span><span class="p">)][</span><span class="n">index</span><span class="p">,</span> <span class="n">trial</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span>
                         <span class="n">manifold</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span>
-                            <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">estimate</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span> <span class="n">scatter_device</span>
+                            <span class="n">to_device</span><span class="p">(</span><span class="n">estimate</span><span class="p">,</span> <span class="n">dev</span><span class="p">),</span> <span class="n">scatter_device</span>
                         <span class="p">)</span>
                     <span class="p">)</span>
                 <span class="n">progress</span><span class="o">.</span><span class="n">advance</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
@@ -356,6 +357,23 @@ uv run python 1-context/riemann_frobenius_rao/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_frobenius_rao.json" data-title="context_riemann_frobenius_rao"></div>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">Monte-Carlo ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
+d = 7, Student nu = 3, condition 50, 500 trials
+  N =    9   Frobenius: scm   32.571 Tyler   31.735 -&gt; Tyler   |   Rao: scm  4.372 Tyler  4.965 -&gt; scm  
+  N =   10   Frobenius: scm   24.057 Tyler   20.013 -&gt; Tyler   |   Rao: scm  3.987 Tyler  4.153 -&gt; scm  
+  N =   12   Frobenius: scm   18.076 Tyler   13.678 -&gt; Tyler   |   Rao: scm  3.470 Tyler  3.345 -&gt; Tyler
+  N =   14   Frobenius: scm   18.641 Tyler    9.738 -&gt; Tyler   |   Rao: scm  3.201 Tyler  2.887 -&gt; Tyler
+  N =   18   Frobenius: scm   12.911 Tyler    6.852 -&gt; Tyler   |   Rao: scm  2.777 Tyler  2.365 -&gt; Tyler
+  N =   25   Frobenius: scm   10.349 Tyler    5.000 -&gt; Tyler   |   Rao: scm  2.354 Tyler  1.851 -&gt; Tyler
+  N =   40   Frobenius: scm    8.084 Tyler    3.369 -&gt; Tyler   |   Rao: scm  1.973 Tyler  1.397 -&gt; Tyler
+  N =   70   Frobenius: scm    4.907 Tyler    2.352 -&gt; Tyler   |   Rao: scm  1.568 Tyler  1.033 -&gt; Tyler
+  N =  120   Frobenius: scm    4.149 Tyler    1.711 -&gt; Tyler   |   Rao: scm  1.335 Tyler  0.768 -&gt; Tyler
+  N =  200   Frobenius: scm    3.766 Tyler    1.329 -&gt; Tyler   |   Rao: scm  1.149 Tyler  0.589 -&gt; Tyler
+Saved error curves in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_riemann_frobenius_rao/run_33/erreurrao.tex
+</div>
+</details>
 </div>
 
 ## Config

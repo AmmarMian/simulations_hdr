@@ -73,7 +73,7 @@ uv run python 3-learning/frechet_mse/main.py
 <span class="c1">#</span>
 <span class="c1"># Backend-free through hdrlib.learning.rmt, whose port of the reference</span>
 <span class="c1"># implementation is checked term by term against the published code by</span>
-<span class="c1"># validate_against_paper.py. Needs float64 — see rmt.require_double.</span>
+<span class="c1"># validate_against_paper.py. Needs float64 — see hdrlib.core.xp.require_double.</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
@@ -83,7 +83,7 @@ uv run python 3-learning/frechet_mse/main.py
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.ticker</span><span class="w"> </span><span class="kn">import</span> <span class="n">NullFormatter</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_data_on_device</span><span class="p">,</span> <span class="n">to_numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Device</span><span class="p">,</span> <span class="n">to_device</span><span class="p">,</span> <span class="n">to_numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_tikz</span><span class="p">,</span> <span class="n">write_prov_sidecar</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.mc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Progress</span><span class="p">,</span> <span class="n">add_mc_base_args</span><span class="p">,</span> <span class="n">init_logging</span><span class="p">,</span> <span class="n">make_mc_parser</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_style</span>
@@ -149,7 +149,7 @@ uv run python 3-learning/frechet_mse/main.py
 
 <span class="k">def</span><span class="w"> </span><span class="nf">estimate_all</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">,</span> <span class="n">tol</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The five estimates of the Fréchet mean, from one set of data blocks.&quot;&quot;&quot;</span>
-    <span class="n">device_data</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+    <span class="n">device_data</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">Device</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="n">backend</span><span class="p">))</span>
     <span class="n">estimates</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="c1"># The four two-step methods: regularise each covariance, then average.</span>
@@ -157,17 +157,17 @@ uv run python 3-learning/frechet_mse/main.py
         <span class="p">(</span><span class="s2">&quot;SCM&quot;</span><span class="p">,</span> <span class="n">rmt</span><span class="o">.</span><span class="n">scm</span><span class="p">),</span>
         <span class="p">(</span><span class="s2">&quot;LW&quot;</span><span class="p">,</span> <span class="n">rmt</span><span class="o">.</span><span class="n">ledoit_wolf_linear</span><span class="p">),</span>
         <span class="p">(</span><span class="s2">&quot;OAS&quot;</span><span class="p">,</span> <span class="n">rmt</span><span class="o">.</span><span class="n">oas</span><span class="p">),</span>
-        <span class="p">(</span><span class="s2">&quot;LW-NL&quot;</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">d</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n">rmt</span><span class="o">.</span><span class="n">analytical_shrinkage</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">shrink</span><span class="o">=</span><span class="mi">0</span><span class="p">)),</span>
+        <span class="p">(</span><span class="s2">&quot;LW-NL&quot;</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">d</span><span class="p">:</span> <span class="n">rmt</span><span class="o">.</span><span class="n">analytical_shrinkage</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">shrink</span><span class="o">=</span><span class="mi">0</span><span class="p">)),</span>
     <span class="p">):</span>
-        <span class="n">covariances</span> <span class="o">=</span> <span class="n">estimator</span><span class="p">(</span><span class="n">device_data</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+        <span class="n">covariances</span> <span class="o">=</span> <span class="n">estimator</span><span class="p">(</span><span class="n">device_data</span><span class="p">)</span>
         <span class="n">mean</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">rmt</span><span class="o">.</span><span class="n">frechet_mean_cholesky</span><span class="p">(</span>
-            <span class="n">covariances</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span>
+            <span class="n">covariances</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span>
         <span class="p">)</span>
         <span class="n">estimates</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">to_numpy</span><span class="p">(</span><span class="n">mean</span><span class="p">)</span>
 
     <span class="c1"># The one-step method: correct the distance the average minimises.</span>
     <span class="n">mean</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">rmt</span><span class="o">.</span><span class="n">rmt_frechet_mean</span><span class="p">(</span>
-        <span class="n">device_data</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="n">tol</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span>
+        <span class="n">device_data</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="n">tol</span>
     <span class="p">)</span>
     <span class="n">estimates</span><span class="p">[</span><span class="s2">&quot;RMT&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">to_numpy</span><span class="p">(</span><span class="n">mean</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">estimates</span>
@@ -528,6 +528,29 @@ uv run python 3-learning/frechet_mse/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/learning_frechet_mse.json" data-title="learning_frechet_mse"></div>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">d = 64, 100 trials, backend = numpy
+panel 1 — against the number of samples (K = 10):
+  n_samples =    65: SCM   18.53 dB  LW   16.81 dB  OAS   16.88 dB  LW-NL   14.57 dB  RMT   10.41 dB
+  n_samples =    68: SCM   17.40 dB  LW   16.74 dB  OAS   16.80 dB  LW-NL   13.89 dB  RMT   10.07 dB
+  n_samples =    80: SCM   14.83 dB  LW   16.46 dB  OAS   16.51 dB  LW-NL   13.49 dB  RMT    8.63 dB
+  n_samples =   100: SCM   12.26 dB  LW   16.01 dB  OAS   16.05 dB  LW-NL   12.03 dB  RMT    7.05 dB
+  n_samples =   150: SCM    8.55 dB  LW   15.04 dB  OAS   15.09 dB  LW-NL    9.31 dB  RMT    4.67 dB
+  n_samples =   200: SCM    6.23 dB  LW   14.25 dB  OAS   14.27 dB  LW-NL    7.37 dB  RMT    3.19 dB
+  n_samples =   300: SCM    3.43 dB  LW   12.95 dB  OAS   12.97 dB  LW-NL    4.71 dB  RMT    1.19 dB
+panel 2 — against the number of matrices (N = 128):
+  n_matrices =     3: SCM   12.73 dB  LW   15.73 dB  OAS   15.75 dB  LW-NL   11.61 dB  RMT   11.30 dB
+  n_matrices =     5: SCM   11.30 dB  LW   15.56 dB  OAS   15.60 dB  LW-NL   10.93 dB  RMT    8.78 dB
+  n_matrices =    20: SCM    9.01 dB  LW   15.39 dB  OAS   15.43 dB  LW-NL   10.03 dB  RMT    2.48 dB
+  n_matrices =    30: SCM    8.75 dB  LW   15.37 dB  OAS   15.41 dB  LW-NL    9.91 dB  RMT    0.72 dB
+  n_matrices =    40: SCM    8.70 dB  LW   15.36 dB  OAS   15.39 dB  LW-NL    9.86 dB  RMT   -0.49 dB
+  n_matrices =    60: SCM    8.39 dB  LW   15.34 dB  OAS   15.38 dB  LW-NL    9.79 dB  RMT   -2.19 dB
+  n_matrices =    80: SCM    8.38 dB  LW   15.34 dB  OAS   15.38 dB  LW-NL    9.76 dB  RMT   -3.41 dB
+  n_matrices =   100: SCM    8.20 dB  LW   15.35 dB  OAS   15.38 dB  LW-NL    9.75 dB  RMT   -4.32 dB
+Saved MSE figure in /Users/ammarmian/Research/HDR/simulations_hdr/results/learning_frechet_mse/run_43/frechet_mse.tex
+</div>
+</details>
 </div>
 
 ## Config

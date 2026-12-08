@@ -36,7 +36,7 @@ uv run python 3-learning/marchenko_pastur/main.py
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/3-learning/marchenko_pastur/main.py" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">213 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">201 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">3-learning/marchenko_pastur/main.py</p>
 <div class="highlight"><pre><span></span><span class="c1"># Marchenko-Pastur: what the dimensional regime does to a spectrum</span>
@@ -61,7 +61,7 @@ uv run python 3-learning/marchenko_pastur/main.py
 <span class="c1"># support alone.</span>
 <span class="c1">#</span>
 <span class="c1"># Backend-free: the sampling and the eigenvalue decomposition go through</span>
-<span class="c1"># hdrlib.core.backend, so the same script runs on numpy, torch, cupy or jax.</span>
+<span class="c1"># hdrlib.core.devices and hdrlib.core.xp, so the same script runs on numpy, torch, cupy or jax.</span>
 <span class="c1"># The density itself is evaluated in numpy — it is a scalar formula on a</span>
 <span class="c1"># plotting grid, not a computation on the data.</span>
 
@@ -70,12 +70,8 @@ uv run python 3-learning/marchenko_pastur/main.py
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">batched_eigh</span><span class="p">,</span>
-    <span class="n">get_backend_module</span><span class="p">,</span>
-    <span class="n">sample_standard_normal</span><span class="p">,</span>
-    <span class="n">to_numpy</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Device</span><span class="p">,</span> <span class="n">standard_normal</span><span class="p">,</span> <span class="n">to_numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.xp</span><span class="w"> </span><span class="kn">import</span> <span class="n">batched_eigh</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_prov_sidecar</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.mc</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_mc_base_args</span><span class="p">,</span> <span class="n">init_logging</span><span class="p">,</span> <span class="n">make_mc_parser</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_style</span>
@@ -108,22 +104,14 @@ uv run python 3-learning/marchenko_pastur/main.py
 <span class="sd">    whole Monte-Carlo. This is the shape ``batched_eigh`` is written for, and</span>
 <span class="sd">    it is what makes the non-numpy backends worth anything here.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">bm</span> <span class="o">=</span> <span class="n">get_backend_module</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span>
-    <span class="n">data</span> <span class="o">=</span> <span class="n">sample_standard_normal</span><span class="p">(</span>
-        <span class="n">n_trials</span><span class="p">,</span> <span class="p">[</span><span class="n">n_features</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">],</span> <span class="n">backend</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">standard_normal</span><span class="p">(</span>
+        <span class="p">(</span><span class="n">n_trials</span><span class="p">,</span> <span class="n">n_features</span><span class="p">,</span> <span class="n">n_samples</span><span class="p">),</span> <span class="n">Device</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="n">backend</span><span class="p">),</span> <span class="n">seed</span><span class="o">=</span><span class="n">seed</span>
     <span class="p">)</span>
     <span class="c1"># One SCM per trial: (n_trials, d, N) -&gt; (n_trials, d, d). The true</span>
     <span class="c1"># covariance is the identity, so no whitening is needed.</span>
-    <span class="n">scm</span> <span class="o">=</span> <span class="n">bm</span><span class="o">.</span><span class="n">matmul</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">_transpose</span><span class="p">(</span><span class="n">bm</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="n">backend</span><span class="p">))</span> <span class="o">/</span> <span class="n">n_samples</span>
-    <span class="n">eigenvalues</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">batched_eigh</span><span class="p">(</span><span class="n">backend</span><span class="p">,</span> <span class="n">scm</span><span class="p">)</span>
+    <span class="n">scm</span> <span class="o">=</span> <span class="n">data</span> <span class="o">@</span> <span class="n">data</span><span class="o">.</span><span class="n">mT</span> <span class="o">/</span> <span class="n">n_samples</span>
+    <span class="n">eigenvalues</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">batched_eigh</span><span class="p">(</span><span class="n">scm</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">to_numpy</span><span class="p">(</span><span class="n">eigenvalues</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_transpose</span><span class="p">(</span><span class="n">bm</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">backend</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Swap the last two axes, whichever backend ``x`` lives on.&quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">bm</span><span class="p">,</span> <span class="s2">&quot;swapaxes&quot;</span><span class="p">):</span>
-        <span class="k">return</span> <span class="n">bm</span><span class="o">.</span><span class="n">swapaxes</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">bm</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">)</span>  <span class="c1"># torch</span>
 
 
 <span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
@@ -338,6 +326,14 @@ uv run python 3-learning/marchenko_pastur/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/learning_marchenko_pastur.json" data-title="learning_marchenko_pastur"></div>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">c = 0.1: d = 200, N = 2000, support [0.468, 1.732], observed [0.455, 1.758]
+c = 0.5: d = 200, N = 400, support [0.086, 2.914], observed [0.075, 3.014]
+c = 1: d = 200, N = 200, support [0.000, 4.000], observed [0.000, 4.242]
+Saved Marchenko-Pastur figure in /Users/ammarmian/Research/HDR/simulations_hdr/results/learning_marchenko_pastur/run_41/marchenko.tex
+</div>
+</details>
 </div>
 
 ## Config
