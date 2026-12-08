@@ -273,7 +273,8 @@ def compare(name: str, ref: dict, new: dict, tol: dict) -> list[str]:
     if set(ref) != set(new):
         missing, extra = sorted(set(ref) - set(new)), sorted(set(new) - set(ref))
         if "!raises" in ref or "!raises" in new:
-            r = str(ref.get("!raises", "nothing")); n = str(new.get("!raises", "nothing"))
+            r = str(ref.get("!raises", "nothing"))
+            n = str(new.get("!raises", "nothing"))
             msg = str(new.get("!message", ""))
             return [f"{name}: reference raised {r}, now raised {n} {msg[:200]}"]
         return [f"{name}: keys differ (missing {missing}, extra {extra})"]
