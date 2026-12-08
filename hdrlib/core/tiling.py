@@ -340,6 +340,8 @@ class OnlineTiledImageProcessor(_TiledBase):
         ``(n_windows, 2, k², C)`` and ``update(state, windows)`` taking
         ``(n_windows, k², C)``; both return the current map.
 
+    Notes
+    -----
     The other parameters are those of :class:`TiledImageProcessor`.
     """
 
