@@ -33,17 +33,33 @@ def scm(X):
 
 ## 2. Where data is placed: the edges
 
-Only three places may create data on a device or move it between libraries:
+Only these places may choose a device or move data between libraries:
 
-| Module | What it does |
+| Where | What it does |
 |---|---|
-| `hdrlib.core.devices` | `Device` (library + device), `to_device(x, device)`, `to_numpy(x)`, seeded RNG, memory queries, OOM types |
-| `hdrlib.core.tiling` | the image tiling managers: move each tile to the device, unfold, call your function, stitch |
-| experiment scripts | parse `--backend`, place the inputs once, call `hdrlib`, `to_numpy` the results before saving |
+| `hdrlib.core.devices` | `Device` (library + device), `to_device(x, dev)`, `to_numpy(x)`, `device_of(x)`, seeded RNG (`standard_normal`, `uniform`), memory (`free_memory_bytes`, `empty_cache`, `oom_errors`) |
+| `hdrlib.core.tiling` | `TiledImageProcessor`, `OnlineTiledImageProcessor`: move each tile to the device, unfold, call your function, stitch |
+| experiment scripts | parse `--backend` into a `Device`, place the inputs once with `to_device`, call `hdrlib`, `to_numpy` the results before saving |
 
 Everywhere else, inputs come in on a device and results go out on the same device.
 If a test fails because two arrays live in different places, fix the caller; do not add a
 conversion.
+
+A function that **creates data from nothing** (a sampler, a manifold's `rand`) has no input
+to take the device from: it takes a `device` argument, exactly like `xp.ones(..., device=)`,
+and draws with the generators of `hdrlib.core.devices` so that a seed gives the same numbers
+on every run.
+
+```python
+from hdrlib.core.devices import Device, to_device, to_numpy
+from hdrlib.core.tiling import TiledImageProcessor
+
+dev = Device.from_str(args.backend)              # "torch-cuda", "numpy", ...
+detector = GaussianGLRT()                         # no device: it computes where its input is
+gpu_map = TiledImageProcessor(image, window_size=7, stride=1, fn=detector.compute,
+                              device=dev, splitting="auto").run()
+np.save("map.npy", to_numpy(gpu_map))
+```
 
 ## 3. Use the standard spelling when there is one
 
