@@ -16,8 +16,11 @@ run to a figure.
 
 `hdrlib/` is a small library for working with covariance matrices — estimation,
 Riemannian geometry on the SPD cone, random-matrix corrections, detection. It
-runs on numpy, torch (CPU/CUDA), cupy or jax through one backend layer, so the
-same script runs on a laptop and on a GPU.
+follows the [Python Array API standard](https://data-apis.org/array-api/latest/):
+the same code runs on numpy, torch (CPU/CUDA/MPS), cupy or jax, wherever its input
+lives, so the same script runs on a laptop and on a GPU. Images larger than GPU
+memory are tiled to fit, with out-of-memory recovery
+([Backends](https://ammarmian.fr/simulations_hdr/backends/)).
 
 The dissertation comes in two volumes: volume I holds the contributions,
 volume II the state of the art and the reproduced papers. The numbered
@@ -69,7 +72,9 @@ uv run pytest tests/ -q
 ```
 
 Backends that are not installed skip themselves, so the suite is meaningful on
-any machine; CUDA-specific tests run only where a GPU is present.
+any machine; CUDA-specific tests run only where a GPU is present. Every test also
+runs on `array-api-strict`, and a reference harness freezes the outputs of every
+public function per backend; see [tests/README.md](tests/README.md).
 
 ## Caveats
 

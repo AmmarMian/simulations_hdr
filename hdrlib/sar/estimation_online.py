@@ -1,16 +1,12 @@
 # Online scaled Gaussian estimation
 # Author: Ammar Mian
 
-import logging
-from typing import List, Tuple, Union
+from __future__ import annotations
 
-from ..core.backend import (
-    Backend,
-    Array,
-    get_backend_module,
-    get_data_on_device,
-    to_scalar,
-)
+import logging
+from typing import TYPE_CHECKING, List, Tuple
+
+from ..core.xp import array_namespace, device, to_scalar
 from ..core.estimation import (
     natural_gradient_scaled_gaussian,
     _rgrad_scaled_gaussian,
@@ -23,13 +19,16 @@ from .estimation_kronecker import (
 )
 from ..core.manifolds import ScaledGaussianFIM, KroneckerHermitianPositiveScaledGaussian
 
+if TYPE_CHECKING:
+    from ..core.xp import Array
+
 logger = logging.getLogger(__name__)
 
 
 # -----------------------------------------------------------------------
 # Online Scaled Gaussian Natural Gradient Estimator
 # -----------------------------------------------------------------------
-def _cap_tau_step(u_tau, tau, max_exp, be):
+def _cap_tau_step(u_tau, tau, max_exp):
     """Scale a texture tangent vector so the retraction exponent stays bounded.
 
     The retraction on R++^n is tau * exp(u / tau); an unbounded exponent
@@ -40,9 +39,10 @@ def _cap_tau_step(u_tau, tau, max_exp, be):
     over the whole batch made each pixel's step depend on the other pixels
     processed with it, so the result changed with the image tiling.
     """
-    tau_safe = be.where(tau > 1e-12, tau, be.ones_like(tau) * 1e-12)
-    max_ratio = be.amax(be.abs(u_tau / tau_safe), axis=-1)[..., None]
-    scale = be.where(max_ratio > max_exp, max_exp / max_ratio, be.ones_like(max_ratio))
+    xp = array_namespace(u_tau, tau)
+    tau_safe = xp.where(tau > 1e-12, tau, xp.ones_like(tau) * 1e-12)
+    max_ratio = xp.max(xp.abs(u_tau / tau_safe), axis=-1)[..., None]
+    scale = xp.where(max_ratio > max_exp, max_exp / max_ratio, xp.ones_like(max_ratio))
     return u_tau * scale
 
 
@@ -54,7 +54,6 @@ def online_natural_gradient_scaled_gaussian(
     armijo_rho: float = 0.5,
     armijo_max_backtracks: int = 5,
     verbosity: bool = False,
-    backend_name: Union[str, Backend] = "numpy",
 ) -> Tuple[Array, Array, List]:
     """Online Riemannian gradient descent for scaled Gaussian MLE (batched spatial dims).
 
@@ -77,7 +76,6 @@ def online_natural_gradient_scaled_gaussian(
         Maximum number of backtracking steps. Default 5.
     verbosity : bool
         Print per-batch info.
-    backend_name : str or Backend
 
     Returns
     -------
@@ -85,18 +83,15 @@ def online_natural_gradient_scaled_gaussian(
     tau   : Array of shape (..., n_samples, 1)
     history : list of (Sigma, tau) snapshots after each batch
     """
-    be = get_backend_module(backend_name)
-    X_batches = get_data_on_device(X_batches, backend_name)
+    xp = array_namespace(X_batches)
     n_batches = X_batches.shape[0]
     n_samples = X_batches.shape[-2]
     n_features = X_batches.shape[-1]
 
-    manifold = ScaledGaussianFIM(n_features, n_samples, backend_name=backend_name)
+    manifold = ScaledGaussianFIM(n_features, n_samples)
 
     # Warm-start: run full batch estimator on first batch
-    Sigma, tau = natural_gradient_scaled_gaussian(
-        X_batches[0], backend_name=backend_name
-    )
+    Sigma, tau = natural_gradient_scaled_gaussian(X_batches[0, ...])
     history = [(Sigma, tau)]
 
     if verbosity:
@@ -105,19 +100,18 @@ def online_natural_gradient_scaled_gaussian(
         logger.debug("-" * 34)
 
     for t in range(1, n_batches):
-        X_t = X_batches[t]  # (..., n_samples, n_features)
-        r_Sigma, r_tau = _rgrad_scaled_gaussian(X_t, Sigma, tau, manifold, be)
+        X_t = X_batches[t, ...]  # (..., n_samples, n_features)
+        r_Sigma, r_tau = _rgrad_scaled_gaussian(X_t, Sigma, tau, manifold)
         _, Sigma, tau = _armijo_backtracking_scaled_gaussian(
-            X_t, Sigma, tau, r_Sigma, r_tau, manifold, be,
+            X_t, Sigma, tau, r_Sigma, r_tau, manifold,
             alpha_0=alpha_0, c=armijo_c, rho=armijo_rho,
             max_backtracks=armijo_max_backtracks,
-            backend_name=backend_name,
         )
         history.append((Sigma, tau))
 
         if verbosity:
-            nrS = to_scalar(be.real(be.sum(r_Sigma * r_Sigma.conj()))) ** 0.5
-            nrt = to_scalar(be.real(be.sum(r_tau * r_tau))) ** 0.5
+            nrS = to_scalar(xp.real(xp.sum(r_Sigma * xp.conj(r_Sigma)))) ** 0.5
+            nrt = to_scalar(xp.real(xp.sum(r_tau * r_tau))) ** 0.5
             logger.debug("%-7d %-12.4e %-12.4e", t, nrS, nrt)
 
     return Sigma, tau, history
@@ -145,7 +139,6 @@ class OnlineScaledGaussianEstimator:
         Step reduction factor. Default 0.5.
     armijo_max_backtracks : int
         Maximum backtracking steps per update. Default 5.
-    backend_name : str or Backend
     """
 
     def __init__(
@@ -158,7 +151,6 @@ class OnlineScaledGaussianEstimator:
         armijo_max_backtracks: int = 5,
         iter_max: int = 200,
         tol: float = 1e-8,
-        backend_name: Union[str, Backend] = "numpy",
         step_rule: str = "armijo",
     ):
         if step_rule not in ("armijo", "fixed"):
@@ -172,11 +164,7 @@ class OnlineScaledGaussianEstimator:
         self.armijo_max_backtracks = armijo_max_backtracks
         self.iter_max = iter_max
         self.tol = tol
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
-        self._manifold = ScaledGaussianFIM(
-            n_features, n_samples, backend_name=backend_name
-        )
+        self._manifold = ScaledGaussianFIM(n_features, n_samples)
         self._t = 0
 
     def update(self, X: Array) -> Tuple[Array, Array]:
@@ -197,20 +185,19 @@ class OnlineScaledGaussianEstimator:
         tau   : Array of shape (..., n_samples, 1)
             Current texture estimate
         """
-        X = get_data_on_device(X, self.backend_name)
         assert X.shape[-2] == self.n_samples, (
             f"n_samples mismatch in OnlineScaledGaussianEstimator.update: "
             f"expected {self.n_samples}, got {X.shape[-2]}"
         )
         if self._t == 0:
             self.Sigma, self.tau = natural_gradient_scaled_gaussian(
-                X, iter_max=self.iter_max, tol=self.tol, backend_name=self.backend_name
+                X, iter_max=self.iter_max, tol=self.tol
             )
             self._t = 1
             return self.Sigma, self.tau
 
         r_Sigma, r_tau = _rgrad_scaled_gaussian(
-            X, self.Sigma, self.tau, self._manifold, self.be
+            X, self.Sigma, self.tau, self._manifold
         )
         if self.step_rule == "fixed":
             # Step alpha_0 / t, the stochastic natural gradient schedule, with
@@ -240,7 +227,7 @@ class OnlineScaledGaussianEstimator:
             #   sufficient stats + this     0.697 / 0.744 / 0.872  (tracks)
             alpha_t = self.alpha_0 / self._t
             tau_v = self.tau[..., 0]
-            u_tau = _cap_tau_step(-alpha_t * r_tau[..., 0], tau_v, 3.0, self.be)
+            u_tau = _cap_tau_step(-alpha_t * r_tau[..., 0], tau_v, 3.0)
             Sigma_new, tau_new = self._manifold.retr(
                 [self.Sigma, tau_v], [-alpha_t * r_Sigma, u_tau],
             )
@@ -249,10 +236,9 @@ class OnlineScaledGaussianEstimator:
             return self.Sigma, self.tau
 
         _, self.Sigma, self.tau = _armijo_backtracking_scaled_gaussian(
-            X, self.Sigma, self.tau, r_Sigma, r_tau, self._manifold, self.be,
+            X, self.Sigma, self.tau, r_Sigma, r_tau, self._manifold,
             alpha_0=self.alpha_0, c=self.armijo_c, rho=self.armijo_rho,
             max_backtracks=self.armijo_max_backtracks,
-            backend_name=self.backend_name,
         )
         self._t += 1
         return self.Sigma, self.tau
@@ -336,7 +322,6 @@ class OnlineKroneckerEstimator:
         Maximum MM iterations for the warm-start. Default 30.
     tol : float
         Convergence tolerance for the warm-start MM. Default 1e-4.
-    backend_name : str or Backend
     """
 
     def __init__(
@@ -350,7 +335,6 @@ class OnlineKroneckerEstimator:
         armijo_max_backtracks: int = 5,
         iter_max: int = 30,
         tol: float = 1e-4,
-        backend_name: Union[str, Backend] = "numpy",
         max_exp_tau: float = 3.0,
         step_rule: str = "armijo",
         init_mode: str = "mm",
@@ -372,11 +356,7 @@ class OnlineKroneckerEstimator:
         self.armijo_max_backtracks = armijo_max_backtracks
         self.iter_max = iter_max
         self.tol = tol
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
-        self._manifold = KroneckerHermitianPositiveScaledGaussian(
-            a, b, n_samples, backend_name=backend_name
-        )
+        self._manifold = KroneckerHermitianPositiveScaledGaussian(a, b, n_samples)
         self.max_exp_tau = max_exp_tau
         self._t = 0
         self.A = None
@@ -400,21 +380,18 @@ class OnlineKroneckerEstimator:
         B : Array of shape (..., b, b)
         tau : Array of shape (..., n_samples, 1)
         """
-        X = get_data_on_device(X, self.backend_name)
+        xp = array_namespace(X)
         if self._t == 0:
             if self.init_mode == "identity":
                 batch_shape = X.shape[:-2]
-                eye_a = self.be.eye(self.a, dtype=X.dtype)
-                eye_b = self.be.eye(self.b, dtype=X.dtype)
-                self.A = get_data_on_device(
-                    self.be.broadcast_to(eye_a, batch_shape + (self.a, self.a)) * 1,
-                    self.backend_name)
-                self.B = get_data_on_device(
-                    self.be.broadcast_to(eye_b, batch_shape + (self.b, self.b)) * 1,
-                    self.backend_name)
-                self.tau = get_data_on_device(
-                    self.be.ones(batch_shape + (self.n_samples, 1), dtype=self.be.real(X[..., :1, :1]).dtype),
-                    self.backend_name)
+                dev = device(X)
+                eye_a = xp.eye(self.a, dtype=X.dtype, device=dev)
+                eye_b = xp.eye(self.b, dtype=X.dtype, device=dev)
+                self.A = xp.broadcast_to(eye_a, batch_shape + (self.a, self.a)) * 1
+                self.B = xp.broadcast_to(eye_b, batch_shape + (self.b, self.b)) * 1
+                self.tau = xp.ones(
+                    batch_shape + (self.n_samples, 1),
+                    dtype=xp.abs(X[..., :1, :1]).dtype, device=dev)
                 self._t = 1
                 # The identity start consumes no data, so this first batch is
                 # still used for a gradient step below.
@@ -424,7 +401,6 @@ class OnlineKroneckerEstimator:
                 self.A, self.B, tau_flat = kronecker_mm_h0(
                     X_t, self.a, self.b,
                     tol=self.tol, iter_max=self.iter_max,
-                    backend_name=self.backend_name,
                 )
                 self.tau = tau_flat[..., None]  # (..., N, 1)
                 self._t = 1
@@ -432,13 +408,13 @@ class OnlineKroneckerEstimator:
 
         r_A, r_B, r_tau = _rgrad_kronecker_scaled_gaussian(
             X, self.A, self.B, self.tau,
-            self._manifold, self.be,
-            self.a, self.b, self.backend_name,
+            self._manifold,
+            self.a, self.b,
         )
         alpha_t = self.alpha_0 / self._t
         if self.step_rule == "fixed":
             tau_v = self.tau[..., 0]
-            u_tau = _cap_tau_step(-alpha_t * r_tau, tau_v, self.max_exp_tau, self.be)
+            u_tau = _cap_tau_step(-alpha_t * r_tau, tau_v, self.max_exp_tau)
             A_new, B_new, tau_v_new = self._manifold.retr(
                 [self.A, self.B, tau_v],
                 [-alpha_t * r_A, -alpha_t * r_B, u_tau],
@@ -450,11 +426,10 @@ class OnlineKroneckerEstimator:
         _, self.A, self.B, self.tau = _armijo_backtracking_kronecker_scaled_gaussian(
             X, self.A, self.B, self.tau,
             r_A, r_B, r_tau,
-            self._manifold, self.be,
+            self._manifold,
             self.a, self.b,
             alpha_0=alpha_t, c=self.armijo_c, rho=self.armijo_rho,
             max_backtracks=self.armijo_max_backtracks,
-            backend_name=self.backend_name,
             alpha_0_tau=alpha_t,
             max_exp_tau=self.max_exp_tau,
         )

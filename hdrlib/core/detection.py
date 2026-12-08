@@ -3,16 +3,20 @@
 # Date: 21/10/2025
 
 
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
-from typing import Any, Tuple, Union
-from .backend import Array, Backend
+from typing import TYPE_CHECKING, Any, Tuple
+
+if TYPE_CHECKING:
+    from .xp import Array
 
 
 class Detector(ABC):
     """Abstract class for detectors over data that implement a
-    thresholding w.r.t to false alarm probabilitiy."""
+    thresholding w.r.t to false alarm probabilitiy.
 
-    backend_name: Union[str, Backend]
+    A detector is not tied to a device: it computes where its input lives."""
 
     @abstractmethod
     def compute(self, X: Array, *args, **kwargs) -> Array:
@@ -20,7 +24,7 @@ class Detector(ABC):
 
         Parameters
         ----------
-        X: Array (torch or numpy)
+        X: Array
             data to compute statistic on. Usually would be of shape
             (..., n_times, n_samples, n_features), where ... are batches dimensions.
 
@@ -32,7 +36,7 @@ class Detector(ABC):
 
         Returns
         -------
-        Array (torch or numpy)
+        Array
             result of test statistic over all batches dimensions.
 
         """
@@ -57,8 +61,6 @@ class Detector(ABC):
 class OnlineDetector(ABC):
     """Abstract class for online detectors that are detectors saving some state and iterating
     over time to compute the result."""
-
-    backend_name: Union[str, Backend]
 
     def save_state(self, state: Any) -> None:
         """Save state after computation of one time"""

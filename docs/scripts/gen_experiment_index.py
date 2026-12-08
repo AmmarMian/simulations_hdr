@@ -311,23 +311,22 @@ def _provenance_by_experiment() -> dict:
     return {name: payload for name, (_, payload) in found.items()}
 
 
-def _render_parameters(name: str, params: list[dict]) -> str:
-    """The run's own command line, plus the commit and date it ran at.
+def _recorded_flags(name: str, params: list[dict]) -> tuple[list[str], str]:
+    """The run's arguments as command-line flags, and its "sha · date" stamp.
 
     Rendered from the recorded arguments rather than from the signature: a
     default is what the script would do, not what this figure was made with.
     """
     record = _provenance_by_experiment().get(name)
     if not record:
-        return ""
-    recorded = record["args"]
+        return [], ""
     flags = {}
     for arg in params:
         dest = arg.get("dest") or arg["names"][0].lstrip("-").replace("-", "_")
         flags[dest] = arg["names"][0]
 
-    rows = ""
-    for dest, value in recorded.items():
+    shown_flags = []
+    for dest, value in record["args"].items():
         if dest in _INFRA_ARGS or value is None or value is False:
             continue
         # An absolute path only ever names a directory on the machine that ran
@@ -337,18 +336,43 @@ def _render_parameters(name: str, params: list[dict]) -> str:
         if isinstance(value, str) and value.startswith("/"):
             continue
         flag = flags.get(dest, "--" + dest.replace("_", "-"))
-        shown = "" if value is True else f" {value}"
-        rows += f'  <code>{html.escape(flag + shown)}</code><br>\n'
-    if not rows:
-        return ""
-
+        if isinstance(value, list):
+            value = " ".join(map(str, value))
+        shown_flags.append(flag if value is True else f"{flag} {value}")
     stamp = " · ".join(x for x in (record["git_sha"], record["run_date"]) if x)
+    return shown_flags, stamp
+
+
+def _render_parameters(name: str, params: list[dict]) -> str:
+    """Margin note beside the Run section: the run's command line, commit, date."""
+    shown, stamp = _recorded_flags(name, params)
+    if not shown:
+        return ""
+    rows = "".join(f'  <code>{html.escape(f)}</code><br>\n' for f in shown)
     return (
         '<span class="marginnote">\n'
         '  <span class="mn-label">Run</span>\n'
         f'{rows}'
         + (f'  <span class="mn-date">{html.escape(stamp)}</span>\n' if stamp else "")
         + '</span>\n'
+    )
+
+
+def _params_block(name: str, params: list[dict]) -> str:
+    """The same record inside each result card, so the parameters a figure was
+    made with sit next to the figure on every screen width (the margin note is
+    hidden on narrow ones)."""
+    shown, stamp = _recorded_flags(name, params)
+    if not shown:
+        return ""
+    body = html.escape("\n".join(shown))
+    if stamp:
+        body += "\n\n" + html.escape(f"commit {stamp}")
+    return (
+        '<details class="exp-params" open>\n'
+        '<summary>parameters</summary>\n'
+        f'<div class="exp-log-text">{body}</div>\n'
+        '</details>\n'
     )
 
 
@@ -597,6 +621,7 @@ def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None
     if figures:
         _INFRA = {"storage_path", "export_path"}
         lines += ["## Results", ""]
+        params_html = _params_block(name, params)
         for stem, label in figures:
             fig_title = f"{name} — {label}" if label else name
             logs = _load_run_logs(stem)
@@ -616,6 +641,7 @@ def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None
                 f'<div class="plotly-wrap" '
                 f'data-src="../../assets/data/{stem}.json" '
                 f'data-title="{fig_title}"></div>\n'
+                f'{params_html}'
                 f'{log_blocks}'
                 '</div>',
                 "",

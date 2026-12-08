@@ -2,29 +2,23 @@
 # Author: Ammar Mian
 # Date: 22/10/2025
 
+from __future__ import annotations
+
 import logging
 import math
 from time import perf_counter
-from typing import Any, Callable, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Callable, Optional, Tuple
 
-from .backend import (
-    batched_inv,
-    Backend,
-    Array,
-    get_backend_module,
-    make_writable_copy,
-    masked_set,
-    expand_dims,
-    get_data_on_device,
-    concatenate,
-    normalize_covariance,
-    create_scalar_array,
-    to_dtype,
+from .xp import (
+    array_namespace,
     batched_eigh,
-    get_diagembed,
-    is_complex,
-    cast_like,
+    batched_inv,
+    device,
+    diag_embed,
+    einsum,
+    herm,
     to_scalar,
+    xpx,
 )
 from .manifolds import (
     invsqrtm_psd,
@@ -44,7 +38,54 @@ from rich.progress import (
     TaskProgressColumn,
 )
 
+if TYPE_CHECKING:
+    from .xp import Array
+
 logger = logging.getLogger(__name__)
+
+
+def _real_dtype(X):
+    """Real floating dtype matching the precision of *X* (itself if real)."""
+    xp = array_namespace(X)
+    return xp.abs(xp.empty((1,), dtype=X.dtype, device=device(X))).dtype
+
+
+def normalize_covariance(cov: Array, normalization: Optional[str]) -> Array:
+    """Normalize covariance matrices.
+
+    Parameters
+    ----------
+    cov : Array
+        Covariance matrices of shape ``(..., n_features, n_features)``.
+    normalization : str or None
+        ``None`` / ``"none"`` -- no normalization.
+        ``"diag"`` -- normalize so ``cov[..., 0, 0] == 1``.
+        ``"trace"`` -- normalize so ``trace(cov) == n_features``.
+        ``"det"`` -- normalize so ``det(cov) == 1``.
+
+    Returns
+    -------
+    Array
+    """
+    if normalization is None or normalization == "none":
+        return cov
+
+    xp = array_namespace(cov)
+    n_features = cov.shape[-1]
+
+    if normalization == "diag":
+        scale = cov[..., 0, 0]
+    elif normalization == "trace":
+        scale = xp.sum(xp.linalg.diagonal(cov), axis=-1) / n_features
+    elif normalization == "det":
+        scale = xp.pow(xp.linalg.det(cov), 1.0 / n_features)
+    else:
+        raise ValueError(
+            f"Unknown normalization method: {normalization!r}. "
+            f"Must be one of: None, 'none', 'diag', 'trace', 'det'"
+        )
+
+    return cov / scale[..., None, None]
 
 
 # ------------------------------------------------------------------------
@@ -53,15 +94,13 @@ logger = logging.getLogger(__name__)
 class Estimator(ABC):
     """Abstract class for estimators over data."""
 
-    backend_name: Union[str, Backend]
-
     @abstractmethod
     def compute(self, X: Array) -> Any:
         """Compute the estimator on the data.
 
         Parameters
         ----------
-        X: Array (torch or numpy)
+        X: Array
             data to compute the estimator on. Usually would be of shape
             (..., n_samples, n_features), where ... are batch dimensions.
             Data is assumed to be centered (zero mean).
@@ -81,21 +120,17 @@ class Estimator(ABC):
 # SCM-estimators
 # -----------------------------------------------------------------------
 class SCMEstimator(Estimator):
-    def __init__(
-        self, assume_centered: bool = True, backend_name: Union[str, Backend] = "numpy"
-    ):
+    def __init__(self, assume_centered: bool = True):
         self.assume_centered = assume_centered
-        self.backend_name = backend_name
-        self.backend_module = get_backend_module(self.backend_name)
 
     def compute(self, X: Array) -> Array:
+        xp = array_namespace(X)
         if not self.assume_centered:
             # Mean over samples (axis=-2), keeping dims for broadcasting.
-            # Avoid backend-specific keepdim/keepdims kwarg: use sum + expand_dims.
             n_samples = X.shape[-2]
-            mean = self.backend_module.sum(X, axis=-2) / n_samples
-            X = X - expand_dims(self.backend_name, mean, axis=-2)
-        return (1 / X.shape[-2]) * self.backend_module.swapaxes(X, -1, -2).conj() @ X
+            mean = xp.sum(X, axis=-2, keepdims=True) / n_samples
+            X = X - mean
+        return (1 / X.shape[-2]) * herm(X) @ X
 
 
 # -----------------------------------------------------------------------
@@ -129,7 +164,6 @@ def _huber_m_estimator_function(
     x: Array,
     lbda: float = float("inf"),
     beta: float = 1,
-    backend_name: Union[str, Backend] = "numpy",
     **kwargs,
 ):
     r"""Huber M-estimator function, for a threshold $\gamma$ (``lbda``) and a
@@ -154,9 +188,6 @@ def _huber_m_estimator_function(
         By default inf.
     beta : float, optional
         a tuning parameter. By default, 1.
-    backend_name : str or Backend, optional
-        Backend specification. Can be a string ('numpy', 'torch-cpu', 'torch-cuda')
-        or a Backend object. By default "numpy"
 
     Returns
     -------
@@ -169,10 +200,10 @@ def _huber_m_estimator_function(
         raise AssertionError(
             f"Error, lambda or beta can't be negative or null : lambda={lbda}, beta={beta}"
         )
-    backend_module = get_backend_module(backend_name)
-    # Use ones_like to create a tensor/array of 1s with same shape, dtype, device as x
-    ones = backend_module.ones_like(x)
-    return (1 / beta) * backend_module.minimum(ones, lbda / x)
+    xp = array_namespace(x)
+    # Use ones_like to create an array of 1s with same shape, dtype, device as x
+    ones = xp.ones_like(x)
+    return (1 / beta) * xp.minimum(ones, lbda / x)
 
 
 def _tyler_m_estimator_function(x, n_features=1, **kwargs):
@@ -202,7 +233,6 @@ def _compute_covariance_update(
     X_batch: Array,
     cov_batch: Array,
     m_estimator_function: Callable,
-    backend_name: Union[str, Backend],
     debug: bool = False,
     **kwargs,
 ) -> Tuple[Array, Array]:
@@ -216,9 +246,6 @@ def _compute_covariance_update(
         Current covariance estimates of shape (n_batch, n_features, n_features)
     m_estimator_function : Callable
         M-estimator function
-    backend_name : str or Backend
-        Backend specification. Can be a string ('numpy', 'torch-cpu', 'torch-cuda')
-        or a Backend object.
     debug : bool, optional
         Print debug information, by default False
     **kwargs : dict
@@ -229,62 +256,59 @@ def _compute_covariance_update(
     Tuple[Array, Array]
         New covariance estimates and errors
     """
-    backend_module = get_backend_module(backend_name)
+    xp = array_namespace(X_batch, cov_batch)
+    log_debug = logger.isEnabledFor(logging.DEBUG)
 
     # Compute new covariance estimates
-    logger.debug(
-        "    cov_batch eigenvalues (sample 0): %s",
-        backend_module.linalg.eigvalsh(cov_batch[0]),
-    )
+    if log_debug:
+        logger.debug(
+            "    cov_batch eigenvalues (sample 0): %s",
+            xp.linalg.eigvalsh(cov_batch[0]),
+        )
 
-    inv_sqrt_cov = invsqrtm(cov_batch, backend_name)
-    logger.debug("    invsqrtm any NaN: %s", backend_module.isnan(inv_sqrt_cov).any())
+    inv_sqrt_cov = invsqrtm(cov_batch)
+    if log_debug:
+        logger.debug("    invsqrtm any NaN: %s", xp.any(xp.isnan(inv_sqrt_cov)))
 
-    temp = inv_sqrt_cov @ backend_module.swapaxes(X_batch, -1, -2)
-    logger.debug(
-        "    temp shape: %s, any NaN: %s",
-        temp.shape,
-        backend_module.isnan(temp).any(),
-    )
+    temp = inv_sqrt_cov @ X_batch.mT
+    if log_debug:
+        logger.debug(
+            "    temp shape: %s, any NaN: %s", temp.shape, xp.any(xp.isnan(temp))
+        )
 
-    quadratic = backend_module.einsum(
-        "...ij,...ji->...i", backend_module.swapaxes(temp, -1, -2).conj(), temp
-    )
-    logger.debug(
-        "    quadratic shape: %s, any NaN: %s",
-        quadratic.shape,
-        backend_module.isnan(quadratic).any(),
-    )
-    logger.debug(
-        "    quadratic range: min=%.4e, max=%.4e",
-        backend_module.real(quadratic).min(),
-        backend_module.real(quadratic).max(),
-    )
+    quadratic = einsum("...ij,...ji->...i", herm(temp), temp)
+    if log_debug:
+        logger.debug(
+            "    quadratic shape: %s, any NaN: %s",
+            quadratic.shape,
+            xp.any(xp.isnan(quadratic)),
+        )
+        logger.debug(
+            "    quadratic range: min=%.4e, max=%.4e",
+            to_scalar(xp.min(xp.real(quadratic))),
+            to_scalar(xp.max(xp.real(quadratic))),
+        )
 
-    # Add backend_name to kwargs for m-estimator functions that need it (e.g., Huber)
-    kwargs_with_backend = {**kwargs, "backend_name": backend_name}
-    weights = m_estimator_function(
-        backend_module.real(quadratic), **kwargs_with_backend
-    )
-    logger.debug("    weights any NaN: %s", backend_module.isnan(weights).any())
-    logger.debug(
-        "    weights range: min=%.4e, max=%.4e", weights.min(), weights.max()
-    )
+    weights = m_estimator_function(xp.real(quadratic), **kwargs)
+    if log_debug:
+        logger.debug("    weights any NaN: %s", xp.any(xp.isnan(weights)))
+        logger.debug(
+            "    weights range: min=%.4e, max=%.4e",
+            to_scalar(xp.min(weights)),
+            to_scalar(xp.max(weights)),
+        )
 
     # Expand weights dimensions for broadcasting: (..., n_samples) -> (..., 1, n_samples)
-    weights_expanded = expand_dims(backend_name, backend_module.sqrt(weights), axis=-2)
-    temp = backend_module.swapaxes(X_batch, -1, -2) * weights_expanded
-    cov_new_batch = (
-        (1 / X_batch.shape[-2]) * temp @ backend_module.swapaxes(temp, -1, -2).conj()
-    )
-    logger.debug(
-        "    cov_new_batch any NaN: %s", backend_module.isnan(cov_new_batch).any()
-    )
+    weights_expanded = xp.sqrt(weights)[..., None, :]
+    temp = X_batch.mT * weights_expanded
+    cov_new_batch = (1 / X_batch.shape[-2]) * temp @ herm(temp)
+    if log_debug:
+        logger.debug("    cov_new_batch any NaN: %s", xp.any(xp.isnan(cov_new_batch)))
 
     # Condition for stopping
-    err_batch = backend_module.linalg.norm(
-        cov_new_batch - cov_batch, axis=(-2, -1)
-    ) / backend_module.linalg.norm(cov_batch, axis=(-2, -1))
+    err_batch = xp.linalg.matrix_norm(cov_new_batch - cov_batch) / xp.linalg.matrix_norm(
+        cov_batch
+    )
 
     return cov_new_batch, err_batch
 
@@ -296,7 +320,6 @@ def fixed_point_m_estimation_centered(
     tol: float = 1e-4,
     iter_max: int = 10,
     verbosity: bool = False,
-    backend_name: Union[str, Backend] = "numpy",
     debug: bool = False,
     iteration_chunk_size: Optional[int] = None,
     normalization: Optional[str] = None,
@@ -349,9 +372,6 @@ def fixed_point_m_estimation_centered(
         number of maximum iterations, by default 10.
     verbosity : bool, optional
         show progress of algorithm at each iteration, by default False
-    backend_name : str or Backend, optional
-        Backend specification. Can be a string ('numpy', 'torch-cpu', 'torch-cuda')
-        or a Backend object. By default "numpy"
     debug : bool, optional
         Print debug information during iterations, by default False
     iteration_chunk_size : int, optional
@@ -373,25 +393,19 @@ def fixed_point_m_estimation_centered(
         estimated covariances matrix
     """
 
-    # Get backend module
-    backend_module = get_backend_module(backend_name)
+    xp = array_namespace(X, init)
+    dev = device(X)
 
-    # Initialisation
+    # Initialisation (always a private copy: the loop below updates it)
+    cov_shape = X.shape[:-2] + (X.shape[-1], X.shape[-1])
     if init is None:
-        cov_shape = X.shape[:-2] + (X.shape[-1], X.shape[-1])
-        eye_matrix = backend_module.eye(X.shape[-1], dtype=X.dtype)
-        # Ensure eye matrix is on the same device as X
-        eye_matrix = get_data_on_device(eye_matrix, backend_name)
-        eye_broadcasted = backend_module.broadcast_to(eye_matrix, cov_shape)
-        covariances = make_writable_copy(backend_name, eye_broadcasted)
-        del eye_matrix, eye_broadcasted
+        eye_matrix = xp.eye(X.shape[-1], dtype=X.dtype, device=dev)
+        covariances = xp.asarray(xp.broadcast_to(eye_matrix, cov_shape), copy=True)
+        del eye_matrix
     else:
         if init.ndim == 2:
-            cov_shape = X.shape[:-2] + (X.shape[-1], X.shape[-1])
-            init_broadcasted = backend_module.broadcast_to(init, cov_shape)
-            covariances = make_writable_copy(backend_name, init_broadcasted)
-        else:
-            covariances = init
+            init = xp.broadcast_to(init, cov_shape)
+        covariances = xp.asarray(init, copy=True)
 
     # Fixed-point loop
     pbar = None
@@ -407,31 +421,22 @@ def fixed_point_m_estimation_centered(
         pbar.start()
         task_id = pbar.add_task("Estimating covariance...", total=iter_max)
 
-    # To keep track of converged matrices in batch and not update them anymore
+    # To keep track of converged matrices in batch and not update them anymore.
+    # With no batch dimension these are 0-d arrays.
     batch_shape = covariances.shape[:-2]
-    # Ensure err is at least a 0-d array, not a scalar
-    if len(batch_shape) == 0:
-        err = create_scalar_array(backend_module.inf, float, backend_name)
-    else:
-        err = backend_module.inf * backend_module.ones(batch_shape)
-        err = get_data_on_device(err, backend_name)
+    err = xp.full(batch_shape, xp.inf, dtype=_real_dtype(X), device=dev)
 
     iteration = 0
-    # Ensure mask_notconverged is at least a 0-d array, not a scalar
-    if len(batch_shape) == 0:
-        mask_notconverged = create_scalar_array(True, backend_module.bool, backend_name)
-    else:
-        mask_notconverged = backend_module.ones(batch_shape, dtype=backend_module.bool)
-        mask_notconverged = get_data_on_device(mask_notconverged, backend_name)
+    mask_notconverged = xp.ones(batch_shape, dtype=xp.bool, device=dev)
 
     try:
-        while (backend_module.any(err > tol)) and (iteration < iter_max):
+        while (xp.any(err > tol)) and (iteration < iter_max):
             if debug:
                 logger.debug(f"Iteration {iteration}")
                 logger.debug(f"  mask_notconverged: {mask_notconverged}")
                 logger.debug(f"  err: {err}")
                 logger.debug(
-                    f"  n_batches to process: {backend_module.sum(mask_notconverged)}"
+                    f"  n_batches to process: {xp.sum(mask_notconverged)}"
                 )
 
             # Apply mask to avoid updating converged matrices
@@ -461,14 +466,13 @@ def fixed_point_m_estimation_centered(
                     chunk_end = min(
                         chunk_start + iteration_chunk_size, n_matrices_to_process
                     )
-                    X_chunk = X_batch[chunk_start:chunk_end]
-                    cov_chunk = cov_batch[chunk_start:chunk_end]
+                    X_chunk = X_batch[chunk_start:chunk_end, ...]
+                    cov_chunk = cov_batch[chunk_start:chunk_end, ...]
 
                     cov_new_chunk, err_chunk = _compute_covariance_update(
                         X_chunk,
                         cov_chunk,
                         m_estimator_function,
-                        backend_name,
                         debug=debug,
                         **kwargs,
                     )
@@ -477,15 +481,14 @@ def fixed_point_m_estimation_centered(
                     err_batch_list.append(err_chunk)
 
                 # Concatenate results
-                cov_new_batch = concatenate(backend_name, cov_new_batch_list, axis=0)
-                err_batch = concatenate(backend_name, err_batch_list, axis=0)
+                cov_new_batch = xp.concat(cov_new_batch_list, axis=0)
+                err_batch = xp.concat(err_batch_list, axis=0)
             else:
                 # Process all at once (no chunking)
                 cov_new_batch, err_batch = _compute_covariance_update(
                     X_batch,
                     cov_batch,
                     m_estimator_function,
-                    backend_name,
                     debug=debug,
                     **kwargs,
                 )
@@ -499,14 +502,12 @@ def fixed_point_m_estimation_centered(
                 )
 
             # Updating covariances and err
-            covariances = masked_set(covariances, mask_notconverged, cov_new_batch, backend_name)
-            err = masked_set(err, mask_notconverged, to_dtype(err_batch, err.dtype, backend_name), backend_name)
+            covariances = xpx.at(covariances)[mask_notconverged].set(cov_new_batch)
+            err = xpx.at(err)[mask_notconverged].set(xp.astype(err_batch, err.dtype))
 
             # Apply normalization if specified
             if normalization is not None:
-                covariances = normalize_covariance(
-                    covariances, normalization, backend_name, X.shape[-1]
-                )
+                covariances = normalize_covariance(covariances, normalization)
 
             # Update mask to exclude converged matrices
             mask_notconverged = err > tol
@@ -519,7 +520,7 @@ def fixed_point_m_estimation_centered(
                 pbar.update(
                     task_id,
                     advance=1,
-                    description=f"Iteration {iteration}, max err {backend_module.max(err):.2e}",
+                    description=f"Iteration {iteration}, max err {to_scalar(xp.max(err)):.2e}",
                 )
     finally:
         # Ensure progress bar is stopped even on keyboard interrupt
@@ -563,10 +564,6 @@ class TylerEstimator(Estimator):
         - 'diag': normalize so Sigma[0, 0] = 1
         By default 'trace'.
 
-    backend_name : str, optional
-        Backend to use. Choices are: 'numpy', 'torch-cpu', 'torch-cuda'.
-        By default 'numpy'.
-
     tol : float, optional
         Convergence tolerance for the fixed-point algorithm. By default 1e-4.
 
@@ -604,7 +601,6 @@ class TylerEstimator(Estimator):
     def __init__(
         self,
         normalization: str = "trace",
-        backend_name: Union[str, Backend] = "numpy",
         tol: float = 1e-4,
         iter_max: int = 50,
         verbosity: bool = False,
@@ -613,7 +609,6 @@ class TylerEstimator(Estimator):
         init: Optional[Array] = None,
     ):
         self.normalization = normalization
-        self.backend_name = backend_name
         self.tol = tol
         self.iter_max = iter_max
         self.verbosity = verbosity
@@ -645,7 +640,6 @@ class TylerEstimator(Estimator):
             tol=self.tol,
             iter_max=self.iter_max,
             verbosity=self.verbosity,
-            backend_name=self.backend_name,
             debug=self.debug,
             iteration_chunk_size=self.iteration_chunk_size,
             normalization=self.normalization,
@@ -686,10 +680,6 @@ class StudentTEstimator(Estimator):
         is optional for Student-t. Options: 'trace', 'det', 'diag', or None.
         By default None.
 
-    backend_name : str or Backend, optional
-        Backend specification. Can be a string ('numpy', 'torch-cpu', 'torch-cuda')
-        or a Backend object. By default 'numpy'.
-
     tol : float, optional
         Convergence tolerance for the fixed-point algorithm. By default 1e-4.
 
@@ -728,7 +718,6 @@ class StudentTEstimator(Estimator):
         self,
         df: float = 3,
         normalization: Optional[str] = None,
-        backend_name: Union[str, Backend] = "numpy",
         tol: float = 1e-4,
         iter_max: int = 50,
         verbosity: bool = False,
@@ -738,7 +727,6 @@ class StudentTEstimator(Estimator):
     ):
         self.df = df
         self.normalization = normalization
-        self.backend_name = backend_name
         self.tol = tol
         self.iter_max = iter_max
         self.verbosity = verbosity
@@ -770,7 +758,6 @@ class StudentTEstimator(Estimator):
             tol=self.tol,
             iter_max=self.iter_max,
             verbosity=self.verbosity,
-            backend_name=self.backend_name,
             debug=self.debug,
             iteration_chunk_size=self.iteration_chunk_size,
             normalization=self.normalization,
@@ -815,10 +802,6 @@ class HuberEstimator(Estimator):
         Normalization method to apply at each iteration. Options: 'trace', 'det',
         'diag', or None. By default None.
 
-    backend_name : str or Backend, optional
-        Backend specification. Can be a string ('numpy', 'torch-cpu', 'torch-cuda')
-        or a Backend object. By default 'numpy'.
-
     tol : float, optional
         Convergence tolerance for the fixed-point algorithm. By default 1e-4.
 
@@ -858,7 +841,6 @@ class HuberEstimator(Estimator):
         lbda: float = float("inf"),
         beta: float = 1.0,
         normalization: Optional[str] = None,
-        backend_name: Union[str, Backend] = "numpy",
         tol: float = 1e-4,
         iter_max: int = 50,
         verbosity: bool = False,
@@ -869,7 +851,6 @@ class HuberEstimator(Estimator):
         self.lbda = lbda
         self.beta = beta
         self.normalization = normalization
-        self.backend_name = backend_name
         self.tol = tol
         self.iter_max = iter_max
         self.verbosity = verbosity
@@ -900,7 +881,6 @@ class HuberEstimator(Estimator):
             tol=self.tol,
             iter_max=self.iter_max,
             verbosity=self.verbosity,
-            backend_name=self.backend_name,
             debug=self.debug,
             iteration_chunk_size=self.iteration_chunk_size,
             normalization=self.normalization,
@@ -913,7 +893,7 @@ class HuberEstimator(Estimator):
 # Scaled Gaussian Natural Gradient Estimator
 # -----------------------------------------------------------------------
 def _neg_log_likelihood_scaled_gaussian(
-    X: Array, Sigma: Array, tau: Array, be
+    X: Array, Sigma: Array, tau: Array
 ) -> Array:
     """Negative log-likelihood of scaled Gaussian (det-normalized Sigma).
 
@@ -926,23 +906,23 @@ def _neg_log_likelihood_scaled_gaussian(
     X : Array of shape (..., n_samples, n_features)
     Sigma : Array of shape (..., n_features, n_features)
     tau : Array of shape (..., n_samples, 1)
-    be : backend module
 
     Returns
     -------
     Array of shape (...,) or scalar if input has no batch dims
         Per-batch negative log-likelihood
     """
+    xp = array_namespace(X, Sigma, tau)
     n, p = X.shape[-2], X.shape[-1]
     i_Sigma = batched_inv(Sigma)
-    q = be.real(be.einsum("...ni,...ij,...nj->...n", X.conj(), i_Sigma, X))  # (..., n)
+    q = xp.real(einsum("...ni,...ij,...nj->...n", xp.conj(X), i_Sigma, X))  # (..., n)
     tau_flat = tau[..., 0]   # (..., n) — squeeze last dim
-    L = p * be.log(tau_flat) + q / tau_flat
-    return be.sum(L, axis=-1) / (n * p)  # (...,)
+    L = p * xp.log(tau_flat) + q / tau_flat
+    return xp.sum(L, axis=-1) / (n * p)  # (...,)
 
 
 def _rgrad_scaled_gaussian(
-    X: Array, Sigma: Array, tau: Array, manifold: ScaledGaussianFIM, be
+    X: Array, Sigma: Array, tau: Array, manifold: ScaledGaussianFIM
 ):
     """Riemannian gradient of neg log-likelihood for scaled Gaussian model.
 
@@ -954,22 +934,22 @@ def _rgrad_scaled_gaussian(
     Sigma : Array of shape (..., n_features, n_features), SHPD
     tau : Array of shape (..., n_samples, 1), strictly positive
     manifold : ScaledGaussianFIM
-    be : backend module
 
     Returns
     -------
     r_Sigma : Array of shape (..., n_features, n_features) — normalized by n
     r_tau   : Array of shape (..., n_samples, 1) — equals tau - q/p
     """
+    xp = array_namespace(X, Sigma, tau)
     n, p = X.shape[-2], X.shape[-1]
     i_Sigma = batched_inv(Sigma)
-    q = be.real(be.einsum("...ni,...ij,...nj->...n", X.conj(), i_Sigma, X))  # (..., n)
+    q = xp.real(einsum("...ni,...ij,...nj->...n", xp.conj(X), i_Sigma, X))  # (..., n)
     r_tau = tau - q[..., None] / p  # (..., n, 1)
 
-    X_T = be.swapaxes(X, -1, -2)  # (..., p, n)
-    sqrt_tau_inv = 1 / be.sqrt(be.swapaxes(tau, -1, -2))  # (..., 1, n)
+    X_T = X.mT  # (..., p, n)
+    sqrt_tau_inv = 1 / xp.sqrt(tau.mT)  # (..., 1, n)
     temp = X_T * sqrt_tau_inv  # (..., p, n)
-    S = temp @ be.swapaxes(temp, -1, -2).conj()  # (..., p, p)
+    S = temp @ herm(temp)  # (..., p, p)
     r_Sigma = -manifold.manifolds[0].proj(Sigma, S) / n  # (..., p, p)
     return r_Sigma, r_tau
 
@@ -981,12 +961,10 @@ def _armijo_backtracking_scaled_gaussian(
     r_Sigma: Array,
     r_tau: Array,
     manifold: ScaledGaussianFIM,
-    be,
     alpha_0: float = 1.0,
     c: float = 1e-4,
     rho: float = 0.5,
     max_backtracks: int = 30,
-    backend_name: Union[str, "Backend"] = "numpy",
 ):
     """Armijo backtracking line search on ScaledGaussianFIM with per-element step sizes.
 
@@ -1001,24 +979,23 @@ def _armijo_backtracking_scaled_gaussian(
     tau : Array of shape (..., n_samples, 1)
     r_Sigma, r_tau : Array gradients of matching shapes
     manifold : ScaledGaussianFIM
-    be : backend module
-    backend_name : str or Backend
     """
+    xp = array_namespace(X, Sigma, tau, r_Sigma, r_tau)
     tau_v   = tau[..., 0]       # (..., n)
     r_tau_v = r_tau[..., 0]     # (..., n)
-    f0 = _neg_log_likelihood_scaled_gaussian(X, Sigma, tau, be)  # (...,)
-    sq_grad_norm = be.abs(be.real(manifold.inner(
+    f0 = _neg_log_likelihood_scaled_gaussian(X, Sigma, tau)  # (...,)
+    sq_grad_norm = xp.abs(xp.real(manifold.inner(
         [Sigma, tau_v], [r_Sigma, r_tau_v], [r_Sigma, r_tau_v])))  # (...,)
 
     # When the gradient norm overflows (very large gradient, far from optimum),
     # the standard Armijo slope condition f_new <= f0 - c*alpha*inf = -inf can
     # never be satisfied, so no step is accepted.  Fall back to plain sufficient
     # decrease f_new < f0 for those elements.
-    grad_norm_finite = be.isfinite(sq_grad_norm)  # (...,)
+    grad_norm_finite = xp.isfinite(sq_grad_norm)  # (...,)
 
     # Per-element step sizes and acceptance mask, kept on device
-    alpha    = get_data_on_device(be.ones(f0.shape, dtype=f0.dtype) * alpha_0, backend_name)
-    accepted = get_data_on_device(be.zeros(f0.shape, dtype=bool), backend_name)
+    alpha    = xp.ones(f0.shape, dtype=f0.dtype, device=device(f0)) * alpha_0
+    accepted = xp.zeros(f0.shape, dtype=xp.bool, device=device(f0))
     last_Sigma, last_tau = Sigma, tau
 
     for _ in range(max_backtracks):
@@ -1028,18 +1005,18 @@ def _armijo_backtracking_scaled_gaussian(
         )
         tau_new = tau_new_v[..., None]  # (..., n, 1)
 
-        f_new = _neg_log_likelihood_scaled_gaussian(X, Sigma_new, tau_new, be)
-        armijo_ok = be.where(
+        f_new = _neg_log_likelihood_scaled_gaussian(X, Sigma_new, tau_new)
+        armijo_ok = xp.where(
             grad_norm_finite,
             f_new <= f0 - c * alpha * sq_grad_norm,
-            be.isfinite(f_new) & (f_new < f0),
+            xp.isfinite(f_new) & (f_new < f0),
         )
 
         newly_accepted = armijo_ok & ~accepted
-        last_Sigma = be.where(newly_accepted[..., None, None], Sigma_new, last_Sigma)
-        last_tau   = be.where(newly_accepted[..., None, None], tau_new,   last_tau)
+        last_Sigma = xp.where(newly_accepted[..., None, None], Sigma_new, last_Sigma)
+        last_tau   = xp.where(newly_accepted[..., None, None], tau_new,   last_tau)
         accepted   = accepted | armijo_ok
-        alpha      = be.where(accepted, alpha, alpha * rho)
+        alpha      = xp.where(accepted, alpha, alpha * rho)
 
     return alpha, last_Sigma, last_tau
 
@@ -1055,7 +1032,6 @@ def natural_gradient_scaled_gaussian(
     init_Sigma: Optional[Array] = None,
     init_tau: Optional[Array] = None,
     verbosity: bool = False,
-    backend_name: Union[str, Backend] = "numpy",
 ) -> Tuple[Array, Array]:
     """Riemannian gradient descent for scaled Gaussian MLE (vectorized for batches).
 
@@ -1087,40 +1063,38 @@ def natural_gradient_scaled_gaussian(
         Initial texture vector (broadcast to batch shape). Defaults to ones.
     verbosity : bool
         Print convergence info.
-    backend_name : str or Backend
-        Backend specification.
 
     Returns
     -------
     Sigma : Array of shape (..., n_features, n_features)
     tau   : Array of shape (..., n_samples, 1)
     """
-    be = get_backend_module(backend_name)
-    X = get_data_on_device(X, backend_name)
+    xp = array_namespace(X, init_Sigma, init_tau)
+    dev = device(X)
 
     # Ensure at least one batch dim to simplify mask handling
     squeezed = X.ndim == 2
     if squeezed:
-        X = X[None]
+        X = X[None, ...]
 
     batch_shape = X.shape[:-2]
     n_samples, n_features = X.shape[-2], X.shape[-1]
 
-    manifold = ScaledGaussianFIM(n_features, n_samples, backend_name=backend_name)
+    manifold = ScaledGaussianFIM(n_features, n_samples)
 
     # Initialize Sigma and tau with batch dims
-    eye_matrix = get_data_on_device(be.eye(n_features, dtype=X.dtype), backend_name)
-    eye_broadcasted = be.broadcast_to(eye_matrix, batch_shape + (n_features, n_features))
-    Sigma = make_writable_copy(backend_name, eye_broadcasted)
+    eye_matrix = xp.eye(n_features, dtype=X.dtype, device=dev)
+    Sigma = xp.asarray(
+        xp.broadcast_to(eye_matrix, batch_shape + (n_features, n_features)), copy=True
+    )
 
-    ones_vector = get_data_on_device(be.ones((n_samples, 1), dtype=X.real.dtype), backend_name)
-    ones_broadcasted = be.broadcast_to(ones_vector, batch_shape + (n_samples, 1))
-    tau = make_writable_copy(backend_name, ones_broadcasted)
+    ones_vector = xp.ones((n_samples, 1), dtype=_real_dtype(X), device=dev)
+    tau = xp.asarray(xp.broadcast_to(ones_vector, batch_shape + (n_samples, 1)), copy=True)
 
     if init_Sigma is not None:
-        Sigma = make_writable_copy(backend_name, init_Sigma)
+        Sigma = xp.asarray(init_Sigma, copy=True)
     if init_tau is not None:
-        tau = make_writable_copy(backend_name, init_tau)
+        tau = xp.asarray(init_tau, copy=True)
 
     pbar = None
     if verbosity:
@@ -1136,9 +1110,9 @@ def natural_gradient_scaled_gaussian(
         task_id = pbar.add_task("Gradient steps", total=iter_max)
 
     for k in range(iter_max):
-        r_Sigma, r_tau = _rgrad_scaled_gaussian(X, Sigma, tau, manifold, be)
+        r_Sigma, r_tau = _rgrad_scaled_gaussian(X, Sigma, tau, manifold)
 
-        norms = be.sqrt(be.abs(be.real(manifold.inner(
+        norms = xp.sqrt(xp.abs(xp.real(manifold.inner(
             [Sigma, tau[..., 0]],
             [r_Sigma, r_tau[..., 0]],
             [r_Sigma, r_tau[..., 0]]))))
@@ -1150,25 +1124,24 @@ def natural_gradient_scaled_gaussian(
             pbar.update(task_id, advance=1)
 
         _, Sigma_new, tau_new = _armijo_backtracking_scaled_gaussian(
-            X, Sigma, tau, r_Sigma, r_tau, manifold, be,
+            X, Sigma, tau, r_Sigma, r_tau, manifold,
             alpha_0=alpha_0,
             c=armijo_c,
             rho=armijo_rho,
             max_backtracks=armijo_max_backtracks,
-            backend_name=backend_name,
         )
 
         # Freeze converged elements without leaving the device
         nc = not_converged[..., None, None]
-        Sigma = be.where(nc, Sigma_new, Sigma)
-        tau   = be.where(nc, tau_new,   tau)
+        Sigma = xp.where(nc, Sigma_new, Sigma)
+        tau   = xp.where(nc, tau_new,   tau)
 
     if verbosity:
         pbar.stop()
 
     if squeezed:
-        Sigma = Sigma[0]
-        tau = tau[0]
+        Sigma = Sigma[0, ...]
+        tau = tau[0, ...]
 
     return Sigma, tau
 
@@ -1201,8 +1174,6 @@ class ScaledGaussianNaturalGradientEstimator(Estimator):
         Initial texture vector. Default ones.
     verbosity : bool
         Show progress bar. Default False.
-    backend_name : str or Backend
-        Backend. Default "numpy".
     """
 
     def __init__(
@@ -1216,7 +1187,6 @@ class ScaledGaussianNaturalGradientEstimator(Estimator):
         init_Sigma: Optional[Array] = None,
         init_tau: Optional[Array] = None,
         verbosity: bool = False,
-        backend_name: Union[str, Backend] = "numpy",
     ):
         self.tol = tol
         self.iter_max = iter_max
@@ -1227,7 +1197,6 @@ class ScaledGaussianNaturalGradientEstimator(Estimator):
         self.init_Sigma = init_Sigma
         self.init_tau = init_tau
         self.verbosity = verbosity
-        self.backend_name = backend_name
 
     def compute(self, X: Array) -> Tuple[Array, Array]:
         """Compute shape matrix Sigma and texture vector tau.
@@ -1255,7 +1224,6 @@ class ScaledGaussianNaturalGradientEstimator(Estimator):
             init_Sigma=self.init_Sigma,
             init_tau=self.init_tau,
             verbosity=self.verbosity,
-            backend_name=self.backend_name,
         )
 
 
@@ -1268,45 +1236,36 @@ class ScaledGaussianNaturalGradientEstimator(Estimator):
 # delegates the optimisation to a manifold library: the gradient, the step
 # rule and the retraction are written out explicitly.
 #
-# They all work on a single matrix (no batch dimension) and on any backend,
+# They all work on a single matrix (no batch dimension) and on any array library,
 # and they are equally valid for real symmetric and complex Hermitian data.
 # ============================================================================
 
 
-def _tyler_quadratic_forms(X: Array, Sigma: Array, be) -> Array:
+def _tyler_quadratic_forms(X: Array, Sigma: Array) -> Array:
     """Quadratic forms ``q_i = x_i^H Sigma^{-1} x_i``, of shape (n_samples,)."""
+    xp = array_namespace(X, Sigma)
     i_Sigma = batched_inv(Sigma)
-    return be.real(be.einsum("ni,ij,nj->n", X.conj(), i_Sigma, X))
+    return xp.real(einsum("ni,ij,nj->n", xp.conj(X), i_Sigma, X))
 
 
-def _project_on_cone(
-    Sigma: Array, backend_name: Union[str, Backend], floor: float = 1e-10
-) -> Array:
+def _project_on_cone(Sigma: Array, floor: float = 1e-10) -> Array:
     """Nearest point of the cone: symmetrise, then floor the eigenvalues.
 
     This is the projection a Euclidean method has to apply after each step to
     stay in ``SPD(d)``, and the operation the Riemannian methods never need.
     """
-    be = get_backend_module(backend_name)
-    Sigma = multiherm(Sigma, backend_name)
-    eigenvalues, eigenvectors = batched_eigh(backend_name, Sigma)
-    clipped = be.clip(be.real(eigenvalues), floor, None)
-    if is_complex(backend_name, Sigma):
-        clipped = cast_like(clipped, eigenvectors, backend_name)
+    xp = array_namespace(Sigma)
+    Sigma = multiherm(Sigma)
+    eigenvalues, eigenvectors = batched_eigh(Sigma)
+    clipped = xp.clip(xp.real(eigenvalues), min=floor)
+    if xp.isdtype(Sigma.dtype, "complex floating"):
+        clipped = xp.astype(clipped, eigenvectors.dtype)
     return multiherm(
-        be.einsum(
-            "ab,bc,cd->ad",
-            eigenvectors,
-            get_diagembed(backend_name, clipped),
-            be.swapaxes(eigenvectors, -1, -2).conj(),
-        ),
-        backend_name,
+        einsum("ab,bc,cd->ad", eigenvectors, diag_embed(clipped), herm(eigenvectors))
     )
 
 
-def tyler_cost(
-    X: Array, Sigma: Array, backend_name: Union[str, Backend] = "numpy"
-) -> float:
+def tyler_cost(X: Array, Sigma: Array) -> float:
     r"""Tyler's cost function, evaluated at a single scatter matrix.
 
     $$
@@ -1329,24 +1288,20 @@ def tyler_cost(
         Centered data.
     Sigma : Array of shape (n_features, n_features)
         Point of the cone where the cost is evaluated.
-    backend_name : str or Backend, optional
-        Backend specification. By default "numpy".
 
     Returns
     -------
     float
         Value of the cost.
     """
-    be = get_backend_module(backend_name)
+    xp = array_namespace(X, Sigma)
     n_samples, n_features = X.shape[-2], X.shape[-1]
-    q = _tyler_quadratic_forms(X, Sigma, be)
-    log_det = be.real(be.linalg.slogdet(Sigma)[1])
-    return to_scalar(log_det + n_features * be.sum(be.log(q)) / n_samples)
+    q = _tyler_quadratic_forms(X, Sigma)
+    log_det = xp.linalg.slogdet(Sigma)[1]
+    return to_scalar(log_det + n_features * xp.sum(xp.log(q)) / n_samples)
 
 
-def tyler_riemannian_gradient(
-    X: Array, Sigma: Array, backend_name: Union[str, Backend] = "numpy"
-) -> Array:
+def tyler_riemannian_gradient(X: Array, Sigma: Array) -> Array:
     r"""Riemannian gradient of :func:`tyler_cost` for the affine-invariant metric.
 
     $$
@@ -1369,42 +1324,37 @@ def tyler_riemannian_gradient(
     ----------
     X : Array of shape (n_samples, n_features)
     Sigma : Array of shape (n_features, n_features)
-    backend_name : str or Backend, optional
 
     Returns
     -------
     Array of shape (n_features, n_features)
     """
-    be = get_backend_module(backend_name)
+    xp = array_namespace(X, Sigma)
     n_samples, n_features = X.shape[-2], X.shape[-1]
-    q = _tyler_quadratic_forms(X, Sigma, be)
-    weights = cast_like(1.0 / q, X, backend_name)
+    q = _tyler_quadratic_forms(X, Sigma)
+    weights = xp.astype(1.0 / q, X.dtype)
     weighted = X * weights[:, None]
-    fixed_point = (
-        n_features * (be.swapaxes(X, -1, -2).conj() @ weighted) / n_samples
-    )
-    return multiherm(Sigma - fixed_point, backend_name)
+    fixed_point = n_features * (herm(X) @ weighted) / n_samples
+    return multiherm(Sigma - fixed_point)
 
 
 def _tyler_history_entry(
-    history: dict, X: Array, Sigma: Array, manifold, start: float, backend_name
+    history: dict, X: Array, Sigma: Array, manifold, start: float
 ) -> None:
     """Append cost, Riemannian gradient norm and elapsed time to a history."""
-    gradient = tyler_riemannian_gradient(X, Sigma, backend_name)
-    history["cost"].append(tyler_cost(X, Sigma, backend_name))
+    gradient = tyler_riemannian_gradient(X, Sigma)
+    history["cost"].append(tyler_cost(X, Sigma))
     history["gradient_norm"].append(to_scalar(manifold.norm(Sigma, gradient)))
     history["time"].append(perf_counter() - start)
 
 
-def _initial_scatter(
-    X: Array, init: Optional[Array], backend_name: Union[str, Backend]
-) -> Array:
+def _initial_scatter(X: Array, init: Optional[Array]) -> Array:
     """Starting point of the Tyler minimisers: the identity unless given."""
-    be = get_backend_module(backend_name)
+    xp = array_namespace(X, init)
     n_features = X.shape[-1]
     if init is not None:
-        return normalize_covariance(init, "det", backend_name, n_features)
-    return get_data_on_device(be.eye(n_features, dtype=X.dtype), backend_name)
+        return normalize_covariance(init, "det")
+    return xp.eye(n_features, dtype=X.dtype, device=device(X))
 
 
 def minimize_tyler_fixed_point(
@@ -1412,7 +1362,7 @@ def minimize_tyler_fixed_point(
     init: Optional[Array] = None,
     iter_max: int = 50,
     tol: float = 1e-10,
-    backend_name: Union[str, Backend] = "numpy",
+
 ) -> Tuple[Array, dict]:
     r"""Tyler's fixed-point iteration, unrolled so that its history is kept.
 
@@ -1430,7 +1380,6 @@ def minimize_tyler_fixed_point(
     iter_max : int, optional
     tol : float, optional
         Stop when the Riemannian gradient norm falls below this value.
-    backend_name : str or Backend, optional
 
     Returns
     -------
@@ -1440,19 +1389,17 @@ def minimize_tyler_fixed_point(
         starting at the initial point.
     """
     n_features = X.shape[-1]
-    manifold = HermitianPositiveDefinite(n_features, backend_name=backend_name)
+    manifold = HermitianPositiveDefinite(n_features)
 
-    Sigma = _initial_scatter(X, init, backend_name)
+    Sigma = _initial_scatter(X, init)
     history = {"cost": [], "gradient_norm": [], "time": []}
     start = perf_counter()
-    _tyler_history_entry(history, X, Sigma, manifold, start, backend_name)
+    _tyler_history_entry(history, X, Sigma, manifold, start)
 
     for _ in range(iter_max):
-        gradient = tyler_riemannian_gradient(X, Sigma, backend_name)
-        Sigma = normalize_covariance(
-            Sigma - gradient, "det", backend_name, n_features
-        )
-        _tyler_history_entry(history, X, Sigma, manifold, start, backend_name)
+        gradient = tyler_riemannian_gradient(X, Sigma)
+        Sigma = normalize_covariance(Sigma - gradient, "det")
+        _tyler_history_entry(history, X, Sigma, manifold, start)
         if history["gradient_norm"][-1] < tol:
             break
 
@@ -1469,7 +1416,7 @@ def minimize_tyler_riemannian(
     armijo_rho: float = 0.5,
     armijo_max_backtracks: int = 30,
     retraction: str = "second_order",
-    backend_name: Union[str, Backend] = "numpy",
+
 ) -> Tuple[Array, dict]:
     r"""Riemannian gradient descent on :func:`tyler_cost`, with backtracking.
 
@@ -1494,7 +1441,6 @@ def minimize_tyler_riemannian(
         ``"second_order"`` for ``Sigma + xi + xi Sigma^{-1} xi / 2``,
         ``"exp"`` for the Riemannian exponential, ``"first_order"`` for the
         plain sum, which is the one the fixed point uses.
-    backend_name : str or Backend, optional
 
     Returns
     -------
@@ -1504,7 +1450,7 @@ def minimize_tyler_riemannian(
         length accepted at each iteration.
     """
     n_features = X.shape[-1]
-    manifold = HermitianPositiveDefinite(n_features, backend_name=backend_name)
+    manifold = HermitianPositiveDefinite(n_features)
     retractions = {
         "second_order": manifold.retr,
         "exp": manifold.exp,
@@ -1517,13 +1463,13 @@ def minimize_tyler_riemannian(
         )
     move = retractions[retraction]
 
-    Sigma = _initial_scatter(X, init, backend_name)
+    Sigma = _initial_scatter(X, init)
     history = {"cost": [], "gradient_norm": [], "time": [], "step": []}
     start = perf_counter()
-    _tyler_history_entry(history, X, Sigma, manifold, start, backend_name)
+    _tyler_history_entry(history, X, Sigma, manifold, start)
 
     for _ in range(iter_max):
-        gradient = tyler_riemannian_gradient(X, Sigma, backend_name)
+        gradient = tyler_riemannian_gradient(X, Sigma)
         squared_norm = to_scalar(manifold.inner(Sigma, gradient, gradient))
         cost = history["cost"][-1]
 
@@ -1531,10 +1477,8 @@ def minimize_tyler_riemannian(
         # is at least a fraction of what the gradient promises.
         alpha, accepted = alpha_0, None
         for _ in range(armijo_max_backtracks):
-            candidate = normalize_covariance(
-                move(Sigma, -alpha * gradient), "det", backend_name, n_features
-            )
-            candidate_cost = tyler_cost(X, candidate, backend_name)
+            candidate = normalize_covariance(move(Sigma, -alpha * gradient), "det")
+            candidate_cost = tyler_cost(X, candidate)
             if math.isfinite(candidate_cost) and (
                 candidate_cost <= cost - armijo_c * alpha * squared_norm
             ):
@@ -1546,7 +1490,7 @@ def minimize_tyler_riemannian(
             break
 
         Sigma = accepted
-        _tyler_history_entry(history, X, Sigma, manifold, start, backend_name)
+        _tyler_history_entry(history, X, Sigma, manifold, start)
         history["step"].append(alpha)
         if history["gradient_norm"][-1] < tol:
             break
@@ -1564,7 +1508,7 @@ def minimize_tyler_euclidean(
     armijo_rho: float = 0.5,
     armijo_max_backtracks: int = 60,
     floor: float = 1e-10,
-    backend_name: Union[str, Backend] = "numpy",
+
 ) -> Tuple[Array, dict]:
     r"""Euclidean gradient descent on :func:`tyler_cost`, with projection.
 
@@ -1584,41 +1528,33 @@ def minimize_tyler_euclidean(
         As in :func:`minimize_tyler_riemannian`.
     floor : float, optional
         Smallest eigenvalue the projection allows.
-    backend_name : str or Backend, optional
 
     Returns
     -------
     Sigma : Array
     history : dict
     """
-    be = get_backend_module(backend_name)
+    xp = array_namespace(X, init)
     n_features = X.shape[-1]
-    manifold = HermitianPositiveDefinite(n_features, backend_name=backend_name)
+    manifold = HermitianPositiveDefinite(n_features)
 
-    Sigma = _initial_scatter(X, init, backend_name)
+    Sigma = _initial_scatter(X, init)
     history = {"cost": [], "gradient_norm": [], "time": [], "step": []}
     start = perf_counter()
-    _tyler_history_entry(history, X, Sigma, manifold, start, backend_name)
+    _tyler_history_entry(history, X, Sigma, manifold, start)
 
     for _ in range(iter_max):
         i_Sigma = batched_inv(Sigma)
-        gradient = i_Sigma @ tyler_riemannian_gradient(
-            X, Sigma, backend_name
-        ) @ i_Sigma
-        squared_norm = to_scalar(
-            be.real(be.sum(gradient * gradient.conj()))
-        )
+        gradient = i_Sigma @ tyler_riemannian_gradient(X, Sigma) @ i_Sigma
+        squared_norm = to_scalar(xp.real(xp.sum(gradient * xp.conj(gradient))))
         cost = history["cost"][-1]
 
         alpha, accepted = alpha_0, None
         for _ in range(armijo_max_backtracks):
             candidate = normalize_covariance(
-                _project_on_cone(Sigma - alpha * gradient, backend_name, floor),
-                "det",
-                backend_name,
-                n_features,
+                _project_on_cone(Sigma - alpha * gradient, floor), "det"
             )
-            candidate_cost = tyler_cost(X, candidate, backend_name)
+            candidate_cost = tyler_cost(X, candidate)
             if math.isfinite(candidate_cost) and (
                 candidate_cost <= cost - armijo_c * alpha * squared_norm
             ):
@@ -1630,7 +1566,7 @@ def minimize_tyler_euclidean(
             break
 
         Sigma = accepted
-        _tyler_history_entry(history, X, Sigma, manifold, start, backend_name)
+        _tyler_history_entry(history, X, Sigma, manifold, start)
         history["step"].append(alpha)
         if history["gradient_norm"][-1] < tol:
             break
@@ -1644,7 +1580,7 @@ def frechet_mean_affine_invariant(
     iter_max: int = 100,
     tol: float = 1e-10,
     step: float = 1.0,
-    backend_name: Union[str, Backend] = "numpy",
+
 ) -> Tuple[Array, dict]:
     r"""Fréchet mean of a set of scatter matrices, by Riemannian descent.
 
@@ -1684,7 +1620,6 @@ def frechet_mean_affine_invariant(
     step : float, optional
         $\eta$ above. One is the usual choice and converges in a handful of
         iterations on well-conditioned sets.
-    backend_name : str or Backend, optional
 
     Returns
     -------
@@ -1692,25 +1627,24 @@ def frechet_mean_affine_invariant(
     history : dict
         Lists ``variance``, ``gradient_norm`` and ``time``.
     """
-    be = get_backend_module(backend_name)
+    xp = array_namespace(covariances, init)
     n_features = covariances.shape[-1]
-    manifold = HermitianPositiveDefinite(n_features, backend_name=backend_name)
+    manifold = HermitianPositiveDefinite(n_features)
 
     if init is None:
-        mean = logm_psd(covariances, backend_name)
-        mean = be.sum(mean, axis=0) / covariances.shape[0]
-        eigenvalues, eigenvectors = batched_eigh(backend_name, multiherm(mean, backend_name))
-        exp_eigenvalues = be.exp(be.real(eigenvalues))
-        if is_complex(backend_name, covariances):
-            exp_eigenvalues = cast_like(exp_eigenvalues, eigenvectors, backend_name)
+        mean = logm_psd(covariances)
+        mean = xp.sum(mean, axis=0) / covariances.shape[0]
+        eigenvalues, eigenvectors = batched_eigh(multiherm(mean))
+        exp_eigenvalues = xp.exp(xp.real(eigenvalues))
+        if xp.isdtype(covariances.dtype, "complex floating"):
+            exp_eigenvalues = xp.astype(exp_eigenvalues, eigenvectors.dtype)
         mean = multiherm(
-            be.einsum(
+            einsum(
                 "ab,bc,cd->ad",
                 eigenvectors,
-                get_diagembed(backend_name, exp_eigenvalues),
-                be.swapaxes(eigenvectors, -1, -2).conj(),
-            ),
-            backend_name,
+                diag_embed(exp_eigenvalues),
+                herm(eigenvectors),
+            )
         )
     else:
         mean = init
@@ -1719,15 +1653,13 @@ def frechet_mean_affine_invariant(
     start = perf_counter()
 
     for _ in range(iter_max + 1):
-        broadcast = be.broadcast_to(mean, covariances.shape)
+        broadcast = xp.broadcast_to(mean, covariances.shape)
         logarithms = manifold.log(broadcast, covariances)
-        direction = multiherm(
-            be.sum(logarithms, axis=0) / covariances.shape[0], backend_name
-        )
+        direction = multiherm(xp.sum(logarithms, axis=0) / covariances.shape[0])
         distances = manifold.dist(broadcast, covariances)
 
         history["variance"].append(
-            to_scalar(be.sum(distances**2) / covariances.shape[0])
+            to_scalar(xp.sum(distances**2) / covariances.shape[0])
         )
         history["gradient_norm"].append(to_scalar(manifold.norm(mean, direction)))
         history["time"].append(perf_counter() - start)
@@ -1744,7 +1676,6 @@ def scaled_gaussian_riemannian_gd_h0(
     iter_max: int = 200,
     tol: float = 1e-8,
     alpha_0: float = 1.0,
-    backend_name: Union[str, Backend] = "numpy",
 ) -> Tuple[Array, Array]:
     """Offline MLE of (Sigma, tau) under H0 across T dates, unstructured.
 
@@ -1760,49 +1691,47 @@ def scaled_gaussian_riemannian_gd_h0(
     ----------
     X : Array of shape (..., T, n_samples, n_features)
     iter_max, tol, alpha_0 : optimisation controls
-    backend_name : str or Backend
 
     Returns
     -------
     Sigma : Array of shape (..., n_features, n_features), |Sigma| = 1
     tau : Array of shape (..., n_samples, 1)
     """
-    be = get_backend_module(backend_name)
-    X = get_data_on_device(X, backend_name)
+    xp = array_namespace(X)
+    dev = device(X)
     T, n, p = X.shape[-3], X.shape[-2], X.shape[-1]
     batch_shape = X.shape[:-3]
-    manifold = ScaledGaussianFIM(p, n, backend_name=backend_name)
+    manifold = ScaledGaussianFIM(p, n)
 
-    eye = get_data_on_device(be.eye(p, dtype=X.dtype), backend_name)
-    Sigma = get_data_on_device(be.broadcast_to(eye, batch_shape + (p, p)) * 1, backend_name)
-    tau = get_data_on_device(
-        be.ones(batch_shape + (n, 1), dtype=be.real(X[..., :1, :1, :1]).dtype), backend_name)
+    eye = xp.eye(p, dtype=X.dtype, device=dev)
+    Sigma = xp.asarray(xp.broadcast_to(eye, batch_shape + (p, p)), copy=True)
+    tau = xp.ones(batch_shape + (n, 1), dtype=_real_dtype(X), device=dev)
 
     f_prev = None
     for _ in range(iter_max):
         r_Sigma = r_tau = None
         for t in range(T):
-            g_S, g_t = _rgrad_scaled_gaussian(X[..., t, :, :], Sigma, tau, manifold, be)
+            g_S, g_t = _rgrad_scaled_gaussian(X[..., t, :, :], Sigma, tau, manifold)
             r_Sigma, r_tau = (g_S, g_t) if r_Sigma is None else (r_Sigma + g_S, r_tau + g_t)
         r_Sigma, r_tau = r_Sigma / T, r_tau / T
 
-        f0 = sum(_neg_log_likelihood_scaled_gaussian(X[..., t, :, :], Sigma, tau, be)
+        f0 = sum(_neg_log_likelihood_scaled_gaussian(X[..., t, :, :], Sigma, tau)
                  for t in range(T)) / T
         alpha, accepted = alpha_0, False
         for _ in range(40):
             Sigma_new, tau_new = manifold.retr(
                 [Sigma, tau[..., 0]], [-alpha * r_Sigma, -alpha * r_tau[..., 0]])
             tau_new = tau_new[..., None]
-            f_new = sum(_neg_log_likelihood_scaled_gaussian(X[..., t, :, :], Sigma_new, tau_new, be)
+            f_new = sum(_neg_log_likelihood_scaled_gaussian(X[..., t, :, :], Sigma_new, tau_new)
                         for t in range(T)) / T
-            if bool(be.all(be.isfinite(f_new) & (f_new < f0))):
+            if bool(xp.all(xp.isfinite(f_new) & (f_new < f0))):
                 Sigma, tau = Sigma_new, tau_new
                 accepted = True
                 break
             alpha *= 0.5
         if not accepted:
             break
-        f_cur = float(be.real(be.max(f_new)))
+        f_cur = to_scalar(xp.max(f_new))
         if f_prev is not None and abs(f_prev - f_cur) <= tol * max(abs(f_prev), 1.0):
             break
         f_prev = f_cur

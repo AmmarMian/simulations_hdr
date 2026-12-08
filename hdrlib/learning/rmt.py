@@ -7,7 +7,7 @@
 #   matrices", Proceedings of the 41st International Conference on Machine
 #   Learning, PMLR 235:4403-4415, 2024. arXiv:2405.06558
 #
-# on hdrlib's backend layer, so the same code runs on numpy, torch, cupy and
+# in the Array API standard, so the same code runs on numpy, torch, cupy and
 # jax. Needs float64 — see require_double.
 #
 # Two points worth knowing before editing this file.
@@ -26,28 +26,23 @@
 # off-diagonal expression rather than 0/0. Rewriting them is the fastest way to
 # break the gradient silently.
 
-from typing import Optional, Tuple, Union
+import math
+from typing import Optional
 
 import numpy as np
 
-from ..core.backend import (
-    batched_inv,
-    Array,
-    Backend,
+from ..core.xp import (
+    array_namespace,
     batched_eigh,
-    concatenate,
-    get_backend_module,
-    get_data_on_device,
-    require_double as _require_double,
-    to_numpy,
+    batched_inv,
+    device,
+    einsum,
+    require_double,
+    to_scalar,
 )
 
 
-__all_reexport__ = ("get_backend_module", "get_data_on_device", "to_numpy")
-
-
 __all__ = [
-    "require_double",
     "scm",
     "analytical_shrinkage",
     "ledoit_wolf_linear",
@@ -61,28 +56,19 @@ __all__ = [
 # ── small helpers ─────────────────────────────────────────────────────────────
 
 
-def _sym(be, x: Array) -> Array:
-    return (x + be.swapaxes(x, -1, -2)) / 2
+def _sym(x):
+    return (x + x.mT) / 2
 
 
-def _eye_like(be, backend, n: int, reference: Array) -> Array:
+def _eye_like(n: int, reference):
     """Identity of size ``n``, on the device and dtype of ``reference``."""
-    eye = get_data_on_device(np.eye(n), backend)
-    return _cast_like(be, eye, reference)
+    xp = array_namespace(reference)
+    return xp.eye(n, dtype=reference.dtype, device=device(reference))
 
 
-def _ones_like(be, backend, shape, reference: Array) -> Array:
-    ones = get_data_on_device(np.ones(shape), backend)
-    return _cast_like(be, ones, reference)
-
-
-def _cast_like(be, x: Array, reference: Array) -> Array:
-    """Match dtype of ``reference`` without assuming a backend-specific API."""
-    if hasattr(x, "to"):  # torch
-        return x.to(reference.dtype)
-    if hasattr(x, "astype"):  # numpy, cupy, jax
-        return x.astype(reference.dtype)
-    return x
+def _ones_like(shape, reference):
+    xp = array_namespace(reference)
+    return xp.ones(shape, dtype=reference.dtype, device=device(reference))
 
 
 # Why this module in particular cannot be run in single precision. The corrected
@@ -96,45 +82,37 @@ _PRECISION_REASON = (
 )
 
 
-def require_double(x: Array, what: str) -> None:
-    """Refuse to run the corrected path in single precision.
-
-    Thin wrapper over :func:`hdrlib.core.backend.require_double`, which owns the
-    check; this one only supplies the reason specific to the correction. Kept as
-    a name in this module because callers outside it import it from here.
-    """
-    _require_double(x, what, _PRECISION_REASON)
-
-
-def _logm(be, backend, matrices: Array) -> Array:
+def _logm(matrices):
     """Matrix logarithm of a batch of SPD matrices."""
-    eigenvalues, eigenvectors = batched_eigh(backend, matrices)
-    return be.einsum(
-        "...ij,...j,...kj->...ik", eigenvectors, be.log(eigenvalues), eigenvectors
+    xp = array_namespace(matrices)
+    eigenvalues, eigenvectors = batched_eigh(matrices)
+    return einsum(
+        "...ij,...j,...kj->...ik", eigenvectors, xp.log(eigenvalues), eigenvectors
     )
 
 
-def _expm(be, backend, matrix: Array) -> Array:
+def _expm(matrix):
     """Matrix exponential of one symmetric matrix."""
-    eigenvalues, eigenvectors = batched_eigh(backend, _sym(be, matrix))
+    xp = array_namespace(matrix)
+    eigenvalues, eigenvectors = batched_eigh(_sym(matrix))
     return _sym(
-        be,
-        be.einsum(
-            "ij,j,kj->ik", eigenvectors, be.exp(eigenvalues), eigenvectors
+        einsum(
+            "ij,j,kj->ik", eigenvectors, xp.exp(eigenvalues), eigenvectors
         ),
     )
 
 
-def _cholesky_and_inverse(be, matrix: Array) -> Tuple[Array, Array]:
+def _cholesky_and_inverse(matrix):
     """Lower Cholesky factor of ``matrix`` and its inverse."""
-    factor = be.linalg.cholesky(matrix)
+    xp = array_namespace(matrix)
+    factor = xp.linalg.cholesky(matrix)
     return factor, batched_inv(factor)
 
 
 # ── covariance estimators used as baselines ───────────────────────────────────
 
 
-def scm(data: Array, backend: Union[str, Backend] = "numpy") -> Array:
+def scm(data):
     r"""Sample covariance matrices of ``(..., n_samples, n_features)`` data.
 
     For $N$ samples $\boldsymbol{x}_1,\dots,\boldsymbol{x}_N \in \mathbb{R}^d$
@@ -152,11 +130,10 @@ def scm(data: Array, backend: Union[str, Backend] = "numpy") -> Array:
     estimated one would change the effective sample size and hence the
     concentration ratio $c = d/N$.
     """
-    be = get_backend_module(backend)
-    return be.swapaxes(data, -1, -2) @ data / data.shape[-2]
+    return data.mT @ data / data.shape[-2]
 
 
-def ledoit_wolf_linear(data: Array, backend: Union[str, Backend] = "numpy") -> Array:
+def ledoit_wolf_linear(data):
     r"""Linear shrinkage of the sample covariance towards a scaled identity.
 
     The estimator pulls $\widehat{\boldsymbol{\Sigma}}$ towards the target
@@ -195,30 +172,30 @@ def ledoit_wolf_linear(data: Array, backend: Union[str, Backend] = "numpy") -> A
     covariance matrices", *Journal of Multivariate Analysis*, 88(2):365-411,
     2004. [doi:10.1016/S0047-259X(03)00096-4](https://doi.org/10.1016/S0047-259X(03)00096-4)
     """
-    be = get_backend_module(backend)
+    xp = array_namespace(data)
     n_samples, n_features = data.shape[-2], data.shape[-1]
-    sample = scm(data, backend)
-    eye = _eye_like(be, backend, n_features, sample)
+    sample = scm(data)
+    eye = _eye_like(n_features, sample)
 
-    mu = be.einsum("...ii->...", sample) / n_features
-    target = be.einsum("...,ij->...ij", mu, eye)
-    delta2 = be.sum((sample - target) ** 2, axis=(-2, -1)) / n_features
+    mu = einsum("...ii->...", sample) / n_features
+    target = einsum("...,ij->...ij", mu, eye)
+    delta2 = xp.sum((sample - target) ** 2, axis=(-2, -1)) / n_features
 
     # beta2: mean squared deviation of the per-sample outer products from the
     # SCM, which is what the optimal shrinkage intensity trades off.
-    outer = be.einsum("...ki,...kj->...kij", data, data)
-    beta2 = be.sum((outer - sample[..., None, :, :]) ** 2, axis=(-3, -2, -1))
+    outer = einsum("...ki,...kj->...kij", data, data)
+    beta2 = xp.sum((outer - sample[..., None, :, :]) ** 2, axis=(-3, -2, -1))
     beta2 = beta2 / (n_features * n_samples**2)
 
-    beta2 = be.minimum(beta2, delta2)
+    beta2 = xp.minimum(beta2, delta2)
     shrinkage = beta2 / delta2
     return (
-        be.einsum("...,...ij->...ij", shrinkage, target)
-        + be.einsum("...,...ij->...ij", 1.0 - shrinkage, sample)
+        einsum("...,...ij->...ij", shrinkage, target)
+        + einsum("...,...ij->...ij", 1.0 - shrinkage, sample)
     )
 
 
-def oas(data: Array, backend: Union[str, Backend] = "numpy") -> Array:
+def oas(data):
     r"""Oracle approximating shrinkage, centred variant.
 
     Same shrinkage towards a scaled identity as
@@ -252,22 +229,22 @@ def oas(data: Array, backend: Union[str, Backend] = "numpy") -> Array:
     58(10):5016-5029, 2010.
     [doi:10.1109/TSP.2010.2053029](https://doi.org/10.1109/TSP.2010.2053029)
     """
-    be = get_backend_module(backend)
+    xp = array_namespace(data)
     n_samples, n_features = data.shape[-2], data.shape[-1]
-    sample = scm(data, backend)
-    eye = _eye_like(be, backend, n_features, sample)
+    sample = scm(data)
+    eye = _eye_like(n_features, sample)
 
-    mu = be.einsum("...ii->...", sample) / n_features
-    target = be.einsum("...,ij->...ij", mu, eye)
+    mu = einsum("...ii->...", sample) / n_features
+    target = einsum("...,ij->...ij", mu, eye)
 
-    alpha = be.mean(sample * sample, axis=(-2, -1))
+    alpha = xp.mean(sample * sample, axis=(-2, -1))
     numerator = alpha + mu**2
     denominator = (n_samples + 1.0) * (alpha - mu**2 / n_features)
     ratio = numerator / denominator
-    shrinkage = be.minimum(ratio, be.ones_like(ratio))
+    shrinkage = xp.minimum(ratio, xp.ones_like(ratio))
     return (
-        be.einsum("...,...ij->...ij", shrinkage, target)
-        + be.einsum("...,...ij->...ij", 1.0 - shrinkage, sample)
+        einsum("...,...ij->...ij", shrinkage, target)
+        + einsum("...,...ij->...ij", 1.0 - shrinkage, sample)
     )
 
 
@@ -280,7 +257,7 @@ _HILBERT_SWITCH = 20.0
 _HILBERT_TERMS = 12
 
 
-def _hilbert_kernel(ratio: Array, backend: Union[str, Backend] = "numpy") -> Array:
+def _hilbert_kernel(ratio):
     """Hilbert transform of the Epanechnikov kernel, evaluated stably.
 
     Written the way the reference writes it,
@@ -308,35 +285,35 @@ def _hilbert_kernel(ratio: Array, backend: Union[str, Backend] = "numpy") -> Arr
     form are of different sizes and the direct form is exact. The two agree to
     machine precision on either side.
     """
-    be = get_backend_module(backend)
-    root5 = np.sqrt(5.0)
+    xp = array_namespace(ratio)
+    root5 = math.sqrt(5.0)
 
-    direct = (-3 / 10 / np.pi) * ratio + (
-        3 / 4 / root5 / np.pi
-    ) * (1 - ratio**2 / 5) * be.log(be.abs((root5 - ratio) / (root5 + ratio)))
+    direct = (-3 / 10 / math.pi) * ratio + (
+        3 / 4 / root5 / math.pi
+    ) * (1 - ratio**2 / 5) * xp.log(xp.abs((root5 - ratio) / (root5 + ratio)))
     # The logarithm is singular exactly at |ratio| = sqrt(5); the kernel has a
     # finite limit there, which the reference substitutes by hand.
-    singular = be.abs(ratio) == root5
-    direct = be.where(singular, (-3 / 10 / np.pi) * ratio, direct)
+    singular = xp.abs(ratio) == root5
+    direct = xp.where(singular, (-3 / 10 / math.pi) * ratio, direct)
 
     # Both branches are evaluated everywhere and then selected, rather than
     # gathered: the backends share no scatter primitive, and each is a handful
     # of elementwise passes. The placeholder keeps the reciprocal finite where
     # the series is discarded, including on the diagonal where ratio is zero.
-    large = be.abs(ratio) > _HILBERT_SWITCH
-    v = root5 / be.where(large, ratio, be.ones_like(ratio))
+    large = xp.abs(ratio) > _HILBERT_SWITCH
+    v = root5 / xp.where(large, ratio, xp.ones_like(ratio))
     v_squared = v * v
-    series = be.zeros_like(v)
+    series = xp.zeros_like(v)
     for term in range(_HILBERT_TERMS - 1, -1, -1):
         series = series * v_squared + 1.0 / ((2 * term + 1) * (2 * term + 3))
-    series = (-3 / root5 / np.pi) * v * series
+    series = (-3 / root5 / math.pi) * v * series
 
-    return be.where(large, series, direct)
+    return xp.where(large, series, direct)
 
 
 def analytical_shrinkage(
-    data: Array, backend: Union[str, Backend] = "numpy", shrink: Optional[int] = None
-) -> Array:
+    data, shrink: Optional[int] = None
+):
     r"""Analytical non-linear shrinkage of the sample eigenvalues.
 
     The eigenvectors of $\widehat{\boldsymbol{\Sigma}}$ are kept and each
@@ -368,40 +345,38 @@ def analytical_shrinkage(
     covariance matrices", *The Annals of Statistics*, 48(5):3043-3065, 2020.
     [doi:10.1214/19-AOS1921](https://doi.org/10.1214/19-AOS1921)
     """
-    be = get_backend_module(backend)
+    xp = array_namespace(data)
     n_samples, n_features = data.shape[-2], data.shape[-1]
 
     if shrink is None:
-        data = data - be.mean(data, axis=-2, keepdims=True)
+        data = data - xp.mean(data, axis=-2, keepdims=True)
         shrink = 1
     effective = n_samples - shrink
 
-    sample = be.swapaxes(data, -1, -2) @ data / effective
-    eigenvalues, eigenvectors = batched_eigh(backend, sample)
+    sample = data.mT @ data / effective
+    eigenvalues, eigenvectors = batched_eigh(sample)
 
     size = min(n_features, effective)
-    repmat = be.swapaxes(
-        be.broadcast_to(eigenvalues[..., None, :], eigenvalues.shape[:-1] + (size, n_features)),
-        -1,
-        -2,
-    )
-    bandwidth = effective ** (-1 / 3) * be.swapaxes(repmat, -1, -2)
-    ratio = (repmat - be.swapaxes(repmat, -1, -2)) / bandwidth
+    repmat = xp.broadcast_to(
+        eigenvalues[..., None, :], eigenvalues.shape[:-1] + (size, n_features)
+    ).mT
+    bandwidth = effective ** (-1 / 3) * repmat.mT
+    ratio = (repmat - repmat.mT) / bandwidth
 
-    zero = be.zeros_like(ratio)
-    density = (3 / 4 / np.sqrt(5)) * be.mean(
-        be.maximum(1 - ratio**2 / 5, zero) / bandwidth, axis=-1
+    zero = xp.zeros_like(ratio)
+    density = (3 / 4 / math.sqrt(5)) * xp.mean(
+        xp.maximum(1 - ratio**2 / 5, zero) / bandwidth, axis=-1
     )
 
-    hilbert_kernel = _hilbert_kernel(ratio, backend)
-    hilbert = be.mean(hilbert_kernel / bandwidth, axis=-1)
+    hilbert_kernel = _hilbert_kernel(ratio)
+    hilbert = xp.mean(hilbert_kernel / bandwidth, axis=-1)
 
     concentration = n_features / effective
     shrunk = eigenvalues / (
-        (np.pi * concentration * eigenvalues * density) ** 2
-        + (1 - concentration - np.pi * concentration * eigenvalues * hilbert) ** 2
+        (math.pi * concentration * eigenvalues * density) ** 2
+        + (1 - concentration - math.pi * concentration * eigenvalues * hilbert) ** 2
     )
-    return be.einsum(
+    return einsum(
         "...ij,...j,...kj->...ik", eigenvectors, shrunk, eigenvectors
     )
 
@@ -425,9 +400,7 @@ def analytical_shrinkage(
 _EIGENVALUE_FLOOR = float(np.cbrt(np.finfo(np.float64).eps))
 
 
-def _separate_eigenvalues(
-    be, backend, eigenvalues: Array, n_features: int
-) -> Array:
+def _separate_eigenvalues(eigenvalues, n_features: int):
     """Push apart eigenvalues that coincide, leaving separated ones alone.
 
     ``batched_eigh`` returns them ascending and positive, so the largest is the
@@ -441,14 +414,13 @@ def _separate_eigenvalues(
     pass can only push a gap one position along, and a whole spectrum could in
     principle be constant.
     """
+    xp = array_namespace(eigenvalues)
     scale = eigenvalues[..., -1:]
     gap = _EIGENVALUE_FLOOR * scale
     separated = eigenvalues
     for _ in range(n_features - 1):
-        raised = be.maximum(separated[..., 1:], separated[..., :-1] + gap)
-        separated = concatenate(
-            backend, [separated[..., :1], raised], axis=-1
-        )
+        raised = xp.maximum(separated[..., 1:], separated[..., :-1] + gap)
+        separated = xp.concat([separated[..., :1], raised], axis=-1)
     return separated
 
 
@@ -456,9 +428,7 @@ def _separate_eigenvalues(
 
 
 def _rmt_cost_grad(
-    be,
-    backend,
-    transformed: Array,
+    transformed,
     n_features: int,
     n_samples: int,
     concentration: float,
@@ -478,33 +448,32 @@ def _rmt_cost_grad(
     carrying the same eigenvalue hit the same 0/0 off the diagonal, which is
     what :func:`_separate_eigenvalues` is for.
     """
-    eye = _eye_like(be, backend, n_features, transformed)
-    multi_eye = be.broadcast_to(eye, transformed.shape)
-    one_vec = _ones_like(be, backend, (n_features,), transformed)
-    ones_mat = _ones_like(be, backend, (n_features, n_features), transformed)
+    xp = array_namespace(transformed)
+    eye = _eye_like(n_features, transformed)
+    multi_eye = xp.broadcast_to(eye, transformed.shape)
+    one_vec = _ones_like((n_features,), transformed)
+    ones_mat = _ones_like((n_features, n_features), transformed)
 
-    eigenvalues, eigenvectors = batched_eigh(backend, transformed)
+    eigenvalues, eigenvectors = batched_eigh(transformed)
     # Coincident eigenvalues are a pole of several terms below. See
     # _separate_eigenvalues: without this a single-matrix cluster, whose
     # whitened SCM is the identity, returns a NaN gradient.
-    eigenvalues = _separate_eigenvalues(be, backend, eigenvalues, n_features)
-    root = be.sqrt(eigenvalues)
+    eigenvalues = _separate_eigenvalues(eigenvalues, n_features)
+    root = xp.sqrt(eigenvalues)
     inverse = 1 / eigenvalues
-    logarithm = be.log(eigenvalues)
+    logarithm = xp.log(eigenvalues)
 
-    diag_l = be.einsum("...i,...ij->...ij", eigenvalues, multi_eye)
-    shifted, shifted_vectors = batched_eigh(
-        backend,
-        diag_l - be.einsum("...i,...j->...ij", root, root) / n_samples,
+    diag_l = einsum("...i,...ij->...ij", eigenvalues, multi_eye)
+    shifted, shifted_vectors = batched_eigh(diag_l - einsum("...i,...j->...ij", root, root) / n_samples,
     )
 
-    differences = be.einsum("...i,j->...ij", eigenvalues, one_vec)
-    differences = differences - be.swapaxes(differences, -1, -2)
+    differences = einsum("...i,j->...ij", eigenvalues, one_vec)
+    differences = differences - differences.mT
     correction = (
-        be.einsum(
+        einsum(
             "...i,...ij->...ij",
             eigenvalues,
-            be.log(be.einsum("...i,...j->...ij", eigenvalues, inverse)),
+            xp.log(einsum("...i,...j->...ij", eigenvalues, inverse)),
         )
         - differences
         + multi_eye / 2
@@ -512,52 +481,52 @@ def _rmt_cost_grad(
     q = inverse * logarithm
 
     costs = (
-        be.einsum("...i,...i->...", logarithm, logarithm) / (2 * n_features)
-        + be.mean(logarithm, axis=-1)
-        - be.einsum("...i,...ij->...", eigenvalues - shifted, correction) / n_features
-        - (1 / concentration - 1) * (np.log(1 - concentration) ** 2) / 2
+        einsum("...i,...i->...", logarithm, logarithm) / (2 * n_features)
+        + xp.mean(logarithm, axis=-1)
+        - einsum("...i,...ij->...", eigenvalues - shifted, correction) / n_features
+        - (1 / concentration - 1) * (math.log(1 - concentration) ** 2) / 2
         - (1 / concentration - 1)
-        * be.einsum("...i,...i->...", eigenvalues - shifted, q)
+        * einsum("...i,...i->...", eigenvalues - shifted, q)
     )
-    cost = be.mean(costs)
+    cost = xp.mean(costs)
 
     if not return_grad:
         return cost
 
     delta = correction @ one_vec / n_features + (1 - concentration) / concentration * q
-    delta_ = be.einsum(
+    delta_ = einsum(
         "...ik,...ki->...i",
         multi_eye
-        - be.einsum("...i,...j->...ij", 1 / root, root) / n_samples,
-        be.einsum(
+        - einsum("...i,...j->...ij", 1 / root, root) / n_samples,
+        einsum(
             "...ik,...k,...jk->...ij", shifted_vectors, delta, shifted_vectors
         ),
     )
     a_mat = -(
-        be.einsum("...i,j->...ij", logarithm, one_vec)
-        - be.einsum("i,...j->...ij", one_vec, logarithm)
+        einsum("...i,j->...ij", logarithm, one_vec)
+        - einsum("i,...j->...ij", one_vec, logarithm)
     ) * (
-        be.einsum("...i,j->...ij", eigenvalues, one_vec)
-        + be.einsum("i,...j->...ij", one_vec, eigenvalues)
+        einsum("...i,j->...ij", eigenvalues, one_vec)
+        + einsum("i,...j->...ij", one_vec, eigenvalues)
     ) / (
         differences**3 + multi_eye
     ) - 2 / (
         2 * diag_l**2 - differences**2
     )
     b_mat = (
-        ((multi_eye - ones_mat) * be.einsum("i,...j->...ij", one_vec, inverse))
+        ((multi_eye - ones_mat) * einsum("i,...j->...ij", one_vec, inverse))
         / (differences + multi_eye)
         + 2
         * (
-            be.einsum("...i,j->...ij", eigenvalues * logarithm, one_vec)
-            - be.einsum("...i,...j->...ij", eigenvalues, logarithm)
+            einsum("...i,j->...ij", eigenvalues * logarithm, one_vec)
+            - einsum("...i,...j->...ij", eigenvalues, logarithm)
         )
         / (differences**3 + multi_eye)
         - 2 * ones_mat / (differences**2 - 4 * diag_l**2)
     )
     diag_correction = (
-        be.einsum("...ik,...i->...i", a_mat, eigenvalues - shifted)
-        + be.einsum("...k,...ki->...i", eigenvalues - shifted, b_mat)
+        einsum("...ik,...i->...i", a_mat, eigenvalues - shifted)
+        + einsum("...k,...ki->...i", eigenvalues - shifted, b_mat)
     ) / n_features
 
     grad_eigenvalues = (
@@ -571,8 +540,8 @@ def _rmt_cost_grad(
         * (eigenvalues - shifted)
         * inverse**2
     )
-    grad_canonical = -be.mean(
-        be.einsum(
+    grad_canonical = -xp.mean(
+        einsum(
             "...ik,...k,...jk->...ij",
             eigenvectors,
             eigenvalues * grad_eigenvalues,
@@ -583,17 +552,18 @@ def _rmt_cost_grad(
     return cost, grad_canonical
 
 
-def _plain_cost_grad(be, backend, transformed: Array, n_features: int, return_grad=True):
+def _plain_cost_grad(transformed, n_features: int, return_grad=True):
     """Uncorrected Fréchet cost in the same transformed coordinates."""
-    eigenvalues, eigenvectors = batched_eigh(backend, transformed)
-    logarithm = be.log(eigenvalues)
-    cost = be.mean(
-        be.einsum("...i,...i->...", logarithm, logarithm) / (2 * n_features)
+    xp = array_namespace(transformed)
+    eigenvalues, eigenvectors = batched_eigh(transformed)
+    logarithm = xp.log(eigenvalues)
+    cost = xp.mean(
+        einsum("...i,...i->...", logarithm, logarithm) / (2 * n_features)
     )
     if not return_grad:
         return cost
-    grad_canonical = -be.mean(
-        be.einsum(
+    grad_canonical = -xp.mean(
+        einsum(
             "...ik,...k,...jk->...ij",
             eigenvectors,
             logarithm / n_features,
@@ -605,9 +575,8 @@ def _plain_cost_grad(be, backend, transformed: Array, n_features: int, return_gr
 
 
 def _linesearch(
-    be,
-    directions: Array,
-    rotated: Array,
+    directions,
+    rotated,
     cost_fn,
     cost: float,
     old_cost: Optional[float] = None,
@@ -626,7 +595,8 @@ def _linesearch(
     contraction = 0.5
     max_iterations = 25
 
-    grad_norm_sq = float(to_numpy(be.sum(directions**2)))
+    xp = array_namespace(directions)
+    grad_norm_sq = to_scalar(xp.sum(directions**2))
     if old_cost is None:
         alpha = alpha0 / grad_norm_sq**0.5
     else:
@@ -634,9 +604,9 @@ def _linesearch(
 
     def candidate(step):
         scaling = (1 + step * directions + step**2 * directions**2 / 2) ** (-0.5)
-        return be.einsum("i,...ij,j->...ij", scaling, rotated, scaling)
+        return einsum("i,...ij,j->...ij", scaling, rotated, scaling)
 
-    new_cost = float(to_numpy(cost_fn(candidate(alpha))))
+    new_cost = to_scalar(cost_fn(candidate(alpha)))
     iterations = 0
     n_features = rotated.shape[-1]
     while (
@@ -645,7 +615,7 @@ def _linesearch(
         and new_cost > -tol_cost / n_features
     ):
         alpha *= contraction
-        new_cost = float(to_numpy(cost_fn(candidate(alpha))))
+        new_cost = to_scalar(cost_fn(candidate(alpha)))
         iterations += 1
 
     # A step that increases the cost is rejected outright rather than shrunk
@@ -658,11 +628,9 @@ def _linesearch(
 
 
 def _descent(
-    be,
-    backend,
-    matrices: Array,
+    matrices,
     cost_grad,
-    init: Optional[Array],
+    init,
     max_iterations: int,
     tol: float,
     tol_cost: Optional[float],
@@ -674,8 +642,9 @@ def _descent(
     and gradient, eigendecomposition of the descent direction, line search,
     retraction in the rotated basis.
     """
+    xp = array_namespace(matrices, init)
     n_features = matrices.shape[-1]
-    one_vec = _ones_like(be, backend, (n_features,), matrices)
+    one_vec = _ones_like((n_features,), matrices)
 
     if init is None:
         # The identity, as in the reference implementation. Both descents there
@@ -689,12 +658,12 @@ def _descent(
         # enormous on matrices whose eigenvalues reach 1e8, as raw radiance
         # does. Pass it explicitly as ``init`` when that is the situation;
         # every experiment here normalises the scene first.
-        mean = _eye_like(be, backend, n_features, matrices)
+        mean = _eye_like(n_features, matrices)
     else:
         mean = init
     history = {"cost": [], "error": []}
-    error = np.inf
-    cost = np.inf
+    error = math.inf
+    cost = math.inf
     old_cost = None
 
     for _ in range(max_iterations):
@@ -703,39 +672,37 @@ def _descent(
         if error <= tol:
             break
 
-        factor, inverse_factor = _cholesky_and_inverse(be, mean)
-        transformed = inverse_factor @ matrices @ be.swapaxes(inverse_factor, -1, -2)
+        factor, inverse_factor = _cholesky_and_inverse(mean)
+        transformed = inverse_factor @ matrices @ inverse_factor.mT
 
         cost, grad_canonical = cost_grad(transformed, return_grad=True)
-        cost = float(to_numpy(cost))
-        direction = -_sym(be, grad_canonical)
-        directions, rotation = batched_eigh(backend, direction)
-        rotated = be.swapaxes(rotation, -1, -2) @ transformed @ rotation
+        cost = to_scalar(cost)
+        direction = -_sym(grad_canonical)
+        directions, rotation = batched_eigh(direction)
+        rotated = rotation.mT @ transformed @ rotation
 
         alpha = _linesearch(
-            be,
             directions,
             rotated,
             lambda mats: cost_grad(mats, return_grad=False),
             cost,
             old_cost,
-            tol_cost=tol_cost if tol_cost is not None else np.inf,
+            tol_cost=tol_cost if tol_cost is not None else math.inf,
         )
 
         step = alpha * directions
         tmp = factor @ rotation
         new_mean = _sym(
-            be,
-            be.einsum(
+            einsum(
                 "ik,k,kj->ij",
                 tmp,
                 one_vec + step + step**2 / 2,
-                be.swapaxes(tmp, -1, -2),
+                tmp.mT,
             ),
         )
 
-        error = float(
-            to_numpy(be.linalg.norm(mean - new_mean) / be.linalg.norm(mean))
+        error = to_scalar(
+            xp.linalg.matrix_norm(mean - new_mean) / xp.linalg.matrix_norm(mean)
         )
         mean = new_mean
         old_cost = cost
@@ -746,14 +713,13 @@ def _descent(
 
 
 def rmt_frechet_mean(
-    data: Array,
+    data,
     n_dof: Optional[int] = None,
-    init: Optional[Array] = None,
+    init=None,
     max_iterations: int = 100,
     tol: float = 1e-6,
     tol_cost: float = 10.0,
-    backend: Union[str, Backend] = "numpy",
-) -> Tuple[Array, dict]:
+):
     r"""Fréchet mean of the *true* covariances behind a set of data matrices.
 
     Given $K$ data matrices drawn from unknown covariances
@@ -805,40 +771,37 @@ def rmt_frechet_mean(
     init : Array, optional
         Starting point; the identity by default.
     max_iterations, tol, tol_cost : int, float, float
-    backend : str or Backend
 
     Returns
     -------
     mean : Array of shape (n_features, n_features)
     history : dict with lists ``cost`` and ``error``
     """
-    be = get_backend_module(backend)
-    require_double(data, "rmt_frechet_mean")
+    require_double(data, "rmt_frechet_mean", _PRECISION_REASON)
     n_samples, n_features = data.shape[-2], data.shape[-1]
     if n_dof is None:
         n_dof = n_samples
     concentration = n_features / n_dof
 
-    covariances = scm(data, backend)
+    covariances = scm(data)
 
     def cost_grad(transformed, return_grad=True):
         return _rmt_cost_grad(
-            be, backend, transformed, n_features, n_dof, concentration,
+            transformed, n_features, n_dof, concentration,
             return_grad=return_grad,
         )
 
     return _descent(
-        be, backend, covariances, cost_grad, init, max_iterations, tol, tol_cost
+        covariances, cost_grad, init, max_iterations, tol, tol_cost
     )
 
 
 def frechet_mean_cholesky(
-    covariances: Array,
-    init: Optional[Array] = None,
+    covariances,
+    init=None,
     max_iterations: int = 100,
     tol: float = 1e-3,
-    backend: Union[str, Backend] = "numpy",
-) -> Tuple[Array, dict]:
+):
     r"""Plain Fréchet mean, by the same descent as :func:`rmt_frechet_mean`.
 
     The uncorrected barycentre of the matrices it is given,
@@ -860,25 +823,23 @@ def frechet_mean_cholesky(
     updates). This one exists so that the corrected and uncorrected means of a
     comparison differ *only* by the correction, and not also by the optimiser.
     """
-    be = get_backend_module(backend)
     n_features = covariances.shape[-1]
 
     def cost_grad(transformed, return_grad=True):
         return _plain_cost_grad(
-            be, backend, transformed, n_features, return_grad=return_grad
+            transformed, n_features, return_grad=return_grad
         )
 
     return _descent(
-        be, backend, covariances, cost_grad, init, max_iterations, tol, None
+        covariances, cost_grad, init, max_iterations, tol, None
     )
 
 
 def rmt_corrected_squared_distance(
-    reference: Array,
-    covariances: Array,
+    reference,
+    covariances,
     n_samples: int,
-    backend: Union[str, Backend] = "numpy",
-) -> Array:
+):
     r"""Corrected squared Fisher distance between a fixed SPD matrix and SCMs.
 
     The affine-invariant distance between two SPD matrices, normalised here by
@@ -940,52 +901,50 @@ def rmt_corrected_squared_distance(
     PMLR 235:4403-4415, 2024.
     [arXiv:2405.06558](https://arxiv.org/abs/2405.06558)
     """
-    be = get_backend_module(backend)
-    require_double(covariances, "rmt_corrected_squared_distance")
+    xp = array_namespace(reference, covariances)
+    require_double(covariances, "rmt_corrected_squared_distance", _PRECISION_REASON)
     n_features = covariances.shape[-1]
     concentration = n_features / n_samples
 
-    _, inverse_factor = _cholesky_and_inverse(be, reference)
-    transformed = inverse_factor @ covariances @ be.swapaxes(inverse_factor, -1, -2)
+    _, inverse_factor = _cholesky_and_inverse(reference)
+    transformed = inverse_factor @ covariances @ inverse_factor.mT
 
-    eye = _eye_like(be, backend, n_features, transformed)
-    multi_eye = be.broadcast_to(eye, transformed.shape)
-    one_vec = _ones_like(be, backend, (n_features,), transformed)
+    eye = _eye_like(n_features, transformed)
+    multi_eye = xp.broadcast_to(eye, transformed.shape)
+    one_vec = _ones_like((n_features,), transformed)
 
-    eigenvalues = batched_eigh(backend, transformed)[0]
+    eigenvalues = batched_eigh(transformed)[0]
     # Same pole as in _rmt_cost_grad: the correction divides by
     # (lambda_i - lambda_j)^2 off the diagonal, so two coincident eigenvalues
     # give 0/0. Comparing a matrix with itself whitens to the identity and hits
     # it exactly.
-    eigenvalues = _separate_eigenvalues(be, backend, eigenvalues, n_features)
-    root = be.sqrt(eigenvalues)
+    eigenvalues = _separate_eigenvalues(eigenvalues, n_features)
+    root = xp.sqrt(eigenvalues)
     inverse = 1 / eigenvalues
-    logarithm = be.log(eigenvalues)
+    logarithm = xp.log(eigenvalues)
 
-    diag_l = be.einsum("...i,...ij->...ij", eigenvalues, multi_eye)
-    shifted = batched_eigh(
-        backend,
-        diag_l - be.einsum("...i,...j->...ij", root, root) / n_samples,
+    diag_l = einsum("...i,...ij->...ij", eigenvalues, multi_eye)
+    shifted = batched_eigh(diag_l - einsum("...i,...j->...ij", root, root) / n_samples,
     )[0]
 
-    differences = be.einsum("...i,j->...ij", eigenvalues, one_vec)
-    differences = differences - be.swapaxes(differences, -1, -2)
+    differences = einsum("...i,j->...ij", eigenvalues, one_vec)
+    differences = differences - differences.mT
     correction = (
-        be.einsum(
+        einsum(
             "...i,...ij->...ij",
             eigenvalues,
-            be.log(be.einsum("...i,...j->...ij", eigenvalues, inverse)),
+            xp.log(einsum("...i,...j->...ij", eigenvalues, inverse)),
         )
         - differences
         + multi_eye / 2
     ) / (differences**2 + diag_l)
 
     return (
-        be.einsum("...i,...i->...", logarithm, logarithm) / n_features
-        + 2 * be.mean(logarithm, axis=-1)
-        - 2 / n_features * be.einsum("...i,...ij->...", eigenvalues - shifted, correction)
-        - (1 / concentration - 1) * np.log(1 - concentration) ** 2
+        einsum("...i,...i->...", logarithm, logarithm) / n_features
+        + 2 * xp.mean(logarithm, axis=-1)
+        - 2 / n_features * einsum("...i,...ij->...", eigenvalues - shifted, correction)
+        - (1 / concentration - 1) * math.log(1 - concentration) ** 2
         - 2
         * (1 / concentration - 1)
-        * be.einsum("...i,...i->...", eigenvalues - shifted, inverse * logarithm)
+        * einsum("...i,...i->...", eigenvalues - shifted, inverse * logarithm)
     )

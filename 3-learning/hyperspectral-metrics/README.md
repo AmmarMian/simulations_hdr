@@ -62,7 +62,7 @@ smallest eigenvalue is not reliable, and its logarithm is either a large
 negative number or a NaN — silently. The check is made after the transfer, not
 before: it is the transfer that degrades.
 
-Consequences: no `torch-mps` (Metal has no float64, and `get_data_on_device`
+Consequences: no `torch-mps` (Metal has no float64, and `to_device`
 downgrades without saying so), and **no `jax-*` either** — nothing in this
 repository calls `jax.config.update("jax_enable_x64", True)`, so JAX would
 compute the whole thing in single precision without even a warning. The backend

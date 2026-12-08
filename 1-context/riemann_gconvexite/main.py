@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 
 from hdrlib.core.plot_style import apply_style
 from hdrlib.core.exporter import save_tikz, write_prov_sidecar
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.estimation import tyler_cost
 from hdrlib.core.elliptical import StudentTDistribution, sample_elliptical
 from hdrlib.core.manifolds import HermitianPositiveDefinite
@@ -126,7 +126,8 @@ if __name__ == "__main__":
     os.makedirs(args.storage_path, exist_ok=True)
 
     d = args.n_features
-    manifold = HermitianPositiveDefinite(d, backend_name=args.backend)
+    dev = Device.from_str(args.backend)
+    manifold = HermitianPositiveDefinite(d)
 
     rng = np.random.default_rng(args.seed)
     rotation = np.linalg.qr(rng.standard_normal((d, d)))[0]
@@ -134,19 +135,19 @@ if __name__ == "__main__":
 
     # Spherical data: the true scatter matrix is the identity, which is both
     # the middle of the geodesic and the point the two endpoints surround.
-    distribution = StudentTDistribution(d, dof=args.dof, backend_name=args.backend)
+    distribution = StudentTDistribution(d, dof=args.dof)
     data = to_numpy(
         sample_elliptical(
             args.n_samples,
-            get_data_on_device(np.zeros(d), args.backend),
-            get_data_on_device(np.eye(d), args.backend),
+            to_device(np.zeros(d), dev),
+            to_device(np.eye(d), dev),
             distribution,
             seed=args.seed,
         )
     )
-    data_device = get_data_on_device(data, args.backend)
-    start_device = get_data_on_device(start, args.backend)
-    end_device = get_data_on_device(end, args.backend)
+    data_device = to_device(data, dev)
+    start_device = to_device(start, dev)
+    end_device = to_device(end, dev)
     direction = manifold.log(start_device, end_device)
 
     times = np.linspace(0.0, 1.0, args.n_points)
@@ -154,15 +155,12 @@ if __name__ == "__main__":
         "segment euclidien": np.array([
             tyler_cost(
                 data_device,
-                get_data_on_device((1.0 - t) * start + t * end, args.backend),
-                args.backend,
+                to_device((1.0 - t) * start + t * end, dev),
             )
             for t in times
         ]),
         "géodésique": np.array([
-            tyler_cost(
-                data_device, manifold.exp(start_device, t * direction), args.backend
-            )
+            tyler_cost(data_device, manifold.exp(start_device, t * direction))
             for t in times
         ]),
     }

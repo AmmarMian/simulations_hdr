@@ -194,3 +194,25 @@ def test_adaptive_scm(setup_small):
     stat = ada.compute(X, X_secondary=Xsec)
     assert stat.shape == (100,)
     assert not np.any(np.isnan(stat))
+
+
+# ---------------------------------------------------------------------------
+# 8. Same statistics on every backend (data decides where the code runs)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("backend", ["array-api-strict", "torch-cpu"])
+def test_backends_agree_with_numpy(setup_small, backend):
+    pytest.importorskip("torch") if backend.startswith("torch") else None
+    from hdrlib.core.devices import to_device, to_numpy
+
+    m, M, P = setup_small
+    X = sim.generate_sonar_data_h0(40, m, M, seed=5)
+    Xsec = sim.generate_secondary_data(40, 4 * m, m, M, seed=6)
+
+    def run(dev):
+        put = (lambda a: a) if dev is None else (lambda a: to_device(a, dev))
+        base = det.MNMFRao(m, put(M), put(P))
+        ada = det.AdaptiveSonarDetector(base, est.TwoArrayTylerEstimator(m, tol=0.0, iter_max=8))
+        return to_numpy(ada.compute(put(X), X_secondary=put(Xsec)))
+
+    np.testing.assert_allclose(run(backend), run(None), rtol=1e-9)

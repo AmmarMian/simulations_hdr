@@ -23,12 +23,12 @@ import matplotlib.pyplot as plt
 
 from hdrlib.core.plot_style import apply_style
 from hdrlib.core.exporter import save_tikz, write_prov_sidecar
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.estimation import frechet_mean_affine_invariant
 from hdrlib.core.manifolds import HermitianPositiveDefinite, logm_psd, multiherm
 
 
-def sample_cloud(center, dispersion, n_matrices, manifold, backend, seed):
+def sample_cloud(center, dispersion, n_matrices, manifold, dev, seed):
     """Matrices spread around a centre along random geodesics.
 
     Draws a symmetric tangent vector of unit Riemannian norm at the centre,
@@ -37,29 +37,29 @@ def sample_cloud(center, dispersion, n_matrices, manifold, backend, seed):
     the affine-invariant metric and not in the entries of the matrices.
     """
     rng = np.random.default_rng(seed)
-    center_device = get_data_on_device(center, backend)
+    center_device = to_device(center, dev)
     n_features = center.shape[-1]
 
     cloud = []
     for _ in range(n_matrices):
         noise = rng.standard_normal((n_features, n_features))
         tangent = to_numpy(
-            multiherm(get_data_on_device(noise, backend), backend)
+            multiherm(to_device(noise, dev))
         )
-        tangent_device = get_data_on_device(tangent, backend)
+        tangent_device = to_device(tangent, dev)
         norm = float(manifold.norm(center_device, tangent_device))
         length = dispersion * abs(rng.standard_normal())
-        tangent_device = get_data_on_device(
-            length * tangent / norm, backend
+        tangent_device = to_device(
+            length * tangent / norm, dev
         )
         cloud.append(to_numpy(manifold.exp(center_device, tangent_device)))
     return np.stack(cloud)
 
 
-def log_euclidean_mean(covariances, backend):
+def log_euclidean_mean(covariances, dev):
     """expm of the arithmetic mean of the logarithms — the closed form."""
     logarithms = to_numpy(
-        logm_psd(get_data_on_device(covariances, backend), backend)
+        logm_psd(to_device(covariances, dev))
     )
     values, vectors = np.linalg.eigh(logarithms.mean(axis=0))
     return vectors @ np.diag(np.exp(values)) @ vectors.T
@@ -75,7 +75,7 @@ def harmonic_mean(covariances):
     return np.linalg.inv(np.linalg.inv(covariances).mean(axis=0))
 
 
-def gah_mean(covariances, manifold, backend):
+def gah_mean(covariances, manifold, dev):
     """Midpoint of the geodesic between the arithmetic and harmonic means.
 
     The Fréchet mean of the *symmetrised* Kullback-Leibler divergence. It is the
@@ -86,8 +86,8 @@ def gah_mean(covariances, manifold, backend):
     Computed as the midpoint of the affine-invariant geodesic rather than by the
     usual closed formula, so that what is drawn is the definition itself.
     """
-    arithmetic = get_data_on_device(covariances.mean(axis=0), backend)
-    harmonic = get_data_on_device(harmonic_mean(covariances), backend)
+    arithmetic = to_device(covariances.mean(axis=0), dev)
+    harmonic = to_device(harmonic_mean(covariances), dev)
     tangent = manifold.log(arithmetic, harmonic)
     return to_numpy(manifold.exp(arithmetic, 0.5 * tangent))
 
@@ -167,16 +167,17 @@ if __name__ == "__main__":
     # Constant(s)
     d = 2
 
-    manifold = HermitianPositiveDefinite(d, backend_name=args.backend)
+    dev = Device.from_str(args.backend)
+    manifold = HermitianPositiveDefinite(d)
     spread = np.sqrt(args.condition)
     center = np.diag([spread, 1.0 / spread])
     cloud = sample_cloud(
-        center, args.dispersion, args.n_matrices, manifold, args.backend, args.seed
+        center, args.dispersion, args.n_matrices, manifold, dev, args.seed
     )
 
     frechet, history = frechet_mean_affine_invariant(
-        get_data_on_device(cloud, args.backend),
-        iter_max=args.iter_max, tol=args.tol, backend_name=args.backend,
+        to_device(cloud, dev),
+        iter_max=args.iter_max, tol=args.tol,
     )
     # Insertion order is drawing order, and the dashed log-Euclidean mean is
     # kept last so that it stays visible where it lands on the Fréchet one.
@@ -192,8 +193,8 @@ if __name__ == "__main__":
         "arithmétique": cloud.mean(axis=0),
         "harmonique": harmonic_mean(cloud),
         "de Fréchet": to_numpy(frechet),
-        "\\textsc{gah}": gah_mean(cloud, manifold, args.backend),
-        "log-euclidienne": log_euclidean_mean(cloud, args.backend),
+        "\\textsc{gah}": gah_mean(cloud, manifold, dev),
+        "log-euclidienne": log_euclidean_mean(cloud, dev),
     }
 
     colors = {
@@ -284,8 +285,8 @@ if __name__ == "__main__":
     for name, matrix in means.items():
         distance = float(
             manifold.dist(
-                get_data_on_device(matrix, args.backend),
-                get_data_on_device(center, args.backend),
+                to_device(matrix, dev),
+                to_device(center, dev),
             )
         )
         print(f"  {name:16} det = {np.linalg.det(matrix):7.3f}   "

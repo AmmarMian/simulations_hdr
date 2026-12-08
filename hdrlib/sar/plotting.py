@@ -1,7 +1,8 @@
 import numpy as np
 from matplotlib.image import AxesImage
 import matplotlib.pyplot as plt
-from ..core.backend import Array, get_data_on_device
+from ..core.xp import Array
+from ..core.devices import to_numpy
 
 
 def plot_pauli(sar_data: Array) -> AxesImage:
@@ -20,7 +21,7 @@ def plot_pauli(sar_data: Array) -> AxesImage:
     AxesImage
         The plotted image object thanks to matplotlib
     """
-    sar_data = get_data_on_device(sar_data, "numpy")
+    sar_data = to_numpy(sar_data)
     R = np.abs(sar_data[:, :, 0] - sar_data[:, :, 2])
     G = np.abs(sar_data[:, :, 1])
     B = np.abs(sar_data[:, :, 0] + sar_data[:, :, 2])

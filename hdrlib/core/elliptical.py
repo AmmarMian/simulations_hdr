@@ -1,4 +1,4 @@
-# Real-valued elliptical distributions: backend-agnostic sampling and geometry.
+# Real-valued elliptical distributions: Array API sampling and geometry.
 #
 # Everything here follows the stochastic representation
 #
@@ -9,12 +9,13 @@
 # therefore only has to say how to draw R; the sampler and the isodensity
 # geometry are shared.
 #
-# Backend policy, matching the rest of hdrlib:
-#   * everything that produces *arrays* (draws) goes through the primitives of
-#     hdrlib.core.backend, so it runs on numpy / torch / cupy / jax and lands
-#     on the requested device.  The only randomness primitives assumed are
+# Array policy, matching the rest of hdrlib:
+#   * everything that produces *arrays* (draws) goes through the generators of
+#     hdrlib.core.devices, so it runs on numpy / torch / cupy / jax and lands
+#     on the requested ``device``.  The only randomness primitives assumed are
 #     standard normal and uniform draws, from which chi-squared and gamma
-#     variates are built here.
+#     variates are built here.  Samplers that start from nothing take a
+#     ``device``; ``sample_elliptical`` takes it from its ``scatter`` matrix.
 #   * everything that produces *scalars* (quantiles, moments) is host-side and
 #     uses scipy.  These are O(1) quantities used to place isodensity contours
 #     and to normalise the scale, never in an inner loop, so keeping them on
@@ -28,7 +29,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Optional, Union
+from typing import Optional
 
 import numpy as np
 from scipy.integrate import quad
@@ -36,24 +37,20 @@ from scipy.optimize import brentq
 from scipy.special import gamma as gamma_function
 from scipy.stats import chi2, f as fisher_dist, gamma as gamma_dist, invgamma
 
-from .backend import (
-    Array,
-    Backend,
-    cast_like,
-    get_backend_module,
-    sample_standard_normal,
-    sample_uniform,
-)
+from .devices import DeviceLike, device_of, standard_normal, uniform
+from .xp import array_namespace
+
+Array = object  # any Array API array; kept as an alias for annotations
 
 
 # ---------------------------------------------------------------------------
-# Random primitives built on top of the backend's normal/uniform draws
+# Random primitives built on top of the normal/uniform draws of hdrlib.core.devices
 # ---------------------------------------------------------------------------
 
 def _spawn_seeds(seed: Optional[int], n: int) -> list[Optional[int]]:
     """Derive ``n`` independent seeds from a single one.
 
-    Returning ``None`` when no seed was given preserves the backend's own
+    Returning ``None`` when no seed was given preserves the library's own
     "unseeded" semantics.
     """
     if seed is None:
@@ -65,15 +62,15 @@ def _spawn_seeds(seed: Optional[int], n: int) -> list[Optional[int]]:
 def sample_gamma(
     shape_param: float,
     n_samples: int,
-    backend: Union[str, "Backend"],
+    device: DeviceLike,
     seed: Optional[int] = None,
     scale: float = 1.0,
     max_rounds: int = 40,
 ) -> Array:
-    """Draw gamma variates on any backend, via Marsaglia-Tsang.
+    """Draw gamma variates on any device, via Marsaglia-Tsang.
 
     The algorithm needs only standard normal and uniform draws, which every
-    backend provides, so no per-backend special-function support is required.
+    library provides, so no per-library special-function support is required.
     Rejection is vectorised: a full batch is drawn per round and only the
     still-missing entries are filled in, which converges in a couple of rounds
     since the acceptance rate exceeds 95 percent.
@@ -84,7 +81,8 @@ def sample_gamma(
         Shape ``a`` of the gamma law. Values below 1 are handled by the
         standard boosting trick ``Gamma(a) = Gamma(a+1) * U^(1/a)``.
     n_samples : int
-    backend : str or Backend
+    device : str or Device
+        Where to draw (see :mod:`hdrlib.core.devices`).
     seed : int, optional
     scale : float
         Scale ``theta``; the mean of the result is ``a * theta``.
@@ -93,31 +91,26 @@ def sample_gamma(
 
     Returns
     -------
-    Array of shape (n_samples,) on the requested backend.
+    Array of shape (n_samples,) on *device*.
     """
-    xp = get_backend_module(backend)
-
     if shape_param < 1.0:
         boost_seed, gamma_seed = _spawn_seeds(seed, 2)
         boosted = sample_gamma(
-            shape_param + 1.0, n_samples, backend, seed=gamma_seed, scale=scale
+            shape_param + 1.0, n_samples, device, seed=gamma_seed, scale=scale
         )
-        uniforms = sample_uniform(n_samples, [], backend, seed=boost_seed)
+        uniforms = uniform((n_samples,), device, seed=boost_seed)
         return boosted * uniforms ** (1.0 / shape_param)
 
     d = shape_param - 1.0 / 3.0
-    c = 1.0 / np.sqrt(9.0 * d)
+    c = 1.0 / float(np.sqrt(9.0 * d))
 
     result = None
     filled = None
     seeds = _spawn_seeds(seed, 2 * max_rounds)
     for round_index in range(max_rounds):
-        normals = sample_standard_normal(
-            n_samples, [], backend, seed=seeds[2 * round_index]
-        )
-        uniforms = sample_uniform(
-            n_samples, [], backend, seed=seeds[2 * round_index + 1]
-        )
+        normals = standard_normal((n_samples,), device, seed=seeds[2 * round_index])
+        uniforms = uniform((n_samples,), device, seed=seeds[2 * round_index + 1])
+        xp = array_namespace(normals, uniforms)
         v = (1.0 + c * normals) ** 3
         positive = v > 0
         # Guard the logarithm on the rejected entries; they are masked out below.
@@ -150,31 +143,30 @@ def sample_gamma(
 def sample_chi2(
     df: float,
     n_samples: int,
-    backend: Union[str, "Backend"],
+    device: DeviceLike,
     seed: Optional[int] = None,
 ) -> Array:
-    """Draw chi-squared variates on any backend.
+    """Draw chi-squared variates on any device.
 
     Integer degrees of freedom use the exact sum-of-squared-normals definition,
     which avoids rejection entirely; non-integer ones fall back to the gamma
     sampler through ``chi2_k = 2 * Gamma(k/2)``.
     """
-    xp = get_backend_module(backend)
     if float(df).is_integer():
-        normals = sample_standard_normal(n_samples, [int(df)], backend, seed=seed)
-        return xp.sum(normals**2, axis=-1)
-    return sample_gamma(df / 2.0, n_samples, backend, seed=seed, scale=2.0)
+        normals = standard_normal((n_samples, int(df)), device, seed=seed)
+        return array_namespace(normals).sum(normals**2, axis=-1)
+    return sample_gamma(df / 2.0, n_samples, device, seed=seed, scale=2.0)
 
 
 def sample_uniform_sphere(
     n_samples: int,
     n_features: int,
-    backend: Union[str, "Backend"],
+    device: DeviceLike,
     seed: Optional[int] = None,
 ) -> Array:
     """Draw uniformly on the unit sphere ``S^{d-1}``, shape (n_samples, d)."""
-    xp = get_backend_module(backend)
-    directions = sample_standard_normal(n_samples, [n_features], backend, seed=seed)
+    directions = standard_normal((n_samples, n_features), device, seed=seed)
+    xp = array_namespace(directions)
     norms = xp.sqrt(xp.sum(directions**2, axis=-1))
     return directions / norms[:, None]
 
@@ -211,8 +203,6 @@ class EllipticalDistribution(ABC):
         matrix equals the scatter matrix.  This is what makes distributions
         comparable at fixed scatter matrix; it needs a finite second-order
         moment.
-    backend_name : str or Backend
-        Backend on which draws are produced.
     """
 
     label: str = "elliptical"
@@ -221,12 +211,9 @@ class EllipticalDistribution(ABC):
         self,
         n_features: int,
         normalize: bool = True,
-        backend_name: Union[str, "Backend"] = "numpy",
     ) -> None:
         self.n_features = n_features
         self.normalize = normalize
-        self.backend_name = backend_name
-        self.backend_module = get_backend_module(backend_name)
         self._scale = self._normalisation_scale() if normalize else 1.0
 
     # -- to be provided by subclasses ---------------------------------------
@@ -251,7 +238,9 @@ class EllipticalDistribution(ABC):
         )
 
     @abstractmethod
-    def _sample_standard_modular(self, n_samples: int, seed: Optional[int]) -> Array:
+    def _sample_standard_modular(
+        self, n_samples: int, device: DeviceLike, seed: Optional[int]
+    ) -> Array:
         """Draw the modular variate before the ``E{Q} = d`` rescaling."""
 
     @abstractmethod
@@ -273,9 +262,11 @@ class EllipticalDistribution(ABC):
             )
         return self.n_features / mean
 
-    def sample_modular_variate(self, n_samples: int, seed: Optional[int] = None) -> Array:
-        """Draw ``n_samples`` realisations of ``Q`` on the configured backend."""
-        return self._scale * self._sample_standard_modular(n_samples, seed)
+    def sample_modular_variate(
+        self, n_samples: int, device: DeviceLike, seed: Optional[int] = None
+    ) -> Array:
+        """Draw ``n_samples`` realisations of ``Q`` on *device*."""
+        return self._scale * self._sample_standard_modular(n_samples, device, seed)
 
     def modular_quantile(self, probability: float) -> float:
         """Host-side ``q`` such that ``P(Q <= q) = probability``."""
@@ -285,24 +276,26 @@ class EllipticalDistribution(ABC):
 class CompoundGaussian(EllipticalDistribution):
     r"""Elliptical distribution written as ``x = mu + sqrt(tau) z``.
 
-    Subclasses give the texture ``tau`` twice: as a backend-side sampler for
+    Subclasses give the texture ``tau`` twice: as a device-side sampler for
     draws, and as a frozen ``scipy.stats`` law for the host-side quantiles.
     The modular variate factorises as $\mathcal{R} = \tau \, \chi^2_d$.
     """
 
     @abstractmethod
-    def sample_texture(self, n_samples: int, seed: Optional[int]) -> Array:
-        """Backend-side draw of the texture."""
+    def sample_texture(
+        self, n_samples: int, device: DeviceLike, seed: Optional[int]
+    ) -> Array:
+        """Device-side draw of the texture."""
 
     @abstractmethod
     def texture_law(self):
         """Frozen ``scipy.stats`` law of the texture, for host-side scalars."""
 
-    def _sample_standard_modular(self, n_samples, seed):
+    def _sample_standard_modular(self, n_samples, device, seed):
         texture_seed, chi2_seed = _spawn_seeds(seed, 2)
-        texture = self.sample_texture(n_samples, texture_seed)
+        texture = self.sample_texture(n_samples, device, texture_seed)
         return texture * sample_chi2(
-            self.n_features, n_samples, self.backend_name, seed=chi2_seed
+            self.n_features, n_samples, device, seed=chi2_seed
         )
 
     def _standard_modular_mean(self):
@@ -339,8 +332,8 @@ class GaussianDistribution(EllipticalDistribution):
     def weight_function(self, x, **kwargs):
         return gaussian_weight(x)
 
-    def _sample_standard_modular(self, n_samples, seed):
-        return sample_chi2(self.n_features, n_samples, self.backend_name, seed=seed)
+    def _sample_standard_modular(self, n_samples, device, seed):
+        return sample_chi2(self.n_features, n_samples, device, seed=seed)
 
     def _standard_modular_quantile(self, probability):
         return float(chi2.ppf(probability, df=self.n_features))
@@ -363,9 +356,9 @@ class StudentTDistribution(CompoundGaussian):
 
     label = "t de Student"
 
-    def __init__(self, n_features, dof=3.0, normalize=True, backend_name="numpy"):
+    def __init__(self, n_features, dof=3.0, normalize=True):
         self.dof = float(dof)
-        super().__init__(n_features, normalize, backend_name)
+        super().__init__(n_features, normalize)
 
     def density_generator(self, t):
         return (1 + np.asarray(t) / self.dof) ** (-(self.n_features + self.dof) / 2)
@@ -373,11 +366,9 @@ class StudentTDistribution(CompoundGaussian):
     def weight_function(self, x, **kwargs):
         return student_t_weight_real(x, df=self.dof, n_features=self.n_features)
 
-    def sample_texture(self, n_samples, seed):
-        # tau = nu / w with w ~ chi2_nu, built from the backend chi-squared.
-        return self.dof / sample_chi2(
-            self.dof, n_samples, self.backend_name, seed=seed
-        )
+    def sample_texture(self, n_samples, device, seed):
+        # tau = nu / w with w ~ chi2_nu, built from the chi-squared sampler.
+        return self.dof / sample_chi2(self.dof, n_samples, device, seed=seed)
 
     def texture_law(self):
         return invgamma(a=self.dof / 2, scale=self.dof / 2)
@@ -409,9 +400,9 @@ class KDistribution(CompoundGaussian):
 
     label = "K"
 
-    def __init__(self, n_features, dof=2.0, normalize=True, backend_name="numpy"):
+    def __init__(self, n_features, dof=2.0, normalize=True):
         self.dof = float(dof)
-        super().__init__(n_features, normalize, backend_name)
+        super().__init__(n_features, normalize)
 
     def density_generator(self, t):
         from scipy.special import kv
@@ -425,9 +416,9 @@ class KDistribution(CompoundGaussian):
             x, df=self.dof, n_features=self.n_features
         )
 
-    def sample_texture(self, n_samples, seed):
+    def sample_texture(self, n_samples, device, seed):
         return sample_gamma(
-            self.dof, n_samples, self.backend_name, seed=seed, scale=1.0 / self.dof
+            self.dof, n_samples, device, seed=seed, scale=1.0 / self.dof
         )
 
     def texture_law(self):
@@ -445,21 +436,19 @@ class GeneralizedGaussianDistribution(EllipticalDistribution):
 
     label = "gaussienne généralisée"
 
-    def __init__(
-        self, n_features, shape=0.5, scale=None, normalize=True, backend_name="numpy"
-    ):
+    def __init__(self, n_features, shape=0.5, scale=None, normalize=True):
         self.shape = float(shape)
         # Default scale already gives E{Q} = d, so normalize=False stays
         # comparable to the Gaussian.
         self.scale = float(scale) if scale is not None else self._unit_scale(n_features)
-        super().__init__(n_features, normalize, backend_name)
+        super().__init__(n_features, normalize)
 
     def _unit_scale(self, n_features) -> float:
         s = self.shape
         ratio = gamma_function(n_features / (2 * s)) / gamma_function(
             (n_features + 2) / (2 * s)
         )
-        return 0.5 * (n_features * ratio) ** s
+        return float(0.5 * (n_features * ratio) ** s)
 
     def density_generator(self, t):
         return np.exp(-np.asarray(t) ** self.shape / (2 * self.scale))
@@ -476,11 +465,11 @@ class GeneralizedGaussianDistribution(EllipticalDistribution):
     def _gamma_law(self):
         return gamma_dist(a=self._gamma_shape, scale=2 * self.scale)
 
-    def _sample_standard_modular(self, n_samples, seed):
+    def _sample_standard_modular(self, n_samples, device, seed):
         gammas = sample_gamma(
             self._gamma_shape,
             n_samples,
-            self.backend_name,
+            device,
             seed=seed,
             scale=2 * self.scale,
         )
@@ -510,30 +499,28 @@ def sample_elliptical(
 ) -> Array:
     """Draw from an elliptical distribution via its stochastic representation.
 
-    ``mean`` and ``scatter`` must already live on the distribution's backend;
-    use ``hdrlib.core.backend.get_data_on_device`` if needed.
+    ``mean`` and ``scatter`` must live on the same device; the draws are made
+    there too.
 
     Returns
     -------
-    Array of shape (n_samples, d) on the distribution's backend.
+    Array of shape (n_samples, d) on the device of ``scatter``.
     """
-    xp = distribution.backend_module
-    backend = distribution.backend_name
+    xp = array_namespace(mean, scatter)
+    device = device_of(scatter)
     direction_seed, modular_seed = _spawn_seeds(seed, 2)
 
     cholesky = xp.linalg.cholesky(scatter)
     directions = sample_uniform_sphere(
-        n_samples, distribution.n_features, backend, seed=direction_seed,
+        n_samples, distribution.n_features, device, seed=direction_seed,
     )
-    modular = distribution.sample_modular_variate(n_samples, seed=modular_seed)
-    # Backends do not agree on a default float width — torch draws float32
+    modular = distribution.sample_modular_variate(n_samples, device, seed=modular_seed)
+    # Libraries do not agree on a default float width — torch draws float32
     # while a scatter matrix coming from numpy is float64 — so align the draws
     # on the scatter matrix rather than assuming either.
-    directions = cast_like(directions, scatter, backend)
-    modular = cast_like(modular, scatter, backend)
-    return mean + xp.sqrt(modular)[:, None] * (
-        directions @ xp.swapaxes(cholesky, -1, -2)
-    )
+    directions = xp.astype(directions, scatter.dtype)
+    modular = xp.astype(modular, scatter.dtype)
+    return mean + xp.sqrt(modular)[:, None] * (directions @ cholesky.mT)
 
 
 def isodensity_ellipse(
@@ -544,8 +531,7 @@ def isodensity_ellipse(
 ) -> np.ndarray:
     r"""Centered isodensity curve enclosing a given probability mass.
 
-    Host-side plotting helper: the curve is a small numpy array regardless of
-    the distribution's backend.
+    Host-side plotting helper: the curve is a small numpy array.
 
     Because the density depends on the data only through the quadratic form,
     the curve is the ellipse
@@ -618,7 +604,7 @@ def student_t_weight_real(x, df: float = 3, n_features: int = 1, **kwargs):
 
 def gaussian_weight(x, **kwargs):
     r"""Gaussian weight, $u(t) = 1$ — the fixed point is then the SCM."""
-    return np.ones_like(np.asarray(x))
+    return array_namespace(x).ones_like(x)
 
 
 def generalized_gaussian_weight_real(x, shape: float = 0.5, scale: float = 1.0, **kwargs):
@@ -627,7 +613,7 @@ def generalized_gaussian_weight_real(x, shape: float = 0.5, scale: float = 1.0, 
     From $u(t) = -2 g'(t) / g(t)$ with
     $g(t) = \exp\!\left(-t^s / (2b)\right)$.
     """
-    return shape * np.asarray(x) ** (shape - 1) / scale
+    return shape * x ** (shape - 1) / scale
 
 
 def k_distribution_weight_real(x, df: float = 2, n_features: int = 1, **kwargs):
@@ -644,7 +630,7 @@ def k_distribution_weight_real(x, df: float = 2, n_features: int = 1, **kwargs):
     $K_a'(z) = -K_{a-1}(z) - (a/z) K_a(z)$.
 
     Unlike the other weights this one needs scipy's Bessel function, so it is
-    numpy-only; the fixed-point engine still runs on any backend when given one
+    numpy-only; the fixed-point engine still runs on any array library when given one
     of the closed-form weights above.
     """
     from scipy.special import kv

@@ -14,6 +14,8 @@ requires-python = ">=3.12"
 # What `import hdrlib` itself needs, plus the runner. Anything a single
 # chapter needs and the library does not lives in that chapter's extra below.
 dependencies = [
+    "array-api-compat>=1.16",
+    "array-api-extra>=0.9",
     "matplot2tikz>=0.5.3",
     "matplotlib>=3.10.3",
     "numpy>=2.3.2",
@@ -128,4 +130,5 @@ dev = [
     "plotly>=6.8.0",
     "pytest>=8.3.4",
     "ruff>=0.15.12",
+    "array-api-strict>=2.6",
 ]

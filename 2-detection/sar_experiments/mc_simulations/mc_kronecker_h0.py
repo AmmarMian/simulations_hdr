@@ -19,7 +19,7 @@ import numpy as np
 from rich.progress import BarColumn, Progress, TextColumn, TimeElapsedColumn
 
 
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.simulation import T_vec_logspace
 from hdrlib.sar.simulation import generate_kronecker_data, make_ab_true
 from hdrlib.sar.detectors import ScaleAndShapeKroneckerGLRT
@@ -40,8 +40,8 @@ logger = logging.getLogger(__name__)
 
 def _worker(args):
     trial_data, T_vec, a, b, iter_max, tol_online, tol_offline = args
-    offline_det = ScaleAndShapeKroneckerGLRT(a, b, "numpy", tol=tol_offline, iter_max=iter_max)
-    online_det = OnlineKroneckerDetector(a, b, "numpy", iter_max=iter_max, tol=tol_online)
+    offline_det = ScaleAndShapeKroneckerGLRT(a, b, tol=tol_offline, iter_max=iter_max)
+    online_det = OnlineKroneckerDetector(a, b, iter_max=iter_max, tol=tol_online)
 
     offline = {T: float(to_numpy(offline_det.compute(trial_data[:T]))) for T in T_vec}
     online_raw = online_single_pass(trial_data, T_vec, online_det)
@@ -81,12 +81,13 @@ def _run_pool(data_numpy, T_vec, n_workers, a, b, iter_max, tol_online, tol_offl
 # ---------------------------------------------------------------------------
 
 def _run_batched(data_numpy, T_vec, backend, a, b, iter_max, tol_online, tol_offline):
-    data_device = get_data_on_device(data_numpy, backend)
+    dev = Device.from_str(backend)
+    data_device = to_device(data_numpy, dev)
     T_max = data_numpy.shape[1]
     T_set = set(T_vec)
 
-    offline_det = ScaleAndShapeKroneckerGLRT(a, b, backend, tol=tol_offline, iter_max=iter_max)
-    online_det = OnlineKroneckerDetector(a, b, backend, iter_max=iter_max, tol=tol_online)
+    offline_det = ScaleAndShapeKroneckerGLRT(a, b, tol=tol_offline, iter_max=iter_max)
+    online_det = OnlineKroneckerDetector(a, b, iter_max=iter_max, tol=tol_online)
 
     online_raw, offline_raw = {}, {}
 

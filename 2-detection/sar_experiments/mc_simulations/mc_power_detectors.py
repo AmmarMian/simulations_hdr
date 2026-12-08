@@ -36,7 +36,7 @@ from pathlib import Path
 
 import numpy as np
 
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.simulation import T_vec_logspace
 from hdrlib.core.mc import (
     Progress,
@@ -72,22 +72,22 @@ logger = logging.getLogger(__name__)
 # Detector construction
 # ---------------------------------------------------------------------------
 
-def _build_detectors(a, b, cfg, backend):
+def _build_detectors(a, b, cfg):
     """Return {name: (kind, detector)} with kind in {"offline", "online"}."""
     dets = {
         "SG": ("offline", DeterministicCompoundGaussianGLRT(
-            backend_name=backend, tol=cfg["tol"], iter_max=cfg["iter_max"])),
+            tol=cfg["tol"], iter_max=cfg["iter_max"])),
         "K-SG": ("offline", ScaleAndShapeKroneckerGLRT(
-            a, b, backend, tol=cfg["tol"], iter_max=cfg["iter_max"])),
+            a, b, tol=cfg["tol"], iter_max=cfg["iter_max"])),
         "SG-O": ("online", OnlineDCGDetector(
-            backend_name=backend, h0_step_rule=cfg["step_rule"],
+            h0_step_rule=cfg["step_rule"],
             h0_alpha_0=cfg["alpha_0"], iter_max=cfg["iter_max"], tol=cfg["tol"])),
         "K-SG-O": ("online", OnlineKroneckerDetector(
-            a, b, backend, h0_step_rule=cfg["step_rule"], h0_init_mode=cfg["init_mode"],
+            a, b, h0_step_rule=cfg["step_rule"], h0_init_mode=cfg["init_mode"],
             h0_alpha_0=cfg["alpha_0"], iter_max=cfg["iter_max"], tol=cfg["tol"])),
     }
     if cfg["with_gaussian"]:
-        dets["G"] = ("offline", GaussianGLRT(backend))
+        dets["G"] = ("offline", GaussianGLRT())
     keep = cfg.get("detectors")
     if keep:
         missing = set(keep) - set(dets)
@@ -103,7 +103,7 @@ def _statistics(data, T_vec, a, b, cfg, backend):
     data : (..., T_max, N, p). Offline detectors are evaluated on the first T
     dates; online ones are streamed once and read at each checkpoint.
     """
-    dets = _build_detectors(a, b, cfg, backend)
+    dets = _build_detectors(a, b, cfg)
     out = {}
     for name, (kind, det) in dets.items():
         if kind == "online":
@@ -160,14 +160,15 @@ def _run_pool(data_h0, h1_data, T_vec, n_workers, a, b, cfg, storage_path=None):
 # ---------------------------------------------------------------------------
 
 def _run_batched(data_h0, h1_data, T_vec, backend, a, b, cfg, storage_path=None):
+    dev = Device.from_str(backend)
     logger.info(f"Starting batched power computation on {backend}...")
     with Progress(storage_path, 1 + len(T_vec),
                   description="H0 + H1 per T", unit="blocks") as progress:
-        h0 = _statistics(get_data_on_device(data_h0, backend), T_vec, a, b, cfg, backend)
+        h0 = _statistics(to_device(data_h0, dev), T_vec, a, b, cfg, backend)
         progress.step()
         h1 = {}
         for T in T_vec:
-            stats_T = _statistics(get_data_on_device(h1_data[T], backend), [T], a, b, cfg, backend)
+            stats_T = _statistics(to_device(h1_data[T], dev), [T], a, b, cfg, backend)
             for name, d in stats_T.items():
                 h1.setdefault(name, {})[T] = d[T]
             progress.step()

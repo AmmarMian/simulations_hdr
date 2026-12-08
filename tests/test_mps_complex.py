@@ -8,9 +8,10 @@ import numpy as np
 import pytest
 import torch
 
-from hdrlib.core.backend import Backend, batched_inv, get_data_on_device, to_numpy
+from hdrlib.core.devices import to_device, to_numpy
+from hdrlib.core.xp import batched_inv
 
-from conftest import CPU_BACKEND_PARAMS, jax_metal_available
+from tests.conftest import CPU_BACKEND_PARAMS, jax_metal_available
 
 requires_mps = pytest.mark.skipif(
     not torch.backends.mps.is_available(), reason="MPS not available"
@@ -34,7 +35,7 @@ def test_batched_inv_is_an_inverse(backend_name, dtype):
     if dtype == np.float32:
         S = S.real.astype(np.float32).copy()
         S += 5 * np.eye(S.shape[-1], dtype=np.float32)
-    X = get_data_on_device(S, backend_name)
+    X = to_device(S, backend_name)
     iX = to_numpy(batched_inv(X))
     assert iX.dtype == S.dtype
     eye = np.broadcast_to(np.eye(S.shape[-1]), S.shape)
@@ -53,7 +54,7 @@ def test_batched_inv_is_an_inverse(backend_name, dtype):
 def test_mps_downcasts_64bit_types(src, expected):
     x = np.ones((3, 3), dtype=src)
     for data in (x, torch.from_numpy(x)):  # from numpy and from a CPU tensor
-        t = get_data_on_device(data, "torch-mps")
+        t = to_device(data, "torch-mps")
         assert t.device.type == "mps"
         assert t.dtype == expected
 
@@ -61,7 +62,7 @@ def test_mps_downcasts_64bit_types(src, expected):
 @pytest.mark.skipif(not jax_metal_available(), reason="jax-metal not available")
 def test_jax_metal_still_rejects_complex():
     with pytest.raises(TypeError, match="does not support complex"):
-        get_data_on_device(np.ones((2, 2), dtype=np.complex64), "jax-metal")
+        to_device(np.ones((2, 2), dtype=np.complex64), "jax-metal")
 
 
 # ── SAR detectors: torch-mps against torch-cpu ────────────────────────────────
@@ -75,55 +76,53 @@ def _sits(T=3, H=12, W=12, p=3, seed=1):
 
 
 def _run_offline(make_detector, backend):
-    from hdrlib.core.hardware_ressources import ImageRessourceManager
+    from hdrlib.core.tiling import TiledImageProcessor
 
     data = np.ascontiguousarray(_sits().transpose(0, 3, 1, 2))  # (T, p, H, W)
-    manager = ImageRessourceManager(
-        data, 5, 1, make_detector(backend).compute, backend=backend,
-        splitting=(1, 1), verbose=0,
+    processor = TiledImageProcessor(
+        data, 5, 1, make_detector().compute, backend, splitting=(1, 1), verbose=0,
     )
-    return to_numpy(manager.process_all_data())
+    return to_numpy(processor.run())
 
 
 def _run_online(make_detector, backend):
-    from hdrlib.core.hardware_ressources import OnlineImageResourceManager
+    from hdrlib.core.tiling import OnlineTiledImageProcessor
 
-    manager = OnlineImageResourceManager(
-        _sits(), window_size=5, stride=1, detector=make_detector(backend),
-        backend=backend, splitting=(1, 1), verbose=0,
+    processor = OnlineTiledImageProcessor(
+        _sits(), window_size=5, stride=1, detector=make_detector(), device=backend,
+        splitting=(1, 1), verbose=0,
     )
-    return to_numpy(manager.process_all_data())
+    return to_numpy(processor.run())
 
 
-def _gaussian(b):
+def _gaussian():
     from hdrlib.sar.detectors import GaussianGLRT
-    return GaussianGLRT(b)
+    return GaussianGLRT()
 
 
-def _dcg(b):
+def _dcg():
     from hdrlib.sar.detectors import DeterministicCompoundGaussianGLRT
-    return DeterministicCompoundGaussianGLRT(b, verbosity=False, iter_max=10)
+    return DeterministicCompoundGaussianGLRT(verbosity=False, iter_max=10)
 
 
-def _kron(b):
+def _kron():
     from hdrlib.sar.detectors import ScaleAndShapeKroneckerGLRT
-    return ScaleAndShapeKroneckerGLRT(a=3, b=1, backend_name=str(b), iter_max=5,
-                                      tol=1e-4, verbosity=False)
+    return ScaleAndShapeKroneckerGLRT(a=3, b=1, iter_max=5, tol=1e-4, verbosity=False)
 
 
-def _gaussian_online(b):
+def _gaussian_online():
     from hdrlib.sar.detectors import OnlineGaussianGLRT
-    return OnlineGaussianGLRT(b)
+    return OnlineGaussianGLRT()
 
 
-def _dcg_online(b):
+def _dcg_online():
     from hdrlib.sar.detection_online import OnlineDCGDetector
-    return OnlineDCGDetector(backend_name=str(b), iter_max=5, tol=1e-4)
+    return OnlineDCGDetector(iter_max=5, tol=1e-4)
 
 
-def _kron_online(b):
+def _kron_online():
     from hdrlib.sar.detection_online import OnlineKroneckerDetector
-    return OnlineKroneckerDetector(a=3, b=1, backend_name=str(b), iter_max=5, tol=1e-4)
+    return OnlineKroneckerDetector(a=3, b=1, iter_max=5, tol=1e-4)
 
 
 @requires_mps
@@ -136,8 +135,8 @@ def _kron_online(b):
     (_run_online, _kron_online),
 ], ids=["gaussian", "dcg", "kronecker", "gaussian-online", "dcg-online", "kronecker-online"])
 def test_sar_detector_mps_matches_cpu(run, make_detector):
-    ref = run(make_detector, Backend.from_str("torch-cpu"))
-    out = run(make_detector, Backend.from_str("torch-mps"))
+    ref = run(make_detector, "torch-cpu")
+    out = run(make_detector, "torch-mps")
     assert out.shape == ref.shape
     assert np.isfinite(out).all()
     scale = np.abs(ref).max()
@@ -161,13 +160,12 @@ def test_kronecker_mps_path_matches_cpu():
     tau = rng.uniform(0.5, 2.0, (5, 2, N, 1)).astype(np.float32)
 
     def run(bn):
-        Xd, Ad, Bd, td = (get_data_on_device(v, bn) for v in (X, A, B, tau))
-        M = Xd.reshape(*Xd.shape[:-1], a, b).swapaxes(-1, -2)
-        step = ek._kronecker_mm_step(M, Ad, Bd, N, a, b, bn)
-        quad = ek._kronecker_quadratic_forms(M, batched_inv(Ad), batched_inv(Bd), bn)
-        manifold = KroneckerHermitianPositiveScaledGaussian(a, b, N, backend_name=bn)
-        grad = ek._rgrad_kronecker_scaled_gaussian(
-            Xd, Ad, Bd, td, manifold, manifold.be, a, b, bn)
+        Xd, Ad, Bd, td = (to_device(v, bn) for v in (X, A, B, tau))
+        M = Xd.reshape(*Xd.shape[:-1], a, b).mT
+        step = ek._kronecker_mm_step(M, Ad, Bd, N, a, b)
+        quad = ek._kronecker_quadratic_forms(M, batched_inv(Ad), batched_inv(Bd))
+        manifold = KroneckerHermitianPositiveScaledGaussian(a, b, N)
+        grad = ek._rgrad_kronecker_scaled_gaussian(Xd, Ad, Bd, td, manifold, a, b)
         return [to_numpy(v) for v in (*step, quad, *grad)]
 
     names = ["A_new", "B_new", "Q", "r_A", "r_B", "r_tau"]

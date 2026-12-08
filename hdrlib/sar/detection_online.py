@@ -1,21 +1,20 @@
 # Online change detection for scaled Gaussian model
 # Author: Ammar Mian
 
-from dataclasses import dataclass
-from typing import Union, Tuple, Any
+from __future__ import annotations
 
-from ..core.backend import (
-    batched_inv,
-    Backend,
-    Array,
-    get_backend_module,
-    get_data_on_device,
-)
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Tuple, Any
+
+from ..core.xp import array_namespace, batched_inv, einsum
 from ..core.detection import OnlineDetector
 from ..core.estimation import ScaledGaussianNaturalGradientEstimator
 from .estimation_online import OnlineScaledGaussianEstimator, OnlineKroneckerEstimator
 from .estimation_kronecker import kronecker_mm_h1, _kronecker_quadratic_forms
 from .detectors import _tyler_matandtext_fixed_point
+
+if TYPE_CHECKING:
+    from ..core.xp import Array
 
 
 # -----------------------------------------------------------------------
@@ -71,8 +70,6 @@ class OnlineDCGDetector(OnlineDetector):
 
     Parameters
     ----------
-    backend_name : str or Backend
-        Backend specification. By default 'numpy'.
     h0_alpha_0 : float
         Initial Armijo step size for the online H0 estimator. By default 0.1.
     h0_max_backtracks : int
@@ -83,7 +80,6 @@ class OnlineDCGDetector(OnlineDetector):
 
     def __init__(
         self,
-        backend_name: Union[str, Backend] = "numpy",
         h0_alpha_0: float = 0.1,
         h0_max_backtracks: int = 5,
         iter_max: int = 200,
@@ -91,8 +87,6 @@ class OnlineDCGDetector(OnlineDetector):
         h0_step_rule: str = "armijo",
         **h1_kwargs,
     ):
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
         self.h0_step_rule = h0_step_rule
         self.h0_alpha_0 = h0_alpha_0
         self.h0_max_backtracks = h0_max_backtracks
@@ -100,7 +94,7 @@ class OnlineDCGDetector(OnlineDetector):
         self.tol = tol
         self.state = None
         self._h1_estimator = ScaledGaussianNaturalGradientEstimator(
-            backend_name=backend_name, iter_max=iter_max, tol=tol, **h1_kwargs
+            iter_max=iter_max, tol=tol, **h1_kwargs
         )
 
     def initialize(self, X: Array) -> Array:
@@ -116,7 +110,7 @@ class OnlineDCGDetector(OnlineDetector):
         Array of shape (...)
             Initial DCG statistic (should be ~0 with only 2 dates)
         """
-        X = get_data_on_device(X, self.backend_name)
+        xp = array_namespace(X)
         assert X.shape[-3] == 2, "Initialize expects exactly 2 time steps"
 
         n_samples = X.shape[-2]
@@ -130,7 +124,6 @@ class OnlineDCGDetector(OnlineDetector):
             armijo_max_backtracks=self.h0_max_backtracks,
             iter_max=self.iter_max,
             tol=self.tol,
-            backend_name=self.backend_name,
         )
         X_0 = X[..., 0, :, :]  # (..., n, p)
         X_1 = X[..., 1, :, :]  # (..., n, p)
@@ -156,17 +149,16 @@ class OnlineDCGDetector(OnlineDetector):
         # from the same 13 samples.
         Sigma_h0 = _tyler_matandtext_fixed_point(
             X[..., :2, :, :], tol=self.tol, iter_max=max(50, self.iter_max),
-            backend_name=self.backend_name,
         )
         # The estimator's manifold is SHPD: rescale to det = 1 and let tau
         # carry the scale. The likelihood is invariant under the joint change.
-        log_det = self.be.real(self.be.linalg.slogdet(Sigma_h0)[1])
-        Sigma_h0 = Sigma_h0 * self.be.exp(-log_det / n_features)[..., None, None]
+        log_det = xp.real(xp.linalg.slogdet(Sigma_h0)[1])
+        Sigma_h0 = Sigma_h0 * xp.exp(-log_det / n_features)[..., None, None]
         i_Sigma = batched_inv(Sigma_h0)
-        q = self.be.real(self.be.einsum(
-            "...tni,...ij,...tnj->...tn", X[..., :2, :, :].conj(), i_Sigma,
+        q = xp.real(einsum(
+            "...tni,...ij,...tnj->...tn", xp.conj(X[..., :2, :, :]), i_Sigma,
             X[..., :2, :, :]))
-        tau_h0 = (self.be.sum(q, axis=-2) / (2 * n_features))[..., None]
+        tau_h0 = (xp.sum(q, axis=-2) / (2 * n_features))[..., None]
         h0_estimator.set_state(Sigma_h0, tau_h0, 2)
 
         scatter_h0 = self._scatter(X_0) + self._scatter(X_1)
@@ -212,8 +204,6 @@ class OnlineDCGDetector(OnlineDetector):
         Tuple[Array, OnlineDCGDetectorState]
             (Updated GLRT statistic, updated state)
         """
-        X = get_data_on_device(X, self.backend_name)
-
         # H0: one step of the online estimator, then fold the new date into
         # the sufficient statistic. L0 is NOT accumulated -- it is recomputed
         # below from S and the estimate as it stands now.
@@ -244,7 +234,7 @@ class OnlineDCGDetector(OnlineDetector):
 
         Indexed so that ``tr(Sigma^-1 S_n)`` recovers ``x_n^H Sigma^-1 x_n``.
         """
-        return self.be.einsum("...ni,...nj->...nij", X, X.conj())
+        return einsum("...ni,...nj->...nij", X, array_namespace(X).conj(X))
 
     def _log_lik_h0_pooled(
         self, scatter: Array, n_times: int, Sigma: Array, tau: Array
@@ -261,16 +251,17 @@ class OnlineDCGDetector(OnlineDetector):
         makes the H0 term match the offline statistic while the detector still
         sees one date at a time.
         """
+        xp = array_namespace(scatter, Sigma, tau)
         n_features = Sigma.shape[-1]
         n_samples = tau.shape[-2]
         i_Sigma = batched_inv(Sigma)
-        quad = self.be.real(
-            self.be.einsum("...ij,...nji->...n", i_Sigma, scatter))  # (..., n)
-        log_det = self.be.real(self.be.linalg.slogdet(Sigma)[1])  # (...)
+        quad = xp.real(
+            einsum("...ij,...nji->...n", i_Sigma, scatter))  # (..., n)
+        log_det = xp.real(xp.linalg.slogdet(Sigma)[1])  # (...)
         tau_flat = tau[..., 0]
         total = (n_times * n_samples * log_det
-                 + n_times * n_features * self.be.sum(self.be.log(tau_flat), axis=-1)
-                 + self.be.sum(quad / tau_flat, axis=-1))
+                 + n_times * n_features * xp.sum(xp.log(tau_flat), axis=-1)
+                 + xp.sum(quad / tau_flat, axis=-1))
         return 0.5 * total
 
     def _compute_log_likelihood(self, X: Array, Sigma: Array, tau: Array) -> Array:  # noqa: E501
@@ -291,11 +282,12 @@ class OnlineDCGDetector(OnlineDetector):
             both estimators reach their respective MLEs (Mahalanobis q/tau→p
             cancels; log|Sigma| and p*log(tau) terms match the offline).
         """
+        xp = array_namespace(X, Sigma, tau)
         n_features = X.shape[-1]
 
         i_Sigma = batched_inv(Sigma)
-        q = self.be.real(
-            self.be.einsum("...ni,...ij,...nj->...n", X.conj(), i_Sigma, X)
+        q = xp.real(
+            einsum("...ni,...ij,...nj->...n", xp.conj(X), i_Sigma, X)
         )  # (..., n)
 
         # Honest log-det, as OnlineKroneckerDetector._compute_log_likelihood
@@ -309,10 +301,10 @@ class OnlineDCGDetector(OnlineDetector):
         # moving the log-det alone, while q and τ still come from the
         # det-normalised Σ, adds a spurious N·p·log(p/Tr Σ) per date — about
         # -264 per date at p=12, N=13, Tr Σ ≈ 65.
-        log_det_sigma = self.be.real(self.be.linalg.slogdet(Sigma)[1])  # (...)
+        log_det_sigma = xp.real(xp.linalg.slogdet(Sigma)[1])  # (...)
         tau_flat = tau[..., 0]  # (..., n)
-        L = n_features * self.be.log(tau_flat) + log_det_sigma[..., None] + q / tau_flat
-        return 0.5 * self.be.sum(L, axis=-1)
+        L = n_features * xp.log(tau_flat) + log_det_sigma[..., None] + q / tau_flat
+        return 0.5 * xp.sum(L, axis=-1)
 
 
 # -----------------------------------------------------------------------
@@ -372,8 +364,6 @@ class OnlineKroneckerDetector(OnlineDetector):
     ----------
     a, b : int
         Sizes of the Kronecker factors (p = a*b).
-    backend_name : str or Backend
-        Backend specification. By default 'numpy'.
     h0_alpha_0 : float
         Initial step size for the H0 online estimator. By default 0.1.
     h0_max_backtracks : int
@@ -388,7 +378,6 @@ class OnlineKroneckerDetector(OnlineDetector):
         self,
         a: int,
         b: int,
-        backend_name: Union[str, "Backend"] = "numpy",
         h0_alpha_0: float = 0.1,
         h0_max_backtracks: int = 5,
         iter_max: int = 30,
@@ -398,8 +387,6 @@ class OnlineKroneckerDetector(OnlineDetector):
     ):
         self.a = a
         self.b = b
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
         self.h0_step_rule = h0_step_rule
         self.h0_init_mode = h0_init_mode
         self.h0_alpha_0 = h0_alpha_0
@@ -420,7 +407,6 @@ class OnlineKroneckerDetector(OnlineDetector):
         Array of shape (...)
             Initial Kronecker GLRT statistic.
         """
-        X = get_data_on_device(X, self.backend_name)
         assert X.shape[-3] == 2, "Initialize expects exactly 2 time steps"
 
         n_samples = X.shape[-2]
@@ -433,7 +419,6 @@ class OnlineKroneckerDetector(OnlineDetector):
             armijo_max_backtracks=self.h0_max_backtracks,
             iter_max=self.iter_max,
             tol=self.tol,
-            backend_name=self.backend_name,
         )
 
         X_0 = X[..., 0, :, :]  # (..., N, p)
@@ -477,8 +462,6 @@ class OnlineKroneckerDetector(OnlineDetector):
         Tuple[Array, OnlineKroneckerDetectorState]
             (Updated GLRT statistic, updated state)
         """
-        X = get_data_on_device(X, self.backend_name)
-
         # H0: one natural gradient step, then fold the new date into the
         # sufficient statistic. L0 is recomputed below, not accumulated.
         A_h0, B_h0, tau_h0 = state.h0_estimator.update(X)
@@ -514,27 +497,29 @@ class OnlineKroneckerDetector(OnlineDetector):
         per sample that never grows with T.
         """
         a, b = self.a, self.b
-        M = X.reshape(*X.shape[:-1], a, b).swapaxes(-1, -2)  # (..., N, b, a)
-        return self.be.einsum("...nbi,...ncj->...nijbc", M, M.conj())
+        xp = array_namespace(X)
+        M = xp.reshape(X, (*X.shape[:-1], a, b)).mT  # (..., N, b, a)
+        return einsum("...nbi,...ncj->...nijbc", M, xp.conj(M))
 
     def _log_lik_h0_pooled(
         self, scatter: Array, n_times: int, A: Array, B: Array, tau: Array
     ) -> Array:
         """H0 log-likelihood over every date seen so far, at the current estimate."""
+        xp = array_namespace(scatter, A, B, tau)
         a, b = self.a, self.b
         p = a * b
         n_samples = tau.shape[-2]
         iA = batched_inv(A)
         iB = batched_inv(B)
-        quad = self.be.real(
-            self.be.einsum("...ik,...jl,...niklj->...n", iA, iB, scatter))
-        log_det_A = self.be.real(self.be.linalg.slogdet(A)[1])
-        log_det_B = self.be.real(self.be.linalg.slogdet(B)[1])
+        quad = xp.real(
+            einsum("...ik,...jl,...niklj->...n", iA, iB, scatter))
+        log_det_A = xp.real(xp.linalg.slogdet(A)[1])
+        log_det_B = xp.real(xp.linalg.slogdet(B)[1])
         log_det_kron = b * log_det_A + a * log_det_B
         tau_flat = tau[..., 0]
         total = (n_times * n_samples * log_det_kron
-                 + n_times * p * self.be.sum(self.be.log(tau_flat), axis=-1)
-                 + self.be.sum(quad / tau_flat, axis=-1))
+                 + n_times * p * xp.sum(xp.log(tau_flat), axis=-1)
+                 + xp.sum(quad / tau_flat, axis=-1))
         return 0.5 * total
 
     def _compute_h1_log_likelihood(self, X: Array) -> Array:
@@ -552,7 +537,6 @@ class OnlineKroneckerDetector(OnlineDetector):
         A_t, B_t, tau_t = kronecker_mm_h1(
             X_t, self.a, self.b,
             tol=self.tol, iter_max=self.iter_max,
-            backend_name=self.backend_name,
         )
         # Squeeze T=1 dimension: (..., 1, a, a) → (..., a, a)
         A_sq = A_t[..., 0, :, :]
@@ -579,18 +563,19 @@ class OnlineKroneckerDetector(OnlineDetector):
         -------
         Array of shape (...)
         """
+        xp = array_namespace(X, A, B, tau)
         a, b = self.a, self.b
         p = a * b
 
-        M_i = X.reshape(*X.shape[:-1], a, b).swapaxes(-1, -2)  # (..., N, b, a)
+        M_i = xp.reshape(X, (*X.shape[:-1], a, b)).mT  # (..., N, b, a)
         iA = batched_inv(A)
         iB = batched_inv(B)
-        Q = _kronecker_quadratic_forms(M_i, iA, iB, self.backend_name)  # (..., N)
+        Q = _kronecker_quadratic_forms(M_i, iA, iB)  # (..., N)
 
-        log_det_A = self.be.real(self.be.linalg.slogdet(A)[1])  # (...,)
-        log_det_B = self.be.real(self.be.linalg.slogdet(B)[1])  # (...,)
+        log_det_A = xp.real(xp.linalg.slogdet(A)[1])  # (...,)
+        log_det_B = xp.real(xp.linalg.slogdet(B)[1])  # (...,)
         log_det_kron = b * log_det_A + a * log_det_B  # (...,)
 
         tau_flat = tau[..., 0]  # (..., N)
-        L = p * self.be.log(tau_flat) + log_det_kron[..., None] + Q / tau_flat
-        return 0.5 * self.be.sum(L, axis=-1)
+        L = p * xp.log(tau_flat) + log_det_kron[..., None] + Q / tau_flat
+        return 0.5 * xp.sum(L, axis=-1)

@@ -20,7 +20,7 @@ import numpy as np
 from rich.progress import BarColumn, Progress, TextColumn, TimeElapsedColumn
 
 
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.simulation import T_vec_logspace, generate_gaussian_data, make_sigma_true
 from hdrlib.sar.simulation import generate_gaussian_data_h1
 from hdrlib.sar.detectors import GaussianGLRT
@@ -49,8 +49,8 @@ logger = logging.getLogger(__name__)
 def _worker_h0(args):
     """H0 worker: one trial, all T checkpoints."""
     trial_data, T_vec = args
-    offline = GaussianGLRT("numpy")
-    online = OnlineGaussianGLRT("numpy")
+    offline = GaussianGLRT()
+    online = OnlineGaussianGLRT()
 
     off = {T: float(to_numpy(offline.compute(trial_data[:T]))) for T in T_vec}
     on_raw = online_single_pass(trial_data, T_vec, online)
@@ -60,8 +60,8 @@ def _worker_h0(args):
 
 def _worker_h1_at_T(trial_data):
     """H1 worker: one trial at a single T (trial_data has exactly T dates)."""
-    offline = GaussianGLRT("numpy")
-    online = OnlineGaussianGLRT("numpy")
+    offline = GaussianGLRT()
+    online = OnlineGaussianGLRT()
     off = float(to_numpy(offline.compute(trial_data)))
     on = float(to_numpy(online_run(trial_data, online)))
     return on, off
@@ -135,13 +135,14 @@ def _run_pool(data_h0, T_vec, n_workers, change_fraction, n_samples, n_features,
 
 def _run_batched(data_h0, T_vec, backend, change_fraction, n_samples, n_features,
                  Sigma_1, Sigma_2, seed):
-    dh0 = get_data_on_device(data_h0, backend)
+    dev = Device.from_str(backend)
+    dh0 = to_device(data_h0, dev)
     T_max = data_h0.shape[1]
     T_set = set(T_vec)
     n_trials = data_h0.shape[0]
 
-    offline = GaussianGLRT(backend)
-    online = OnlineGaussianGLRT(backend)
+    offline = GaussianGLRT()
+    online = OnlineGaussianGLRT()
 
     # --- H0 ---
     h0_on_raw, h0_off_raw = {}, {}
@@ -187,7 +188,7 @@ def _run_batched(data_h0, T_vec, backend, change_fraction, n_samples, n_features
                 n_trials, T, n_samples, n_features, Sigma_1, Sigma_2,
                 seed=seed, n_change_dates=n_change,
             )
-            dh1 = get_data_on_device(data_h1_T, backend)
+            dh1 = to_device(data_h1_T, dev)
             h1_off_raw[T] = to_numpy(offline.compute(dh1))
             h1_on_raw[T] = to_numpy(online_run(dh1, online))
             progress.advance(task)

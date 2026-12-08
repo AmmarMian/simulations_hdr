@@ -17,26 +17,21 @@
 # work that never touches the data on the device: reading a .mat file, and a
 # 16x16 assignment problem on the label numbering.
 
-from typing import Callable, Optional, Tuple, Union
+from typing import Optional, Tuple
 
 import numpy as np
 
-from ..core.backend import (
-    batched_inv,
-    Array,
-    Backend,
+from ..core.devices import device_of, to_device, to_numpy, uniform
+from ..core.manifolds import logm_psd, sqrtm_invsqrtm_psd
+from ..core.xp import (
+    array_namespace,
     batched_eigh,
-    cast_like,
-    concatenate,
-    get_backend_module,
-    get_data_on_device,
-    masked_set,
-    require_double as _require_double,
-    sample_uniform,
-    to_numpy,
+    batched_inv,
+    device,
+    einsum,
+    require_double,
     to_scalar,
 )
-from ..core.manifolds import logm_psd, sqrtm_invsqrtm_psd
 from .rmt import (
     analytical_shrinkage,
     frechet_mean_cholesky,
@@ -59,9 +54,7 @@ __all__ = [
 ]
 
 
-def squared_fisher_distance(
-    reference: Array, covariances: Array, backend: Union[str, Backend] = "numpy"
-) -> Array:
+def squared_fisher_distance(reference, covariances):
     r"""Squared affine-invariant distance from one SPD matrix to a set of them.
 
     $$
@@ -82,15 +75,15 @@ def squared_fisher_distance(
     :func:`~hdrlib.learning.rmt.rmt_corrected_squared_distance`, which it is
     compared against, so that the two are on the same scale.
     """
-    be = get_backend_module(backend)
+    xp = array_namespace(reference, covariances)
     n_features = covariances.shape[-1]
-    inverse_factor = batched_inv(be.linalg.cholesky(reference))
-    transformed = inverse_factor @ covariances @ be.swapaxes(inverse_factor, -1, -2)
+    inverse_factor = batched_inv(xp.linalg.cholesky(reference))
+    transformed = inverse_factor @ covariances @ inverse_factor.mT
     # batched_eigh rather than linalg.eigvalsh: on CUDA the latter reaches a
     # cuSOLVER path that refuses batches this routine is routinely given.
-    eigenvalues, _ = batched_eigh(backend, transformed)
-    logarithms = be.log(eigenvalues)
-    return be.einsum("...i,...i->...", logarithms, logarithms) / n_features
+    eigenvalues, _ = batched_eigh(transformed)
+    logarithms = xp.log(eigenvalues)
+    return einsum("...i,...i->...", logarithms, logarithms) / n_features
 
 
 # ── the two estimator families ────────────────────────────────────────────────
@@ -106,34 +99,45 @@ def squared_fisher_distance(
 # function of the windows, and it was being asked the same question repeatedly.
 
 
+def _members(points, labels, cluster):
+    """The rows of ``points`` whose host-side label is ``cluster``.
+
+    The labels of :func:`riemannian_kmeans` live on the host: they are drawn by
+    a NumPy generator and they steer Python control flow. The members are
+    therefore selected by an integer index placed next to the data, which every
+    array library accepts, rather than by a boolean mask, whose shape depends on
+    the values.
+    """
+    xp = array_namespace(points)
+    index = to_device(np.flatnonzero(labels == cluster), device_of(points))
+    return xp.take(points, index, axis=0)
+
+
 def _plain_centroid_factory(shrinkage: Optional[str]):
     """Estimator, centroid and distance of a two-step method: regularise, then average."""
 
-    def estimate(windows, backend):
+    def estimate(windows):
         if shrinkage is None:
-            return scm(windows, backend)
+            return scm(windows)
         if shrinkage == "lw":
-            return ledoit_wolf_linear(windows, backend)
+            return ledoit_wolf_linear(windows)
         if shrinkage == "lwnl":
-            return analytical_shrinkage(windows, backend, shrink=0)
+            return analytical_shrinkage(windows, shrink=0)
         raise ValueError(f"unknown shrinkage {shrinkage!r}")
 
-    def centroids(
-        windows, covariances, labels, classes, n_samples, backend, max_iterations
-    ):
+    def centroids(windows, covariances, labels, classes, n_samples, max_iterations):
         out = []
         for cluster in classes:
-            member = labels == cluster
             out.append(
                 frechet_mean_cholesky(
-                    covariances[member], max_iterations=max_iterations,
-                    backend=backend,
+                    _members(covariances, labels, cluster),
+                    max_iterations=max_iterations,
                 )[0]
             )
         return out
 
-    def distances(centre, covariances, n_samples, backend):
-        return squared_fisher_distance(centre, covariances, backend)
+    def distances(centre, covariances, n_samples):
+        return squared_fisher_distance(centre, covariances)
 
     return estimate, centroids, distances
 
@@ -141,33 +145,28 @@ def _plain_centroid_factory(shrinkage: Optional[str]):
 def _rmt_centroid_factory():
     """Estimator, centroid and distance of the corrected method."""
 
-    def estimate(windows, backend):
-        return scm(windows, backend)
+    def estimate(windows):
+        return scm(windows)
 
-    def centroids(
-        windows, covariances, labels, classes, n_samples, backend, max_iterations
-    ):
+    def centroids(windows, covariances, labels, classes, n_samples, max_iterations):
         out = []
         for cluster in classes:
-            member = labels == cluster
             # Warm start on the plain mean of the cluster's SCMs: the corrected
             # descent has no closed-form optimality condition, so a decent
             # starting point saves most of its iterations.
             warm = frechet_mean_cholesky(
-                covariances[member], max_iterations=20, backend=backend
+                _members(covariances, labels, cluster), max_iterations=20
             )[0]
             out.append(
                 rmt_frechet_mean(
-                    windows[member], init=warm, max_iterations=max_iterations,
-                    backend=backend,
+                    _members(windows, labels, cluster), init=warm,
+                    max_iterations=max_iterations,
                 )[0]
             )
         return out
 
-    def distances(centre, covariances, n_samples, backend):
-        return rmt_corrected_squared_distance(
-            centre, covariances, n_samples, backend
-        )
+    def distances(centre, covariances, n_samples):
+        return rmt_corrected_squared_distance(centre, covariances, n_samples)
 
     return estimate, centroids, distances
 
@@ -225,7 +224,7 @@ def _revive_empty_clusters(labels, distances, n_clusters):
 
 
 def riemannian_kmeans(
-    windows: Array,
+    windows,
     n_clusters: int,
     method: str = "SCM",
     n_init: int = 10,
@@ -234,9 +233,8 @@ def riemannian_kmeans(
     mean_iterations: int = 50,
     revive_empty: bool = True,
     seed: int = 42,
-    backend: Union[str, Backend] = "numpy",
     verbose: bool = False,
-) -> Tuple[np.ndarray, float]:
+) -> Tuple[np.ndarray, float, list]:
     r"""K-means on the cone, alternating assignment and Fréchet re-estimation.
 
     Lloyd's algorithm with the Euclidean distance and arithmetic mean replaced
@@ -298,7 +296,6 @@ def riemannian_kmeans(
         whitens to the identity, whose eigenvalues are all equal, and that is a
         pole of the corrected gradient.
     seed : int
-    backend : str or Backend
     verbose : bool
 
     Returns
@@ -311,29 +308,21 @@ def riemannian_kmeans(
     """
     if method not in METHODS:
         raise KeyError(f"unknown method {method!r}; known: {sorted(METHODS)}")
-    # The same two guards spd_kmeans has, for the same reason. They were missing
-    # here, and the omission was not uniform across the four methods: RMT would
-    # raise from inside rmt_frechet_mean, while SCM, LW and LW-NL would run to
+    # The same guard spd_kmeans has, for the same reason. It was missing here,
+    # and the omission was not uniform across the four methods: RMT would raise
+    # from inside rmt_frechet_mean, while SCM, LW and LW-NL would run to
     # completion in single precision and return a partition. Refusing at the top
-    # makes the four behave alike.
-    if str(backend).startswith("jax"):
-        raise ValueError(
-            "the jax backends are refused here: jax defaults to float32 and "
-            "nothing in this repository calls "
-            "jax.config.update('jax_enable_x64', True), so the eigenvalue "
-            "logarithms would be computed in single precision without any "
-            "warning. Use torch-cuda, cupy or numpy."
-        )
+    # makes the four behave alike. (It also refuses JAX without x64, whose
+    # default float32 would otherwise be computed silently.)
+    require_double(windows, f"the {method} K-means", _PRECISION_REASON)
     estimate_fn, centroid_fn, distance_fn = METHODS[method]()
 
-    device_windows = get_data_on_device(windows, backend)
-    require_double(device_windows, f"the {method} K-means")
     n_points, n_samples, _ = windows.shape
     rng = np.random.default_rng(seed)
 
     # Once for the whole run, restarts included: the estimator is a function of
     # the windows and nothing below changes them.
-    covariances = estimate_fn(device_windows, backend)
+    covariances = estimate_fn(windows)
 
     best_labels, best_inertia = None, np.inf
     histories = []
@@ -343,14 +332,13 @@ def riemannian_kmeans(
         # clusters are revived, and can only shrink when they are not.
         classes = np.arange(n_clusters)
         centres = centroid_fn(
-            device_windows, covariances, labels, classes, n_samples, backend,
-            mean_iterations,
+            windows, covariances, labels, classes, n_samples, mean_iterations
         )
 
         for iteration in range(max_iter):
             distances = np.stack(
                 [
-                    to_numpy(distance_fn(centre, covariances, n_samples, backend))
+                    to_numpy(distance_fn(centre, covariances, n_samples))
                     for centre in centres
                 ],
                 axis=1,
@@ -369,15 +357,14 @@ def riemannian_kmeans(
             moved = np.mean(new_labels != labels)
             labels = new_labels
             centres = centroid_fn(
-                device_windows, covariances, labels, classes, n_samples,
-                backend, mean_iterations,
+                windows, covariances, labels, classes, n_samples, mean_iterations
             )
             if moved <= tol:
                 break
 
         distances = np.stack(
             [
-                to_numpy(distance_fn(centre, covariances, n_samples, backend))
+                to_numpy(distance_fn(centre, covariances, n_samples))
                 for centre in centres
             ],
             axis=1,
@@ -550,54 +537,43 @@ _PRECISION_REASON = (
 )
 
 
-def require_double(x: Array, what: str) -> None:
-    """Refuse to run in single precision.
-
-    Every metric here ends in the eigenvalues of a small SPD matrix and two of
-    the three take their logarithm, so the whole comparison rests on how well
-    those eigenvalues are resolved.
-
-    How much that costs depends on the concentration. Measured on 200 000
-    covariances of 5 variables from 25 samples — c = 0.2, the default
-    configuration — float32 loses nothing that matters: no smallest eigenvalue
-    changed sign, and the squared-log distance agreed with float64 to 1e-8,
-    against method-to-method gaps of order 1e-1. The danger is at c near 1,
-    where the smallest eigenvalue approaches zero, its sign stops being
-    reliable, and its logarithm is then a large negative number or a NaN —
-    silently, in both cases.
-
-    float64 is therefore the default because the guard cannot see which regime
-    it is in: it is handed a cube, not a concentration ratio. A caller that
-    knows it is far from c = 1 and wants the speed — single precision is 64
-    times the double-precision rate on a workstation NVIDIA card — is being
-    refused something it could safely have, and that is a deliberate trade, not
-    a numerical necessity.
-
-    The check itself lives in :func:`hdrlib.core.backend.require_double`; this
-    is the name the experiment scripts import, and it supplies the reason above.
-    """
-    _require_double(x, what, _PRECISION_REASON)
+# How much single precision costs depends on the concentration. Measured on
+# 200 000 covariances of 5 variables from 25 samples -- c = 0.2, the default
+# configuration -- float32 loses nothing that matters: no smallest eigenvalue
+# changed sign, and the squared-log distance agreed with float64 to 1e-8,
+# against method-to-method gaps of order 1e-1. The danger is at c near 1, where
+# the smallest eigenvalue approaches zero, its sign stops being reliable, and
+# its logarithm is then a large negative number or a NaN -- silently, in both
+# cases.
+#
+# float64 is therefore required because the guard cannot see which regime it is
+# in: it is handed a cube, not a concentration ratio. A caller that knows it is
+# far from c = 1 and wants the speed -- single precision is 64 times the
+# double-precision rate on a workstation NVIDIA card -- is being refused
+# something it could safely have, and that is a deliberate trade, not a
+# numerical necessity. The check itself is hdrlib.core.xp.require_double,
+# called with the reason above.
 
 
-def _flatten(matrices: Array, backend) -> Array:
+def _flatten(matrices):
     """``(n, p, p) -> (n, p*p)``, so a batch of matrices can be averaged or
     gathered by a plain matrix product."""
-    be = get_backend_module(backend)
+    xp = array_namespace(matrices)
     n_features = matrices.shape[-1]
-    return be.reshape(matrices, (matrices.shape[0], n_features * n_features))
+    return xp.reshape(matrices, (matrices.shape[0], n_features * n_features))
 
 
-def _unflatten(flat: Array, n_features: int, backend) -> Array:
-    be = get_backend_module(backend)
-    return be.reshape(flat, (-1, n_features, n_features))
+def _unflatten(flat, n_features: int):
+    xp = array_namespace(flat)
+    return xp.reshape(flat, (-1, n_features, n_features))
 
 
-def _expm_sym(matrices: Array, backend) -> Array:
+def _expm_sym(matrices):
     """Matrix exponential of a batch of symmetric matrices."""
-    be = get_backend_module(backend)
-    eigenvalues, eigenvectors = batched_eigh(backend, matrices)
-    return be.einsum(
-        "...ij,...j,...kj->...ik", eigenvectors, be.exp(eigenvalues), eigenvectors
+    xp = array_namespace(matrices)
+    eigenvalues, eigenvectors = batched_eigh(matrices)
+    return einsum(
+        "...ij,...j,...kj->...ik", eigenvectors, xp.exp(eigenvalues), eigenvectors
     )
 
 
@@ -605,18 +581,17 @@ def _expm_sym(matrices: Array, backend) -> Array:
 # not as an integer array. The one-hot membership is built by comparing them
 # against the class indices and that comparison has to be exact; every value
 # involved is below the number of clusters, so it is. Keeping them in the
-# covariances' own dtype means cast_like does every conversion, instead of each
-# backend's integer type having to be named at every step.
+# covariances' own dtype means xp.astype does every conversion, instead of each
+# library's integer type having to be named at every step.
 
 
-def _membership(labels: Array, classes: Array, reference: Array, backend) -> Array:
+def _membership(labels, classes, reference):
     """One-hot membership, ``(n_clusters, n_points)``."""
-    return cast_like(labels[None, :] == classes[:, None], reference, backend)
+    xp = array_namespace(labels, classes, reference)
+    return xp.astype(labels[None, ...] == classes[:, None], reference.dtype)
 
 
-def _initial_labels(
-    rng, n_points: int, n_clusters: int, classes: Array, reference: Array, backend
-) -> Array:
+def _initial_labels(rng, n_points: int, n_clusters: int, classes, reference):
     """A random assignment in which every cluster is non-empty.
 
     Drawing until no cluster is empty would need a host-side test of a device
@@ -627,24 +602,28 @@ def _initial_labels(
     The host ``rng`` drives both draws, so a given seed produces the same
     starting partition whatever the metric.
     """
-    be = get_backend_module(backend)
-    uniform = sample_uniform(
-        n_points, [], backend, seed=int(rng.integers(1, 2**31 - 1))
+    xp = array_namespace(classes, reference)
+    draw = uniform(
+        (n_points,), device_of(reference), seed=int(rng.integers(1, 2**31 - 1))
     )
     # torch.rand is float32 whatever the ambient dtype, and the labels have to
     # share the reference dtype for the comparison and the index write below.
-    uniform = cast_like(uniform, reference, backend)
-    labels = be.floor(uniform * n_clusters)
-    labels = be.minimum(labels, classes[-1])  # guards a uniform draw of exactly 1
-    seeded = get_data_on_device(
-        rng.choice(n_points, size=n_clusters, replace=False), backend
+    draw = xp.astype(draw, reference.dtype)
+    labels = xp.floor(draw * n_clusters)
+    labels = xp.minimum(labels, classes[-1])  # guards a uniform draw of exactly 1
+    seeded = to_device(
+        rng.choice(n_points, size=n_clusters, replace=False), device_of(reference)
     )
-    return masked_set(labels, seeded, classes, backend)
+    # Cluster j takes point seeded[j]. Written as a comparison rather than an
+    # index write: integer-array assignment is not in the standard, and `where`
+    # also serves JAX's immutable arrays.
+    point_index = xp.arange(n_points, device=device(reference))
+    hit = point_index[None, ...] == seeded[:, None]  # (n_clusters, n_points)
+    seeded_label = xp.sum(xp.astype(hit, reference.dtype) * classes[:, None], axis=0)
+    return xp.where(xp.any(hit, axis=0), seeded_label, labels)
 
 
-def _nearest_and_revive(
-    distances: Array, classes: Array, point_index: Array, n_clusters: int, backend
-) -> Array:
+def _nearest_and_revive(distances, classes, point_index, n_clusters: int):
     """Nearest centroid, then give every empty cluster a point.
 
     Same policy as :func:`_revive_empty_clusters` — each empty cluster takes the
@@ -654,21 +633,21 @@ def _nearest_and_revive(
     clusters stays; what changes is that its trip count is ``n_clusters``, known
     in advance, rather than the number of empty clusters, which is not.
     """
-    be = get_backend_module(backend)
-    labels = cast_like(be.argmin(distances, axis=1), distances, backend)
+    xp = array_namespace(distances, classes, point_index)
+    labels = xp.astype(xp.argmin(distances, axis=1), distances.dtype)
     # Any value above every distance serves as the "not a candidate" sentinel.
-    infinity = be.max(distances) + 1.0
+    infinity = xp.max(distances) + 1.0
 
     for cluster in range(n_clusters):
-        one_hot = _membership(labels, classes, distances, backend)
-        counts = be.sum(one_hot, axis=-1)
+        one_hot = _membership(labels, classes, distances)
+        counts = xp.sum(one_hot, axis=-1)
         # Exactly one row of one_hot is 1 in each column, so this reads off the
         # size of each point's own cluster.
-        own_count = be.sum(one_hot * counts[:, None], axis=0)
-        score = be.where(own_count > 1.5, distances[:, cluster], infinity)
-        best = be.argmin(score)
-        take = be.logical_and(point_index == best, counts[cluster] < 0.5)
-        labels = be.where(take, classes[cluster], labels)
+        own_count = xp.sum(one_hot * counts[:, None], axis=0)
+        score = xp.where(own_count > 1.5, distances[:, cluster], infinity)
+        best = xp.argmin(score)
+        take = xp.logical_and(point_index == best, counts[cluster] < 0.5)
+        labels = xp.where(take, classes[cluster], labels)
     return labels
 
 
@@ -681,25 +660,25 @@ def _flat_metric(logarithm: bool):
     form is never needed. The re-estimation is therefore closed-form for both.
     """
 
-    def precompute(covariances, backend):
-        return logm_psd(covariances, backend) if logarithm else covariances
+    def precompute(covariances):
+        return logm_psd(covariances) if logarithm else covariances
 
-    def assign(representation, centroids, backend):
-        be = get_backend_module(backend)
-        points = _flatten(representation, backend)
-        centres = _flatten(centroids, backend)
+    def assign(representation, centroids):
+        xp = array_namespace(representation, centroids)
+        points = _flatten(representation)
+        centres = _flatten(centroids)
         # ||R - C||² = <R,R> - 2<R,C> + <C,C>: the cross term is the only real
         # work, one product for all n_points x n_clusters pairs.
-        cross = points @ be.swapaxes(centres, -1, -2)
-        point_norm = be.sum(points * points, axis=-1)[:, None]
-        centre_norm = be.sum(centres * centres, axis=-1)[None, :]
+        cross = points @ centres.mT
+        point_norm = xp.sum(points * points, axis=-1)[:, None]
+        centre_norm = xp.sum(centres * centres, axis=-1)[None, :]
         return point_norm - 2.0 * cross + centre_norm
 
-    def update(representation, one_hot, centroids, backend, mean_iterations, mean_tol):
-        be = get_backend_module(backend)
-        weights = one_hot / be.sum(one_hot, axis=-1, keepdims=True)
-        flat = weights @ _flatten(representation, backend)
-        return _unflatten(flat, representation.shape[-1], backend), 0
+    def update(representation, one_hot, centroids, mean_iterations, mean_tol):
+        xp = array_namespace(representation, one_hot)
+        weights = one_hot / xp.sum(one_hot, axis=-1, keepdims=True)
+        flat = weights @ _flatten(representation)
+        return _unflatten(flat, representation.shape[-1]), 0
 
     return precompute, assign, update
 
@@ -707,11 +686,11 @@ def _flat_metric(logarithm: bool):
 def _affine_invariant_metric(max_batch: int):
     """Affine-invariant geometry: centroids are Karcher means."""
 
-    def precompute(covariances, backend):
+    def precompute(covariances):
         return covariances
 
-    def assign(representation, centroids, backend):
-        be = get_backend_module(backend)
+    def assign(representation, centroids):
+        xp = array_namespace(representation, centroids)
         # One whitening per centroid, then every point is measured against all
         # of them at once, rather than looping the distance over centroids and
         # synchronising after each.
@@ -722,37 +701,39 @@ def _affine_invariant_metric(max_batch: int):
         # sizing its workspace, before it has looked at a single value. Slicing
         # changes no result, since every matrix is independent of the others,
         # and it keeps the whitened block small enough to be worth materialising.
-        _, inverse_root = sqrtm_invsqrtm_psd(centroids, backend)
-        transposed = be.swapaxes(inverse_root, -1, -2)
+        _, inverse_root = sqrtm_invsqrtm_psd(centroids)
+        transposed = inverse_root.mT
         n_clusters, n_features = centroids.shape[0], centroids.shape[-1]
         step = max(1, max_batch // n_clusters)
 
         pieces = []
         for start in range(0, representation.shape[0], step):
-            block = representation[start : start + step]
-            whitened = inverse_root[:, None] @ block[None] @ transposed[:, None]
+            block = representation[start : min(start + step, representation.shape[0]), ...]
+            whitened = (
+                inverse_root[:, None, ...] @ block[None, ...] @ transposed[:, None, ...]
+            )
             # Through batched_eigh, not linalg.eigvalsh: the wrapper is where
             # this repository keeps its knowledge of what cuSOLVER accepts, and
             # eigvalsh takes a different, less forgiving path through it. The
             # eigenvectors are computed and dropped; that is the price of using
             # the call that works.
             eigenvalues, _ = batched_eigh(
-                backend, be.reshape(whitened, (-1, n_features, n_features))
+                xp.reshape(whitened, (-1, n_features, n_features))
             )
-            logarithms = be.log(be.abs(eigenvalues))
-            squared = be.reshape(
-                be.sum(logarithms * logarithms, axis=-1),
+            logarithms = xp.log(xp.abs(eigenvalues))
+            squared = xp.reshape(
+                xp.sum(logarithms * logarithms, axis=-1),
                 (n_clusters, block.shape[0]),
             )
-            pieces.append(be.swapaxes(squared, -1, -2))
+            pieces.append(squared.mT)
         if len(pieces) == 1:
             return pieces[0]
-        return concatenate(backend, pieces, axis=0)
+        return xp.concat(pieces, axis=0)
 
-    def update(representation, one_hot, centroids, backend, mean_iterations, mean_tol):
-        be = get_backend_module(backend)
+    def update(representation, one_hot, centroids, mean_iterations, mean_tol):
+        xp = array_namespace(representation, one_hot, centroids)
         n_features = representation.shape[-1]
-        weights = one_hot / be.sum(one_hot, axis=-1, keepdims=True)
+        weights = one_hot / xp.sum(one_hot, axis=-1, keepdims=True)
 
         if centroids is None:
             # The descent has no closed form, so it is warm-started: on the
@@ -760,33 +741,27 @@ def _affine_invariant_metric(max_batch: int):
             # the previous centroids afterwards. Those barely move once the
             # partition settles, which is what lets mean_iterations stay small
             # without under-solving the mean.
-            centroids = _unflatten(
-                weights @ _flatten(representation, backend), n_features, backend
-            )
+            centroids = _unflatten(weights @ _flatten(representation), n_features)
 
         steps = 0
         for step in range(mean_iterations):
-            root, inverse_root = sqrtm_invsqrtm_psd(centroids, backend)
+            root, inverse_root = sqrtm_invsqrtm_psd(centroids)
             # Whiten every point by its own cluster's centroid. one_hot has a
             # single 1 per column, so its transpose gathers the right matrix for
             # each point with a matrix product — there is no scatter or gather
             # primitive common to numpy, torch, cupy and jax, and a product
             # needs none.
             per_point = _unflatten(
-                be.swapaxes(one_hot, -1, -2) @ _flatten(inverse_root, backend),
-                n_features,
-                backend,
+                one_hot.mT @ _flatten(inverse_root), n_features
             )
-            whitened = per_point @ representation @ be.swapaxes(per_point, -1, -2)
-            tangent = logm_psd(whitened, backend)
-            mean_tangent = _unflatten(
-                weights @ _flatten(tangent, backend), n_features, backend
-            )
-            centroids = root @ _expm_sym(mean_tangent, backend) @ root
+            whitened = per_point @ representation @ per_point.mT
+            tangent = logm_psd(whitened)
+            mean_tangent = _unflatten(weights @ _flatten(tangent), n_features)
+            centroids = root @ _expm_sym(mean_tangent) @ root
             steps = step + 1
             # The tangent mean is the gradient of the Karcher cost: it vanishes
             # exactly when the mean has converged.
-            gradient = be.max(be.sum(mean_tangent * mean_tangent, axis=(-2, -1)))
+            gradient = xp.max(xp.sum(mean_tangent * mean_tangent, axis=(-2, -1)))
             if to_scalar(gradient) <= mean_tol**2:
                 break
         return centroids, steps
@@ -805,7 +780,7 @@ _SPD_METRIC_FACTORIES = {
 
 
 def spd_kmeans(
-    covariances: Array,
+    covariances,
     n_clusters: int,
     metric: str = "riemann",
     n_init: int = 10,
@@ -815,7 +790,6 @@ def spd_kmeans(
     mean_tol: float = 1e-6,
     max_batch: int = 16000,
     seed: int = 42,
-    backend: Union[str, Backend] = "numpy",
     verbose: bool = False,
 ) -> Tuple[np.ndarray, float, list]:
     r"""K-means on a set of SPD matrices, alternating assignment and re-estimation.
@@ -873,14 +847,11 @@ def spd_kmeans(
     max_batch : int
         Largest number of matrices in one whitened block. Only the
         affine-invariant metric is bounded by it. The default matches the CUDA
-        chunk of :func:`~hdrlib.core.backend.batched_eigh`, which is where the
+        chunk of :func:`~hdrlib.core.xp.batched_eigh`, which is where the
         cuSOLVER batch limit is actually enforced; this bound is about the size
         of the block being materialised. Changing it changes no result.
     seed : int
         Drives the starting partition, identically for every metric.
-    backend : str or Backend
-        ``jax-*`` is refused: nothing here enables ``x64``, so JAX would compute
-        the whole thing in single precision without warning.
     verbose : bool
 
     Returns
@@ -897,49 +868,40 @@ def spd_kmeans(
         raise KeyError(
             f"unknown metric {metric!r}; known: {sorted(_SPD_METRIC_FACTORIES)}"
         )
-    if str(backend).startswith("jax"):
-        raise ValueError(
-            "the jax backends are refused here: jax defaults to float32 and "
-            "nothing in this repository calls "
-            "jax.config.update('jax_enable_x64', True), so the eigenvalue "
-            "logarithms would be computed in single precision without any "
-            "warning. Use torch-cuda, cupy or numpy."
-        )
-
-    be = get_backend_module(backend)
-    device_covariances = get_data_on_device(covariances, backend)
-    require_double(device_covariances, f"the {metric} K-means")
+    # JAX without x64 defaults to float32, which require_double refuses: the
+    # eigenvalue logarithms would otherwise be computed in single precision
+    # without any warning.
+    xp = array_namespace(covariances)
+    require_double(covariances, f"the {metric} K-means", _PRECISION_REASON)
 
     precompute, assign, update = _SPD_METRIC_FACTORIES[metric](max_batch)
     # Once for the whole run: the representation depends on the covariances,
     # never on the labels.
-    representation = precompute(device_covariances, backend)
+    representation = precompute(covariances)
 
     n_points = representation.shape[0]
     rng = np.random.default_rng(seed)
-    classes = cast_like(
-        get_data_on_device(np.arange(n_clusters), backend), representation, backend
+    classes = xp.astype(
+        xp.arange(n_clusters, device=device(representation)), representation.dtype
     )
-    point_index = get_data_on_device(np.arange(n_points), backend)
+    point_index = xp.arange(n_points, device=device(representation))
 
     best_labels, best_inertia, histories = None, np.inf, []
     for restart in range(n_init):
-        labels = _initial_labels(
-            rng, n_points, n_clusters, classes, representation, backend
-        )
+        labels = _initial_labels(rng, n_points, n_clusters, classes, representation)
         centroids, moved, mean_steps = None, 1.0, 0
 
         for iteration in range(max_iter):
-            one_hot = _membership(labels, classes, representation, backend)
+            one_hot = _membership(labels, classes, representation)
             centroids, mean_steps = update(
-                representation, one_hot, centroids, backend, mean_iterations, mean_tol
+                representation, one_hot, centroids, mean_iterations, mean_tol
             )
-            distances = assign(representation, centroids, backend)
+            distances = assign(representation, centroids)
             new_labels = _nearest_and_revive(
-                distances, classes, point_index, n_clusters, backend
+                distances, classes, point_index, n_clusters
             )
             moved = to_scalar(
-                be.sum(cast_like(new_labels != labels, representation, backend))
+                xp.sum(xp.astype(new_labels != labels, representation.dtype))
             ) / n_points
             labels = new_labels
             if moved <= tol:
@@ -947,12 +909,12 @@ def spd_kmeans(
 
         # Re-estimate once more, so that the inertia belongs to the labels the
         # loop stopped on rather than to the centroids that produced them.
-        one_hot = _membership(labels, classes, representation, backend)
+        one_hot = _membership(labels, classes, representation)
         centroids, _ = update(
-            representation, one_hot, centroids, backend, mean_iterations, mean_tol
+            representation, one_hot, centroids, mean_iterations, mean_tol
         )
-        distances = assign(representation, centroids, backend)
-        inertia = to_scalar(be.sum(distances * be.swapaxes(one_hot, -1, -2)))
+        distances = assign(representation, centroids)
+        inertia = to_scalar(xp.sum(distances * one_hot.mT))
 
         histories.append(
             {

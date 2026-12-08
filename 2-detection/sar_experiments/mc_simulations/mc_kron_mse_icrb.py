@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 from rich.progress import BarColumn, Progress as RichProgress, TextColumn, TimeElapsedColumn
 
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.simulation import T_vec_logspace
 from hdrlib.core.mc import (
     Progress,
@@ -55,23 +55,23 @@ _COMPONENTS = ("A", "B", "tau", "total")
 # Estimation helpers
 # ---------------------------------------------------------------------------
 
-def _offline_estimate(X, a, b, cfg, backend):
+def _offline_estimate(X, a, b, cfg):
     """Offline MLE on X of shape (..., T, N, p)."""
     if cfg["offline"] == "gd":
         return kronecker_riemannian_gd_h0(
-            X, a, b, iter_max=cfg["gd_iter_max"], tol=cfg["gd_tol"], backend_name=backend)
+            X, a, b, iter_max=cfg["gd_iter_max"], tol=cfg["gd_tol"])
     A, B, tau = kronecker_mm_h0(
-        X, a, b, tol=cfg["mm_tol"], iter_max=cfg["mm_iter_max"], backend_name=backend)
+        X, a, b, tol=cfg["mm_tol"], iter_max=cfg["mm_iter_max"])
     return A, B, tau[..., None] if tau.ndim == X.ndim - 2 else tau
 
 
-def _errors(A, B, tau, truth, a, b, n_samples, backend):
+def _errors(A, B, tau, truth, a, b, n_samples):
     A_true, B_true, tau_true = truth
     return kronecker_component_errors(
-        A, B, tau, A_true, B_true, tau_true, a, b, n_samples, backend_name=backend)
+        A, B, tau, A_true, B_true, tau_true, a, b, n_samples)
 
 
-def _online_checkpoints(X, T_vec, truth, a, b, n_samples, cfg, backend):
+def _online_checkpoints(X, T_vec, truth, a, b, n_samples, cfg):
     """Stream X (..., T_max, N, p) through the recursive estimator.
 
     Returns {component: {T: array}} evaluated at each T in T_vec.
@@ -81,7 +81,7 @@ def _online_checkpoints(X, T_vec, truth, a, b, n_samples, cfg, backend):
     est = OnlineKroneckerEstimator(
         a, b, n_samples,
         step_rule=cfg["step_rule"], init_mode=cfg["init_mode"], alpha_0=cfg["alpha_0"],
-        iter_max=cfg["mm_iter_max"], tol=cfg["mm_tol"], backend_name=backend,
+        iter_max=cfg["mm_iter_max"], tol=cfg["mm_tol"],
     )
     est.reset()
     out = {c: {} for c in _COMPONENTS}
@@ -89,7 +89,7 @@ def _online_checkpoints(X, T_vec, truth, a, b, n_samples, cfg, backend):
         A, B, tau = est.update(X[..., t, :, :])
         T_current = t + 1
         if T_current in T_set:
-            err = _errors(A, B, tau, truth, a, b, n_samples, backend)
+            err = _errors(A, B, tau, truth, a, b, n_samples)
             for c in _COMPONENTS:
                 out[c][T_current] = to_numpy(err[c])
     return out
@@ -102,12 +102,12 @@ def _online_checkpoints(X, T_vec, truth, a, b, n_samples, cfg, backend):
 def _worker(worker_args):
     X, tau_true, T_vec, a, b, n_samples, A_true, B_true, cfg = worker_args
     truth = (A_true, B_true, tau_true)
-    online = _online_checkpoints(X, T_vec, truth, a, b, n_samples, cfg, "numpy")
+    online = _online_checkpoints(X, T_vec, truth, a, b, n_samples, cfg)
 
     offline = {c: {} for c in _COMPONENTS}
     for T in T_vec:
-        A, B, tau = _offline_estimate(X[None, :T], a, b, cfg, "numpy")
-        err = _errors(A[0], B[0], tau[0], truth, a, b, n_samples, "numpy")
+        A, B, tau = _offline_estimate(X[None, :T], a, b, cfg)
+        err = _errors(A[0], B[0], tau[0], truth, a, b, n_samples)
         for c in _COMPONENTS:
             offline[c][T] = float(np.squeeze(err[c]))
     return online, offline
@@ -142,10 +142,11 @@ def _run_pool(data, tau_true, T_vec, n_workers, a, b, n_samples, A_true, B_true,
 # ---------------------------------------------------------------------------
 
 def _run_batched(data, tau_true, T_vec, backend, a, b, n_samples, A_true, B_true, cfg):
-    X = get_data_on_device(data, backend)
-    A_t = get_data_on_device(A_true, backend)
-    B_t = get_data_on_device(B_true, backend)
-    tau_t = get_data_on_device(tau_true, backend)
+    dev = Device.from_str(backend)
+    X = to_device(data, dev)
+    A_t = to_device(A_true, dev)
+    B_t = to_device(B_true, dev)
+    tau_t = to_device(tau_true, dev)
     truth = (A_t, B_t, tau_t)
 
     logger.info(f"Starting batched MSE computation on {backend} ({len(T_vec)} T-points)...")
@@ -156,14 +157,14 @@ def _run_batched(data, tau_true, T_vec, backend, a, b, n_samples, A_true, B_true
         TimeElapsedColumn(),
     ) as progress:
         task_on = progress.add_task("[cyan]Online single-pass...", total=1)
-        online = _online_checkpoints(X, T_vec, truth, a, b, n_samples, cfg, backend)
+        online = _online_checkpoints(X, T_vec, truth, a, b, n_samples, cfg)
         progress.advance(task_on)
 
         task_off = progress.add_task(f"[green]Offline ({len(T_vec)} points)...", total=len(T_vec))
         offline = {c: {} for c in _COMPONENTS}
         for T in T_vec:
-            A, B, tau = _offline_estimate(X[..., :T, :, :], a, b, cfg, backend)
-            err = _errors(A, B, tau, truth, a, b, n_samples, backend)
+            A, B, tau = _offline_estimate(X[..., :T, :, :], a, b, cfg)
+            err = _errors(A, B, tau, truth, a, b, n_samples)
             for c in _COMPONENTS:
                 offline[c][T] = to_numpy(err[c])
             maybe_empty_cache(backend)

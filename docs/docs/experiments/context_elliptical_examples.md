@@ -20,7 +20,7 @@ uv run python 1-context/elliptical_examples/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run</span>
-  <code>--distributions [&#x27;gaussian&#x27;, &#x27;student&#x27;, &#x27;k&#x27;, &#x27;gengauss&#x27;]</code><br>
+  <code>--distributions gaussian student k gengauss</code><br>
   <code>--n_samples 50</code><br>
   <code>--rho 0.8</code><br>
   <code>--dof_student 3.0</code><br>
@@ -54,7 +54,7 @@ uv run python 1-context/elliptical_examples/main.py
 <span class="kn">from</span><span class="w"> </span><span class="nn">matplot2tikz</span><span class="w"> </span><span class="kn">import</span> <span class="n">save</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_style</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_prov_sidecar</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_data_on_device</span><span class="p">,</span> <span class="n">to_numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Device</span><span class="p">,</span> <span class="n">to_device</span><span class="p">,</span> <span class="n">to_numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.elliptical</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">GaussianDistribution</span><span class="p">,</span>
     <span class="n">StudentTDistribution</span><span class="p">,</span>
@@ -65,16 +65,16 @@ uv run python 1-context/elliptical_examples/main.py
 <span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">build_distributions</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">n_features</span><span class="p">,</span> <span class="n">dof_student</span><span class="p">,</span> <span class="n">dof_k</span><span class="p">,</span> <span class="n">shape_gengauss</span><span class="p">,</span> <span class="n">backend</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_distributions</span><span class="p">(</span><span class="n">names</span><span class="p">,</span> <span class="n">n_features</span><span class="p">,</span> <span class="n">dof_student</span><span class="p">,</span> <span class="n">dof_k</span><span class="p">,</span> <span class="n">shape_gengauss</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Instantiate the requested distributions, all normalised to Cov = Xi.&quot;&quot;&quot;</span>
     <span class="n">factories</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="s2">&quot;gaussian&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">GaussianDistribution</span><span class="p">(</span><span class="n">n_features</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="s2">&quot;gaussian&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">GaussianDistribution</span><span class="p">(</span><span class="n">n_features</span><span class="p">),</span>
         <span class="s2">&quot;student&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">StudentTDistribution</span><span class="p">(</span>
-            <span class="n">n_features</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">dof_student</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">backend</span>
+            <span class="n">n_features</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">dof_student</span>
         <span class="p">),</span>
-        <span class="s2">&quot;k&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">KDistribution</span><span class="p">(</span><span class="n">n_features</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">dof_k</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">backend</span><span class="p">),</span>
+        <span class="s2">&quot;k&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">KDistribution</span><span class="p">(</span><span class="n">n_features</span><span class="p">,</span> <span class="n">dof</span><span class="o">=</span><span class="n">dof_k</span><span class="p">),</span>
         <span class="s2">&quot;gengauss&quot;</span><span class="p">:</span> <span class="k">lambda</span><span class="p">:</span> <span class="n">GeneralizedGaussianDistribution</span><span class="p">(</span>
-            <span class="n">n_features</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="n">shape_gengauss</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">backend</span>
+            <span class="n">n_features</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="n">shape_gengauss</span>
         <span class="p">),</span>
     <span class="p">}</span>
     <span class="n">unknown</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">factories</span><span class="p">)</span>
@@ -163,11 +163,11 @@ uv run python 1-context/elliptical_examples/main.py
 
     <span class="n">distributions</span> <span class="o">=</span> <span class="n">build_distributions</span><span class="p">(</span>
         <span class="n">args</span><span class="o">.</span><span class="n">distributions</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">dof_student</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">dof_k</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">shape_gengauss</span><span class="p">,</span>
-        <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="n">scatter_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">scatter</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
-    <span class="n">mean_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">dev</span> <span class="o">=</span> <span class="n">Device</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">scatter_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">scatter</span><span class="p">,</span> <span class="n">dev</span><span class="p">)</span>
+    <span class="n">mean_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">dev</span><span class="p">)</span>
     <span class="n">samples</span> <span class="o">=</span> <span class="p">[</span>
         <span class="n">to_numpy</span><span class="p">(</span>
             <span class="n">sample_elliptical</span><span class="p">(</span>
@@ -329,6 +329,24 @@ uv run python 1-context/elliptical_examples/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_elliptical_examples.json" data-title="context_elliptical_examples"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--distributions gaussian student k gengauss
+--n_samples 50
+--rho 0.8
+--dof_student 3.0
+--dof_k 2.0
+--shape_gengauss 0.5
+--backend numpy
+--seed 42
+
+commit 7dfc9eb · 2026-08-17</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">Saved elliptical examples in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_elliptical_examples/run_13/elliptical_tails.tex
+</div>
+</details>
 </div>
 
 ## Config

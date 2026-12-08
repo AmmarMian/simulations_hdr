@@ -14,7 +14,7 @@ from hdrlib.core.estimation import (
     minimize_tyler_euclidean,
     frechet_mean_affine_invariant,
 )
-from hdrlib.core.backend import to_numpy
+from hdrlib.core.devices import to_numpy
 from hdrlib.core.manifolds import HermitianPositiveDefinite
 
 
@@ -122,7 +122,7 @@ class TestTylerMinimisers:
     def test_torch_backend_agrees_with_numpy(self, sample_data_numpy, sample_data_torch):
         Sigma_numpy, _ = minimize_tyler_fixed_point(sample_data_numpy, iter_max=300)
         Sigma_torch, _ = minimize_tyler_fixed_point(
-            sample_data_torch, iter_max=300, backend_name="torch-cpu"
+            sample_data_torch, iter_max=300
         )
         assert np.allclose(np.asarray(Sigma_numpy), to_numpy(Sigma_torch), atol=1e-8)
 

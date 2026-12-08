@@ -8,7 +8,7 @@ import torch
 from scipy import stats
 
 from hdrlib.core.detection import Detector
-from hdrlib.core.backend import Array
+from hdrlib.core.xp import Array
 
 
 class DummyDetector(Detector):
@@ -18,21 +18,6 @@ class DummyDetector(Detector):
     the squared Frobenius norm of the input data and applies a
     chi-squared based threshold.
     """
-
-    def __init__(self, backend_name: str = "numpy"):
-        """Initialize the DummyDetector.
-
-        Parameters
-        ----------
-        backend_name : str
-            Name of the backend to use (numpy, torch-cpu, torch-cuda)
-        """
-        self._backend_name = backend_name
-
-    @property
-    def backend_name(self) -> str:
-        """Return the backend name."""
-        return self._backend_name
 
     def compute(self, X: Array, *args, **kwargs) -> Array:
         """Compute the squared Frobenius norm of input data.
@@ -83,20 +68,12 @@ class TestDummyDetector:
     @pytest.fixture
     def detector_numpy(self):
         """Fixture providing a DummyDetector with numpy backend."""
-        return DummyDetector(backend_name="numpy")
+        return DummyDetector()
 
     @pytest.fixture
     def detector_torch(self):
         """Fixture providing a DummyDetector with torch-cpu backend."""
-        return DummyDetector(backend_name="torch-cpu")
-
-    def test_initialization_numpy(self, detector_numpy):
-        """Test DummyDetector initialization with numpy backend."""
-        assert detector_numpy.backend_name == "numpy"
-
-    def test_initialization_torch(self, detector_torch):
-        """Test DummyDetector initialization with torch backend."""
-        assert detector_torch.backend_name == "torch-cpu"
+        return DummyDetector()
 
     def test_is_instance_of_detector(self, detector_numpy):
         """Test that DummyDetector is instance of Detector."""
@@ -180,12 +157,12 @@ class TestDetectorMonteCarlo:
     @pytest.fixture
     def detector_numpy(self):
         """Fixture providing a DummyDetector with numpy backend."""
-        return DummyDetector(backend_name="numpy")
+        return DummyDetector()
 
     @pytest.fixture
     def detector_torch(self):
         """Fixture providing a DummyDetector with torch-cpu backend."""
-        return DummyDetector(backend_name="torch-cpu")
+        return DummyDetector()
 
     def test_montecarlo_numpy_shape(
         self, detector_numpy, small_n_trials, sample_data_shape
@@ -311,11 +288,5 @@ class TestAbstractDetectorInterface:
     def test_dummy_detector_has_all_abstract_methods(self):
         """Test that DummyDetector implements all abstract methods."""
         detector = DummyDetector()
-        assert hasattr(detector, "backend_name")
         assert hasattr(detector, "compute")
         assert hasattr(detector, "get_threshold")
-
-    def test_backend_name_is_property(self):
-        """Test that backend_name is a property."""
-        detector = DummyDetector()
-        assert isinstance(type(detector).backend_name, property)

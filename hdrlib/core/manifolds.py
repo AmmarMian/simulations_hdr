@@ -1,121 +1,108 @@
-# Riemannian manifolds with backend abstraction
+# Riemannian manifolds, written against the Python Array API standard
 # Author: Ammar Mian
-# Ported from older pymanopt-based code to backend-agnostic patterns
+# Ported from older pymanopt-based code
+#
+# Nothing here knows about numpy or torch: every function takes its namespace
+# from its arguments (``array_namespace``).  Functions that draw random numbers
+# (``rand``) take a ``device``; ``randvec`` takes it from the point ``x``.
+
+from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Union, Tuple, List, Optional
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
-from .backend import (
-    batched_inv,
-    Backend,
-    Array,
-    get_backend_module,
+from .devices import DeviceLike, device_of, standard_normal, uniform
+from .xp import (
+    array_namespace,
     batched_eigh,
-    batched_trace,
-    get_diagembed,
-    is_complex,
-    cast_like,
-    to_complex,
-    sample_standard_normal,
-    sample_uniform,
+    batched_inv,
+    diag_embed,
+    einsum,
+    herm,
 )
+
+if TYPE_CHECKING:
+    from .xp import Array
+
+
+def _trace(X):
+    """Trace of a stack of square matrices ``(..., n, n) -> (...,)``."""
+    xp = array_namespace(X)
+    return xp.sum(xp.linalg.diagonal(X), axis=-1)
+
+
+def _is_complex(X) -> bool:
+    xp = array_namespace(X)
+    return xp.isdtype(X.dtype, "complex floating")
+
+
+def _conjugate_by(Q, d):
+    """``Q diag(d) Q^H`` for eigenvectors ``Q`` and eigenvalue-like ``d``."""
+    return einsum("...ab,...bc,...cd->...ad", Q, diag_embed(d), herm(Q))
 
 
 # ============================================================================
 # Helper Functions (Module-level)
 # ============================================================================
-def multiherm(A: Array, backend: Union[str, Backend]) -> Array:
+def multiherm(A: Array) -> Array:
     """Hermitian symmetrization: (A + A^H) / 2
 
     Parameters
     ----------
     A : Array
         Input array of shape (..., n, n)
-    backend : Union[str, Backend]
-        Backend specification
 
     Returns
     -------
     Array
         Hermitian symmetrized array
     """
-    be = get_backend_module(backend)
-    return 0.5 * (A + be.swapaxes(A, -1, -2).conj())
+    xp = array_namespace(A)
+    return 0.5 * (A + xp.conj(A.mT))
 
 
-def eigh_psd(X: Array, backend_name: Union[str, Backend]):
+def eigh_psd(X: Array):
     """Symmetrize then eigh. Returns (eigenvalues, eigenvectors)."""
-    be = get_backend_module(backend_name)
-    X = 0.5 * (X + be.swapaxes(X, -1, -2).conj())
-    return batched_eigh(backend_name, X)
+    xp = array_namespace(X)
+    X = 0.5 * (X + xp.conj(X.mT))
+    return batched_eigh(X)
 
 
-def sqrtm_invsqrtm_psd(
-    X: Array, backend_name: Union[str, Backend]
-) -> Tuple[Array, Array]:
-    """Compute inv, sqrtm and invsqrtm without computing EVD two times"""
-    be = get_backend_module(backend_name)
-    eigenvalues, eigenvectors = eigh_psd(X, backend_name)
-    s = be.sqrt(be.abs(eigenvalues))
+def sqrtm_invsqrtm_psd(X: Array) -> Tuple[Array, Array]:
+    """Compute sqrtm and invsqrtm without computing EVD two times"""
+    xp = array_namespace(X)
+    eigenvalues, eigenvectors = eigh_psd(X)
+    s = xp.sqrt(xp.abs(eigenvalues))
     sqrt_eigvals = s
     inv_sqrt_eigvals = 1.0 / s
-    if is_complex(backend_name, X):
-        inv_sqrt_eigvals = cast_like(inv_sqrt_eigvals, eigenvectors, backend_name)
-        sqrt_eigvals = cast_like(sqrt_eigvals, eigenvectors, backend_name)
+    if _is_complex(X):
+        inv_sqrt_eigvals = xp.astype(inv_sqrt_eigvals, eigenvectors.dtype)
+        sqrt_eigvals = xp.astype(sqrt_eigvals, eigenvectors.dtype)
 
-    sqrtm = be.einsum(
-        "...ab,...bc,...cd->...ad",
-        eigenvectors,
-        get_diagembed(backend_name, sqrt_eigvals),
-        be.swapaxes(eigenvectors, -1, -2).conj(),
-    )
-
-    invsqrtm = be.einsum(
-        "...ab,...bc,...cd->...ad",
-        eigenvectors,
-        get_diagembed(backend_name, inv_sqrt_eigvals),
-        be.swapaxes(eigenvectors, -1, -2).conj(),
-    )
+    sqrtm = _conjugate_by(eigenvectors, sqrt_eigvals)
+    invsqrtm = _conjugate_by(eigenvectors, inv_sqrt_eigvals)
     return sqrtm, invsqrtm
 
 
-def inv_sqrtm_invsqrtm_psd(
-    X: Array, backend_name: Union[str, Backend]
-) -> Tuple[Array, Array, Array]:
+def inv_sqrtm_invsqrtm_psd(X: Array) -> Tuple[Array, Array, Array]:
     """Compute inv, sqrtm and invsqrtm without computing EVD three times"""
-    be = get_backend_module(backend_name)
-    eigenvalues, eigenvectors = eigh_psd(X, backend_name)
-    sqrt_eigvals = be.sqrt(be.abs(eigenvalues))
-    inv_sqrt_eigvals = 1.0 / be.sqrt(be.abs(eigenvalues))
-    inv_eigvals = 1.0 / be.abs(eigenvalues)
-    if is_complex(backend_name, X):
-        inv_sqrt_eigvals = cast_like(inv_sqrt_eigvals, eigenvectors, backend_name)
-        sqrt_eigvals = cast_like(sqrt_eigvals, eigenvectors, backend_name)
-        inv_eigvals = cast_like(inv_eigvals, eigenvectors, backend_name)
+    xp = array_namespace(X)
+    eigenvalues, eigenvectors = eigh_psd(X)
+    sqrt_eigvals = xp.sqrt(xp.abs(eigenvalues))
+    inv_sqrt_eigvals = 1.0 / xp.sqrt(xp.abs(eigenvalues))
+    inv_eigvals = 1.0 / xp.abs(eigenvalues)
+    if _is_complex(X):
+        inv_sqrt_eigvals = xp.astype(inv_sqrt_eigvals, eigenvectors.dtype)
+        sqrt_eigvals = xp.astype(sqrt_eigvals, eigenvectors.dtype)
+        inv_eigvals = xp.astype(inv_eigvals, eigenvectors.dtype)
 
-    inv = be.einsum(
-        "...ab,...bc,...cd->...ad",
-        eigenvectors,
-        get_diagembed(backend_name, inv_eigvals),
-        be.swapaxes(eigenvectors, -1, -2).conj(),
-    )
-    sqrtm = be.einsum(
-        "...ab,...bc,...cd->...ad",
-        eigenvectors,
-        get_diagembed(backend_name, sqrt_eigvals),
-        be.swapaxes(eigenvectors, -1, -2).conj(),
-    )
-
-    invsqrtm = be.einsum(
-        "...ab,...bc,...cd->...ad",
-        eigenvectors,
-        get_diagembed(backend_name, inv_sqrt_eigvals),
-        be.swapaxes(eigenvectors, -1, -2).conj(),
-    )
+    inv = _conjugate_by(eigenvectors, inv_eigvals)
+    sqrtm = _conjugate_by(eigenvectors, sqrt_eigvals)
+    invsqrtm = _conjugate_by(eigenvectors, inv_sqrt_eigvals)
     return inv, sqrtm, invsqrtm
 
 
-def sqrtm_psd(X: Array, backend: Union[str, Backend]) -> Array:
+def sqrtm_psd(X: Array) -> Array:
     """Matrix square root of positive semi-definite matrix via eigendecomposition.
 
     For Hermitian PSD X, computes X^{1/2} = Q @ diag(sqrt(d)) @ Q^H where
@@ -125,30 +112,21 @@ def sqrtm_psd(X: Array, backend: Union[str, Backend]) -> Array:
     ----------
     X : Array
         Hermitian PSD matrices of shape (..., n, n)
-    backend : Union[str, Backend]
-        Backend specification
 
     Returns
     -------
     Array
         Square root of X, same shape as input
     """
-    be = get_backend_module(backend)
-    eigenvalues, eigenvectors = batched_eigh(backend, X)
-    sqrt_eigvals = be.sqrt(be.abs(eigenvalues))
-    if is_complex(backend, X):
-        sqrt_eigvals = cast_like(sqrt_eigvals, eigenvectors, backend)
-    diag_sqrt = get_diagembed(backend, sqrt_eigvals)
-
-    return be.einsum(
-        "...ab,...bc,...cd->...ad",
-        eigenvectors,
-        diag_sqrt,
-        be.swapaxes(eigenvectors, -1, -2).conj(),
-    )
+    xp = array_namespace(X)
+    eigenvalues, eigenvectors = batched_eigh(X)
+    sqrt_eigvals = xp.sqrt(xp.abs(eigenvalues))
+    if _is_complex(X):
+        sqrt_eigvals = xp.astype(sqrt_eigvals, eigenvectors.dtype)
+    return _conjugate_by(eigenvectors, sqrt_eigvals)
 
 
-def invsqrtm_psd(X: Array, backend: Union[str, Backend]) -> Array:
+def invsqrtm_psd(X: Array) -> Array:
     """Matrix inverse square root of PSD matrix via eigendecomposition.
 
     For Hermitian PSD X, computes X^{-1/2} = Q^H @ diag(1/sqrt(d)) @ Q where
@@ -158,30 +136,21 @@ def invsqrtm_psd(X: Array, backend: Union[str, Backend]) -> Array:
     ----------
     X : Array
         Hermitian PSD matrices of shape (..., n, n)
-    backend : Union[str, Backend]
-        Backend specification
 
     Returns
     -------
     Array
         Inverse square root of X, same shape as input
     """
-    be = get_backend_module(backend)
-    eigenvalues, eigenvectors = batched_eigh(backend, X)
-    inv_sqrt_eigvals = 1.0 / be.sqrt(be.abs(eigenvalues))
-    if is_complex(backend, X):
-        inv_sqrt_eigvals = cast_like(inv_sqrt_eigvals, eigenvectors, backend)
-    diag_inv_sqrt = get_diagembed(backend, inv_sqrt_eigvals)
-
-    return be.einsum(
-        "...ab,...bc,...cd->...ad",
-        eigenvectors,
-        diag_inv_sqrt,
-        be.swapaxes(eigenvectors, -1, -2).conj(),
-    )
+    xp = array_namespace(X)
+    eigenvalues, eigenvectors = batched_eigh(X)
+    inv_sqrt_eigvals = 1.0 / xp.sqrt(xp.abs(eigenvalues))
+    if _is_complex(X):
+        inv_sqrt_eigvals = xp.astype(inv_sqrt_eigvals, eigenvectors.dtype)
+    return _conjugate_by(eigenvectors, inv_sqrt_eigvals)
 
 
-def logm_psd(X: Array, backend: Union[str, Backend]) -> Array:
+def logm_psd(X: Array) -> Array:
     """Matrix logarithm of positive definite matrix via eigendecomposition.
 
     For Hermitian PD X, computes log(X) = Q @ diag(log(d)) @ Q^H where
@@ -191,27 +160,19 @@ def logm_psd(X: Array, backend: Union[str, Backend]) -> Array:
     ----------
     X : Array
         Hermitian PD matrices of shape (..., n, n)
-    backend : Union[str, Backend]
-        Backend specification
 
     Returns
     -------
     Array
         Matrix logarithm of X, same shape as input
     """
-    be = get_backend_module(backend)
-    eigenvalues, eigenvectors = batched_eigh(backend, X)
-    log_eigvals = be.log(be.abs(eigenvalues))
-    if is_complex(backend, X):
-        log_eigvals = cast_like(log_eigvals, eigenvectors, backend)
-    diag_log = get_diagembed(backend, log_eigvals)
+    xp = array_namespace(X)
+    eigenvalues, eigenvectors = batched_eigh(X)
+    log_eigvals = xp.log(xp.abs(eigenvalues))
+    if _is_complex(X):
+        log_eigvals = xp.astype(log_eigvals, eigenvectors.dtype)
+    return _conjugate_by(eigenvectors, log_eigvals)
 
-    return be.einsum(
-        "...ab,...bc,...cd->...ad",
-        eigenvectors,
-        diag_log,
-        be.swapaxes(eigenvectors, -1, -2).conj(),
-    )
 
 
 # ============================================================================
@@ -220,10 +181,9 @@ def logm_psd(X: Array, backend: Union[str, Backend]) -> Array:
 class Manifold(ABC):
     """Abstract base class for Riemannian manifolds.
 
-    All manifolds support backend-agnostic operations (numpy/torch).
+    All manifolds work on any Array API library: the namespace comes from the
+    arrays passed in.
     """
-
-    backend_name: Union[str, Backend]
 
     @abstractmethod
     def inner(self, x: Array, u: Array, v: Array) -> Array:
@@ -318,13 +278,15 @@ class Manifold(ABC):
         pass
 
     @abstractmethod
-    def rand(self, batch_shape: Tuple = ()) -> Array:
+    def rand(self, batch_shape: Tuple = (), *, device: DeviceLike) -> Array:
         """Sample random point on manifold.
 
         Parameters
         ----------
         batch_shape : Tuple, optional
             Batch dimensions. Default empty (single point).
+        device : str or Device
+            Where to draw the point (see :mod:`hdrlib.core.devices`).
 
         Returns
         -------
@@ -348,8 +310,8 @@ class Manifold(ABC):
         Array
             Norm (scalar or batch of scalars)
         """
-        be = get_backend_module(self.backend_name)
-        return be.sqrt(self.inner(x, u, u))
+        xp = array_namespace(x, u)
+        return xp.sqrt(self.inner(x, u, u))
 
     @abstractmethod
     def zerovec(self, x: Array) -> Array:
@@ -440,19 +402,15 @@ class HermitianPositiveDefinite(Manifold):
     Uses canonical geometry (generalized eigenvalue problem) and retraction via matrix exponential.
     """
 
-    def __init__(self, n: int, backend_name: Union[str, Backend] = "numpy"):
+    def __init__(self, n: int):
         """Initialize HPD manifold.
 
         Parameters
         ----------
         n : int
             Size of matrices (n x n)
-        backend_name : Union[str, Backend], optional
-            Backend specification. Default "numpy".
         """
         self.n = n
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
 
     def inner(self, x: Array, u: Array, v: Array) -> Array:
         r"""Affine-invariant metric on the tangent space at
@@ -466,15 +424,10 @@ class HermitianPositiveDefinite(Manifold):
         \boldsymbol{\eta}^{\mathrm{H}} \right\}.
         $$
         """
-        sol_u = self.be.linalg.solve(x, u)
-        sol_v = self.be.linalg.solve(x, v)
-        return self.be.real(
-            self.be.einsum(
-                "...ij,...ij->...",
-                sol_u,
-                self.be.swapaxes(sol_v, -1, -2).conj(),
-            )
-        )
+        xp = array_namespace(x, u, v)
+        sol_u = xp.linalg.solve(x, u)
+        sol_v = xp.linalg.solve(x, v)
+        return xp.real(einsum("...ij,...ij->...", sol_u, herm(sol_v)))
 
     def norm(self, x: Array, u: Array) -> Array:
         r"""Norm of a tangent vector, through the Cholesky factor
@@ -487,21 +440,22 @@ class HermitianPositiveDefinite(Manifold):
         \boldsymbol{L}^{-\mathrm{H}} \right\rVert_{\mathbb{F}} .
         $$
         """
-        c = self.be.linalg.cholesky(x)
+        xp = array_namespace(x, u)
+        c = xp.linalg.cholesky(x)
         c_inv = batched_inv(c)
-        temp = c_inv @ u @ self.be.swapaxes(c_inv, -1, -2).conj()
-        return self.be.linalg.norm(temp, axis=(-2, -1))
+        temp = c_inv @ u @ herm(c_inv)
+        return xp.linalg.matrix_norm(temp)
 
     def proj(self, x: Array, u: Array) -> Array:
         """Project u onto tangent space: multiherm(u)"""
-        return multiherm(u, self.backend_name)
+        return multiherm(u)
 
     def egrad2rgrad(self, x: Array, egrad: Array) -> Array:
         r"""Euclidean to Riemannian gradient,
         $\operatorname{grad} f(\boldsymbol{\Sigma}) = \boldsymbol{\Sigma} \,
         \nabla f(\boldsymbol{\Sigma}) \, \boldsymbol{\Sigma}$,
         symmetrised."""
-        return x @ multiherm(egrad, self.backend_name) @ x
+        return x @ multiherm(egrad) @ x
 
     def exp(self, x: Array, u: Array) -> Array:
         r"""Exponential map of the affine-invariant metric:
@@ -515,25 +469,21 @@ class HermitianPositiveDefinite(Manifold):
 
         where X = x.
         """
-        x_sqrt = sqrtm_psd(x, self.backend_name)
-        x_isqrt = invsqrtm_psd(x, self.backend_name)
+        xp = array_namespace(x, u)
+        x_sqrt = sqrtm_psd(x)
+        x_isqrt = invsqrtm_psd(x)
 
         # Compute exponent argument
         exp_arg = x_isqrt @ u @ x_isqrt
-        eigvals, eigvecs = batched_eigh(self.backend_name, exp_arg)
-        exp_eigvals = self.be.exp(eigvals)
-        diag_exp = get_diagembed(self.backend_name, exp_eigvals)
+        eigvals, eigvecs = batched_eigh(exp_arg)
+        exp_eigvals = xp.exp(eigvals)
+        diag_exp = diag_embed(exp_eigvals)
 
-        exp_mat = self.be.einsum(
-            "...ab,...bc,...cd->...ad",
-            eigvecs,
-            diag_exp,
-            self.be.swapaxes(eigvecs, -1, -2).conj(),
-        )
+        exp_mat = einsum("...ab,...bc,...cd->...ad", eigvecs, diag_exp, herm(eigvecs))
 
         # exp_x(u) = sqrtm @ exp_mat @ sqrtm
         result = x_sqrt @ exp_mat @ x_sqrt
-        return multiherm(result, self.backend_name)
+        return multiherm(result)
 
     def log(self, x: Array, y: Array) -> Array:
         r"""Logarithmic map, the inverse of :meth:`exp`:
@@ -545,15 +495,15 @@ class HermitianPositiveDefinite(Manifold):
         \boldsymbol{\Sigma}_1^{-1/2}\right) \boldsymbol{\Sigma}_1^{1/2} .
         $$
         """
-        x_sqrt, x_isqrt = sqrtm_invsqrtm_psd(x, self.backend_name)
+        x_sqrt, x_isqrt = sqrtm_invsqrtm_psd(x)
 
         # Argument for logarithm
         log_arg = x_isqrt @ y @ x_isqrt
-        log_mat = logm_psd(log_arg, self.backend_name)
+        log_mat = logm_psd(log_arg)
 
         # log_x(y) = sqrtm @ log_mat @ sqrtm
         result = x_sqrt @ log_mat @ x_sqrt
-        return multiherm(result, self.backend_name)
+        return multiherm(result)
 
     def dist(self, x: Array, y: Array) -> Array:
         r"""Affine-invariant distance, computed through a Cholesky factor:
@@ -565,46 +515,40 @@ class HermitianPositiveDefinite(Manifold):
         \boldsymbol{\Sigma}_1^{-1/2}\right) \right\rVert_{\mathbb{F}} .
         $$
         """
-        c = self.be.linalg.cholesky(x)
+        xp = array_namespace(x, y)
+        c = xp.linalg.cholesky(x)
         c_inv = batched_inv(c)
-        logm = logm_psd(
-            c_inv @ y @ self.be.swapaxes(c_inv, -1, -2).conj(), self.backend_name
-        )
-        return self.be.linalg.norm(logm, axis=(-2, -1))
+        logm = logm_psd(c_inv @ y @ herm(c_inv))
+        return xp.linalg.matrix_norm(logm)
 
-    def rand(self, batch_shape: Tuple = ()) -> Array:
+    def rand(self, batch_shape: Tuple = (), *, device: DeviceLike) -> Array:
         """Random HPD via Gaussian QR decomposition.
 
         Generates Q from QR of random complex Gaussian, then X = Q @ diag(1+rand) @ Q^H.
         """
         # Eigenvalues uniformly in [1, 2]
-        d_shape = batch_shape + (self.n,)
-        r = sample_uniform(1, list(d_shape), self.backend_name, low=1.0, high=2.0)[0]
+        d_shape = tuple(batch_shape) + (self.n,)
+        r = uniform(d_shape, device, low=1.0, high=2.0)
+        xp = array_namespace(r)
         # r shape is now d_shape, values in [1, 2]
 
         # Random orthogonal matrix via QR
-        z_shape = batch_shape + (self.n, self.n)
-        z = sample_standard_normal(1, list(z_shape), self.backend_name)[0]
-        q, _ = self.be.linalg.qr(z)
+        z_shape = tuple(batch_shape) + (self.n, self.n)
+        z = standard_normal(z_shape, device)
+        q, _ = xp.linalg.qr(z)
 
         # X = Q @ diag(r) @ Q^H
-        return self.be.einsum(
-            "...ab,...bc,...cd->...ad",
-            q,
-            get_diagembed(self.backend_name, r),
-            self.be.swapaxes(q, -1, -2).conj(),
-        )
+        return _conjugate_by(q, r)
 
     def zerovec(self, x: Array) -> Array:
         """Zero tangent vector at point x."""
-        return self.be.zeros_like(x)
+        return array_namespace(x).zeros_like(x)
 
     def randvec(self, x: Array) -> Array:
         """Random unit tangent vector at point x."""
-        u = sample_standard_normal(1, list(x.shape), self.backend_name)[0]
-        u = multiherm(
-            to_complex(u, self.backend_name) if is_complex(self.backend_name, x) else u, self.backend_name
-        )
+        xp = array_namespace(x)
+        u = standard_normal(x.shape, device_of(x))
+        u = multiherm(xp.astype(u, x.dtype))
         u = u / self.norm(x, u)
         return u
 
@@ -615,7 +559,7 @@ class HermitianPositiveDefinite(Manifold):
         \boldsymbol{\zeta} \boldsymbol{\Sigma}^{-1} \boldsymbol{\zeta}$,
         which agrees with :meth:`exp` to second order and costs no
         eigendecomposition."""
-        return x + u + 0.5 * u @ self.be.linalg.solve(x, u)
+        return x + u + 0.5 * u @ array_namespace(x, u).linalg.solve(x, u)
 
     def transp(self, x1: Array, x2: Array, d: Array) -> Array:
         """Parallel transport via scaled geodesic (not standard)."""
@@ -634,20 +578,16 @@ class SpecialHermitianPositiveDefinite(Manifold):
     This is a totally geodesic submanifold of HPD.
     """
 
-    def __init__(self, n: int, backend_name: Union[str, Backend] = "numpy"):
+    def __init__(self, n: int):
         """Initialize SHPD manifold.
 
         Parameters
         ----------
         n : int
             Size of matrices (n x n)
-        backend_name : Union[str, Backend], optional
-            Backend specification. Default "numpy".
         """
         self.n = n
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
-        self._hpd = HermitianPositiveDefinite(n, backend_name)
+        self._hpd = HermitianPositiveDefinite(n)
 
     def inner(self, x: Array, u: Array, v: Array) -> Array:
         """Same as HPD"""
@@ -671,11 +611,12 @@ class SpecialHermitianPositiveDefinite(Manifold):
         the trace condition being the derivative of the constraint
         $\operatorname{det} \boldsymbol{\Sigma} = 1$.
         """
-        u = multiherm(u, self.backend_name)
+        xp = array_namespace(x, u)
+        u = multiherm(u)
         # Compute trace of x^{-1} @ u
-        trace_term = batched_trace(self.backend_name, self.be.linalg.solve(x, u))
+        trace_term = _trace(xp.linalg.solve(x, u))
         # Subtract (1/n) * tr * x to make trace zero
-        return u - (1 / self.n) * self.be.real(trace_term)[..., None, None] * x
+        return u - (1 / self.n) * xp.real(trace_term)[..., None, None] * x
 
     def egrad2rgrad(self, x: Array, egrad: Array) -> Array:
         """Convert Euclidean to Riemannian gradient, then project."""
@@ -684,10 +625,11 @@ class SpecialHermitianPositiveDefinite(Manifold):
 
     def exp(self, x: Array, u: Array) -> Array:
         """Exponential map with normalization."""
+        xp = array_namespace(x, u)
         exp_hpd = self._hpd.exp(x, u)
         # Normalize determinant to 1
-        det_val = self.be.real(self.be.linalg.slogdet(exp_hpd)[1])
-        scale = self.be.exp(-det_val / self.n)
+        det_val = xp.real(xp.linalg.slogdet(exp_hpd)[1])
+        scale = xp.exp(-det_val / self.n)
         return scale[..., None, None] * exp_hpd
 
     def log(self, x: Array, y: Array) -> Array:
@@ -698,21 +640,23 @@ class SpecialHermitianPositiveDefinite(Manifold):
         """Same as HPD"""
         return self._hpd.dist(x, y)
 
-    def rand(self, batch_shape: Tuple = ()) -> Array:
+    def rand(self, batch_shape: Tuple = (), *, device: DeviceLike) -> Array:
         """Random SHPD: HPD random with det normalized to 1."""
-        x = self._hpd.rand(batch_shape)
-        det_val = self.be.real(self.be.linalg.slogdet(x)[1])
-        scale = self.be.exp(-det_val / self.n)
+        x = self._hpd.rand(batch_shape, device=device)
+        xp = array_namespace(x)
+        det_val = xp.real(xp.linalg.slogdet(x)[1])
+        scale = xp.exp(-det_val / self.n)
         return scale[..., None, None] * x
 
     def zerovec(self, x: Array) -> Array:
         """Zero tangent vector at point x."""
-        return self.be.zeros_like(x)
+        return array_namespace(x).zeros_like(x)
 
     def randvec(self, x: Array) -> Array:
         """Random unit tangent vector at point x."""
-        u = sample_standard_normal(1, list(x.shape), self.backend_name)[0]
-        u = to_complex(u, self.backend_name) if is_complex(self.backend_name, x) else u
+        xp = array_namespace(x)
+        u = standard_normal(x.shape, device_of(x))
+        u = xp.astype(u, x.dtype)
         u = self.proj(x, u)
         u = u / self.norm(x, u)
         return u
@@ -720,7 +664,8 @@ class SpecialHermitianPositiveDefinite(Manifold):
     def retr(self, x: Array, u: Array) -> Array:
         """Retraction: HPD second-order retr, then det-normalize."""
         r = self._hpd.retr(x, u)
-        det_val = self.be.real(self.be.linalg.det(r))
+        xp = array_namespace(x, u)
+        det_val = xp.real(xp.linalg.det(r))
         return r / det_val[..., None, None] ** (1.0 / self.n)
 
     def transp(self, x1: Array, x2: Array, d: Array) -> Array:
@@ -741,32 +686,30 @@ class StrictlyPositiveVectors(Manifold):
     Inner product: <u, v>_x = sum(u_i * v_i / x_i^2)
     """
 
-    def __init__(self, n: int, backend_name: Union[str, Backend] = "numpy"):
+    def __init__(self, n: int):
         """Initialize StrictlyPositiveVectors manifold.
 
         Parameters
         ----------
         n : int
             Dimension of vectors
-        backend_name : Union[str, Backend], optional
-            Backend specification. Default "numpy".
         """
         self.n = n
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
 
     def inner(self, x: Array, u: Array, v: Array) -> Array:
         r"""Fisher metric on the cone of positive vectors,
         $\left\langle \boldsymbol{\zeta}, \boldsymbol{\eta}
         \right\rangle_{\boldsymbol{\tau}} =
         \sum_i \zeta_i \eta_i / \tau_i^2$."""
-        return self.be.sum((u * v) / (x * x), axis=-1)
+        xp = array_namespace(x, u, v)
+        return xp.sum((u * v) / (x * x), axis=-1)
 
     def norm(self, x: Array, u: Array) -> Array:
         r"""Norm induced by :meth:`inner`,
         $\left\lVert \boldsymbol{\zeta} \right\rVert_{\boldsymbol{\tau}} =
         \left(\sum_i \zeta_i^2 / \tau_i^2\right)^{1/2}$."""
-        return self.be.sqrt(self.be.sum((u * u) / (x * x), axis=-1))
+        xp = array_namespace(x, u)
+        return xp.sqrt(xp.sum((u * u) / (x * x), axis=-1))
 
     def proj(self, x: Array, u: Array) -> Array:
         """Projection onto positive orthant: just return u (no constraint)"""
@@ -781,31 +724,31 @@ class StrictlyPositiveVectors(Manifold):
 
     def exp(self, x: Array, u: Array) -> Array:
         """Exponential map: element-wise exp(x) @ exp(u/x)"""
-        return x * self.be.exp(u / x)
+        return x * array_namespace(x, u).exp(u / x)
 
     def log(self, x: Array, y: Array) -> Array:
         """Logarithmic map: x * log(y/x)"""
-        return x * self.be.log(y / x)
+        return x * array_namespace(x, y).log(y / x)
 
     def dist(self, x: Array, y: Array) -> Array:
         """Distance: norm(log(y/x))"""
-        log_ratio = self.be.log(y / x)
-        return self.be.linalg.norm(log_ratio, axis=-1)
+        xp = array_namespace(x, y)
+        log_ratio = xp.log(y / x)
+        return xp.linalg.vector_norm(log_ratio, axis=-1)
 
-    def rand(self, batch_shape: Tuple = ()) -> Array:
+    def rand(self, batch_shape: Tuple = (), *, device: DeviceLike) -> Array:
         """Random strictly positive vector: exp(randn)"""
-        z_shape = batch_shape + (self.n,)
-        return self.be.exp(
-            sample_standard_normal(1, list(z_shape), self.backend_name)[0]
-        )
+        z = standard_normal(tuple(batch_shape) + (self.n,), device)
+        return array_namespace(z).exp(z)
 
     def zerovec(self, x: Array) -> Array:
         """Zero tangent vector at point x."""
-        return self.be.zeros_like(x)
+        return array_namespace(x).zeros_like(x)
 
     def randvec(self, x: Array) -> Array:
         """Random unit tangent vector at point x."""
-        u = sample_standard_normal(1, list(x.shape), self.backend_name)[0]
+        xp = array_namespace(x)
+        u = xp.astype(standard_normal(x.shape, device_of(x)), x.dtype)
         u = u / self.norm(x, u)
         return u
 
@@ -829,7 +772,6 @@ class ProductManifold(ABC):
     def __init__(
         self,
         manifolds: List[Manifold],
-        backend_name: Union[str, Backend] = "numpy",
     ):
         """Initialize product manifold.
 
@@ -837,24 +779,20 @@ class ProductManifold(ABC):
         ----------
         manifolds : List[Manifold]
             List of component manifolds
-        backend_name : Union[str, Backend], optional
-            Backend specification. Default "numpy".
         """
         self.manifolds = manifolds
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
 
     def inner(self, x: List[Array], u: List[Array], v: List[Array]) -> Array:
         """Inner product: sum of component inner products"""
         terms = [m.inner(x[i], u[i], v[i]) for i, m in enumerate(self.manifolds)]
-        return self.be.sum(self.be.stack(terms, axis=-1), axis=-1)
+        xp = array_namespace(*x, *u, *v)
+        return xp.sum(xp.stack(terms, axis=-1), axis=-1)
 
     def norm(self, x: List[Array], u: List[Array]) -> Array:
         """Norm: sqrt(sum of component norms squared)"""
         norms = [m.norm(x[i], u[i]) for i, m in enumerate(self.manifolds)]
-        return self.be.sqrt(
-            self.be.sum(self.be.stack([n**2 for n in norms], axis=-1), axis=-1)
-        )
+        xp = array_namespace(*x, *u)
+        return xp.sqrt(xp.sum(xp.stack([n**2 for n in norms], axis=-1), axis=-1))
 
     def proj(self, x: List[Array], u: List[Array]) -> List[Array]:
         """Project each component"""
@@ -875,13 +813,12 @@ class ProductManifold(ABC):
     def dist(self, x: List[Array], y: List[Array]) -> Array:
         """Distance: sqrt(sum of component distances squared)"""
         dists = [m.dist(x[i], y[i]) for i, m in enumerate(self.manifolds)]
-        return self.be.sqrt(
-            self.be.sum(self.be.stack([d**2 for d in dists], axis=-1), axis=-1)
-        )
+        xp = array_namespace(*x, *y)
+        return xp.sqrt(xp.sum(xp.stack([d**2 for d in dists], axis=-1), axis=-1))
 
-    def rand(self, batch_shape: Tuple = ()) -> List[Array]:
+    def rand(self, batch_shape: Tuple = (), *, device: DeviceLike) -> List[Array]:
         """Random point: sample each component"""
-        return [m.rand(batch_shape) for m in self.manifolds]
+        return [m.rand(batch_shape, device=device) for m in self.manifolds]
 
     def randvec(self, x: List[Array]) -> List[Array]:
         """Random tangent vector: sample each component"""
@@ -914,7 +851,6 @@ class WeightedProductManifold(ProductManifold):
         self,
         manifolds: List[Manifold],
         weights: Optional[List[float]] = None,
-        backend_name: Union[str, Backend] = "numpy",
     ):
         """Initialize weighted product manifold.
 
@@ -924,10 +860,8 @@ class WeightedProductManifold(ProductManifold):
             List of component manifolds
         weights : List[float], optional
             Weights for each component. Default: uniform (all ones).
-        backend_name : Union[str, Backend], optional
-            Backend specification. Default "numpy".
         """
-        super().__init__(manifolds, backend_name)
+        super().__init__(manifolds)
         if weights is None:
             weights = [1.0] * len(manifolds)
         self.weights = tuple(weights)
@@ -938,7 +872,8 @@ class WeightedProductManifold(ProductManifold):
             w * m.inner(x[i], u[i], v[i])
             for i, (m, w) in enumerate(zip(self.manifolds, self.weights))
         ]
-        return self.be.sum(self.be.stack(terms, axis=-1), axis=-1)
+        xp = array_namespace(*x, *u, *v)
+        return xp.sum(xp.stack(terms, axis=-1), axis=-1)
 
     def dist(self, x: List[Array], y: List[Array]) -> Array:
         """Weighted distance"""
@@ -946,7 +881,8 @@ class WeightedProductManifold(ProductManifold):
             w * m.dist(x[i], y[i]) ** 2
             for i, (m, w) in enumerate(zip(self.manifolds, self.weights))
         ]
-        return self.be.sqrt(self.be.sum(self.be.stack(dists, axis=-1), axis=-1))
+        xp = array_namespace(*x, *y)
+        return xp.sqrt(xp.sum(xp.stack(dists, axis=-1), axis=-1))
 
     def egrad2rgrad(self, x: List[Array], egrad: List[Array]) -> List[Array]:
         """Weighted Riemannian gradient: (1/w_k) * rgrad_k"""
@@ -970,7 +906,6 @@ class ScaledGaussianFIM(WeightedProductManifold):
         self,
         d: int,
         n: int,
-        backend_name: Union[str, Backend] = "numpy",
     ):
         """Initialize ScaledGaussianFIM manifold.
 
@@ -980,17 +915,15 @@ class ScaledGaussianFIM(WeightedProductManifold):
             Size of covariance matrix (d x d)
         n : int
             Number of texture parameters
-        backend_name : Union[str, Backend], optional
-            Backend specification. Default "numpy".
         """
         self._d = d
         self._n = n
         manifolds = [
-            SpecialHermitianPositiveDefinite(d, backend_name),
-            StrictlyPositiveVectors(n, backend_name),
+            SpecialHermitianPositiveDefinite(d),
+            StrictlyPositiveVectors(n),
         ]
         weights = [1.0 / d, 1.0 / n]
-        super().__init__(manifolds, weights, backend_name)
+        super().__init__(manifolds, weights)
 
 
 class KroneckerHermitianPositiveElliptical(WeightedProductManifold):
@@ -1005,7 +938,6 @@ class KroneckerHermitianPositiveElliptical(WeightedProductManifold):
         a: int,
         b: int,
         alpha: float = 1.0,
-        backend_name: Union[str, Backend] = "numpy",
     ):
         """Initialize KroneckerHermitianPositiveElliptical manifold.
 
@@ -1017,18 +949,16 @@ class KroneckerHermitianPositiveElliptical(WeightedProductManifold):
             Size of second Kronecker factor (b x b)
         alpha : float, optional
             Elliptical coupling parameter. Default 1.0.
-        backend_name : Union[str, Backend], optional
-            Backend specification. Default "numpy".
         """
         self._a = a
         self._b = b
         self._alpha = alpha
         manifolds = [
-            SpecialHermitianPositiveDefinite(a, backend_name),
-            HermitianPositiveDefinite(b, backend_name),
+            SpecialHermitianPositiveDefinite(a),
+            HermitianPositiveDefinite(b),
         ]
         weights = [alpha * b, alpha * a]
-        super().__init__(manifolds, weights, backend_name)
+        super().__init__(manifolds, weights)
 
 
 class KroneckerHermitianPositiveScaledGaussian(WeightedProductManifold):
@@ -1043,7 +973,6 @@ class KroneckerHermitianPositiveScaledGaussian(WeightedProductManifold):
         a: int,
         b: int,
         n: int,
-        backend_name: Union[str, Backend] = "numpy",
     ):
         """Initialize KroneckerHermitianPositiveScaledGaussian manifold.
 
@@ -1055,16 +984,14 @@ class KroneckerHermitianPositiveScaledGaussian(WeightedProductManifold):
             Size of second Kronecker factor (b x b)
         n : int
             Number of texture parameters
-        backend_name : Union[str, Backend], optional
-            Backend specification. Default "numpy".
         """
         self._a = a
         self._b = b
         self._n = n
         manifolds = [
-            SpecialHermitianPositiveDefinite(a, backend_name),
-            SpecialHermitianPositiveDefinite(b, backend_name),
-            StrictlyPositiveVectors(n, backend_name),
+            SpecialHermitianPositiveDefinite(a),
+            SpecialHermitianPositiveDefinite(b),
+            StrictlyPositiveVectors(n),
         ]
         weights = [b / (a * b), a / (a * b), 1.0 / n]
-        super().__init__(manifolds, weights, backend_name)
+        super().__init__(manifolds, weights)

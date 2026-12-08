@@ -23,7 +23,7 @@
 # disagree informatively: accuracy is dominated by the large classes, mIoU is
 # not.
 #
-# Backend-free, float64 (see hdrlib.learning.rmt.require_double), and no
+# Backend-free, float64 (see hdrlib.core.xp.require_double), and no
 # scikit-learn: the pipeline must be able to run on a GPU backend.
 
 import json
@@ -41,7 +41,7 @@ from hdrlib.learning.clustering import (
     mean_iou,
     riemannian_kmeans,
 )
-from hdrlib.core.backend import get_data_on_device
+from hdrlib.core.devices import Device, to_device
 from hdrlib.core.exporter import write_prov_sidecar
 from hdrlib.learning.hyperspectral import (
     crop_labels,
@@ -67,15 +67,15 @@ def prepare(scene, data_path, n_features, window_size, stride, backend):
     # here. Without this, --backend torch-cuda dies in remove_global_mean on
     # torch.mean(<numpy.ndarray>). The labels stay on the host: they are only
     # ever indexed and scored there.
-    cube = get_data_on_device(cube, backend)
-    centred = remove_global_mean(cube, backend)
+    cube = to_device(cube, Device.from_str(backend))
+    centred = remove_global_mean(cube)
     # Global scale normalisation. The affine-invariant distance is unchanged by
     # a common positive factor, so this is statistically free; it is not free
     # numerically, since raw radiance puts the eigenvalues around 1e8 and the
     # descents lose most of their precision before they start.
     centred = centred / centred.std()
-    reduced = pca_image(centred, n_features, backend)
-    windows = sliding_window_vectorize(reduced, window_size, stride, backend)
+    reduced = pca_image(centred, n_features)
+    windows = sliding_window_vectorize(reduced, window_size, stride)
     truth = crop_labels(labels, window_size, stride)
     return windows, truth, labels.shape, n_classes
 
@@ -185,7 +185,7 @@ def main():
             windows, n_classes, method=method, n_init=args.n_init,
             max_iter=args.max_iter, mean_iterations=args.mean_iterations,
             revive_empty=args.revive_empty,
-            seed=seed, backend=args.backend, verbose=True,
+            seed=seed, verbose=True,
         )
         segmented = unvectorize_labels(
             labels, *image_shape, args.window_size, args.stride

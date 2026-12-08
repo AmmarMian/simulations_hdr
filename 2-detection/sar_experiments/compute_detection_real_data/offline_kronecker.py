@@ -20,9 +20,9 @@ from utils import (
     DetectionMapExporter,
     plot_glrt_map,
 )
-from hdrlib.core.backend import get_data_on_device, reset_peak_memory, peak_memory_bytes
+from hdrlib.core.devices import to_numpy, reset_peak_memory, peak_memory_bytes
 from hdrlib.core.logging_config import setup_logging, log_arguments
-from hdrlib.core.hardware_ressources import ImageCPURessourceManager, ImageGPURessourceManager
+from hdrlib.core.tiling import TiledImageProcessor
 
 
 if __name__ == "__main__":
@@ -97,37 +97,31 @@ if __name__ == "__main__":
     kronecker_detector = ScaleAndShapeKroneckerGLRT(
         a=a,
         b=b,
-        backend_name=args.backend,
         tol=args.tol,
         iter_max=args.iter_max,
         verbosity=False,
     )
 
-    manager_kwargs = dict(
-        image_data=sits_data,
+    reset_peak_memory(cfg.device)
+    processor = TiledImageProcessor(
+        sits_data,
         window_size=args.window_size,
         stride=1,
-        process_one_split=kronecker_detector.compute,
+        fn=kronecker_detector.compute,
+        device=cfg.device,
         splitting=cfg.splitting,
+        memory_bytes=int(args.vram * 1024 * 1024) if args.vram else None,
+        output="host",
         verbose=0 if args.quiet else 1,
     )
-    reset_peak_memory(cfg.backend)
-    if cfg.is_gpu:
-        manager = ImageGPURessourceManager(
-            **manager_kwargs,
-            backend=cfg.backend,
-            vram=args.vram,
-        )
-    else:
-        manager = ImageCPURessourceManager(**manager_kwargs, backend=cfg.backend)
 
     t0 = perf_counter()
-    cd_results = manager.process_all_data()
+    cd_results = processor.run()
     elapsed = perf_counter() - t0
 
     logger.info(f"Detection completed in {elapsed:.2f}s.")
 
-    cd_results_np = get_data_on_device(cd_results, "numpy")
+    cd_results_np = to_numpy(cd_results)
     title = f"Kronecker GLRT (a={a}, b={b})"
     exporter.save(
         cd_results_np,
@@ -140,7 +134,7 @@ if __name__ == "__main__":
         plot_glrt_map(cd_results_np, title, colorbar_label="Log-likelihood ratio")
 
     if args.report_memory and cfg.is_gpu:
-        mem = peak_memory_bytes(cfg.backend)
+        mem = peak_memory_bytes(cfg.device)
         if mem is not None:
             print(f"PEAK_GPU_MEMORY_BYTES={mem}")
 

@@ -1,7 +1,7 @@
 """Sonar two-array MSG data model — simulation helpers.
 
 All functions return numpy arrays; callers move to device via
-``hdrlib.core.backend.get_data_on_device`` when needed.
+``hdrlib.core.devices.to_device`` when needed.
 
 Model
 -----

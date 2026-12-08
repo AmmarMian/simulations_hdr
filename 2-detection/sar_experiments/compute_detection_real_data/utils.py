@@ -13,7 +13,8 @@ import matplotlib.pyplot as plt
 import torch
 import logging
 
-from hdrlib.core.backend import Array, Backend
+from hdrlib.core.xp import Array
+from hdrlib.core.devices import Device
 from hdrlib.core.exporter import ResultExporter
 from hdrlib.core.plot_style import apply_style, EMBEDDED_STYLE_CODE
 from hdrlib.sar.wavelets import apply_wavelet_to_sits
@@ -183,7 +184,7 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
 class RunConfig:
     """Resolved runtime configuration, built from parsed CLI args."""
 
-    backend: "Backend"
+    device: "Device"
     is_gpu: bool
     splitting: tuple
     export_path: Path
@@ -207,8 +208,8 @@ def setup_run(args) -> RunConfig:
     -------
     RunConfig
     """
-    backend = Backend.from_str(args.backend)
-    is_gpu = backend.is_gpu
+    device = Device.from_str(args.backend)
+    is_gpu = device.is_gpu
 
     # Availability checks per backend
     if args.backend in ("torch-cuda",) and not torch.cuda.is_available():
@@ -266,7 +267,7 @@ def setup_run(args) -> RunConfig:
         export_path.mkdir(parents=True, exist_ok=True)
 
     return RunConfig(
-        backend=backend,
+        device=device,
         is_gpu=is_gpu,
         splitting=splitting,
         export_path=export_path,
@@ -317,7 +318,7 @@ def load_sits(args) -> np.ndarray:
     -------
     np.ndarray, shape (n_times, n_rows, n_cols, n_features)
         Always time-first, feature-last — the format expected by
-        ``OnlineImageResourceManager``.
+        ``OnlineTiledImageProcessor``.
     """
     time_first_path = require_time_first(args.data_path)
     logger.info("Loading data...")

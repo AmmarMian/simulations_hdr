@@ -229,6 +229,23 @@ uv run python 1-context/lwf_underregime/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_lwf_underregime.json" data-title="context_lwf_underregime"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--N 30
+--n_trials 10000
+--alpha 0.1
+--seed 42
+
+commit 5dd225a · 2026-07-02</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">Launching simulation
+Working... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
+Done.
+Saved cov error in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_lwf_underregime/run_3/cond.tex
+</div>
+</details>
 </div>
 
 ## Config

@@ -22,7 +22,7 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_ga
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/2-detection/sar_experiments/compute_detection_real_data/offline_gaussian.py" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">79 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">80 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">2-detection/sar_experiments/compute_detection_real_data/offline_gaussian.py</p>
 <div class="highlight"><pre><span></span><span class="c1"># Offline Gaussian GLRT change detection on CPU or GPU.</span>
@@ -46,8 +46,8 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_ga
     <span class="n">DetectionMapExporter</span><span class="p">,</span>
     <span class="n">plot_glrt_map</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_data_on_device</span><span class="p">,</span> <span class="n">reset_peak_memory</span><span class="p">,</span> <span class="n">peak_memory_bytes</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.hardware_ressources</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImageCPURessourceManager</span><span class="p">,</span> <span class="n">ImageGPURessourceManager</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_numpy</span><span class="p">,</span> <span class="n">reset_peak_memory</span><span class="p">,</span> <span class="n">peak_memory_bytes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.tiling</span><span class="w"> </span><span class="kn">import</span> <span class="n">TiledImageProcessor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.logging_config</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup_logging</span><span class="p">,</span> <span class="n">log_arguments</span>
 
 
@@ -73,30 +73,31 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_ga
 
     <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Starting Gaussian GLRT detection...&quot;</span><span class="p">)</span>
 
-    <span class="n">manager</span> <span class="o">=</span> <span class="p">(</span><span class="n">ImageGPURessourceManager</span> <span class="k">if</span> <span class="n">cfg</span><span class="o">.</span><span class="n">is_gpu</span> <span class="k">else</span> <span class="n">ImageCPURessourceManager</span><span class="p">)(</span>
-        <span class="n">image_data</span><span class="o">=</span><span class="n">sits_data</span><span class="p">,</span>
+    <span class="n">processor</span> <span class="o">=</span> <span class="n">TiledImageProcessor</span><span class="p">(</span>
+        <span class="n">sits_data</span><span class="p">,</span>
         <span class="n">window_size</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">window_size</span><span class="p">,</span>
         <span class="n">stride</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-        <span class="n">process_one_split</span><span class="o">=</span><span class="n">GaussianGLRT</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span><span class="o">.</span><span class="n">compute</span><span class="p">,</span>
+        <span class="n">fn</span><span class="o">=</span><span class="n">GaussianGLRT</span><span class="p">()</span><span class="o">.</span><span class="n">compute</span><span class="p">,</span>
+        <span class="n">device</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">device</span><span class="p">,</span>
         <span class="n">splitting</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">splitting</span><span class="p">,</span>
-        <span class="n">backend</span><span class="o">=</span><span class="n">cfg</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span>
+        <span class="n">output</span><span class="o">=</span><span class="s2">&quot;host&quot;</span><span class="p">,</span>
         <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span> <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">quiet</span> <span class="k">else</span> <span class="mi">1</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="n">reset_peak_memory</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">reset_peak_memory</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
     <span class="n">t0</span> <span class="o">=</span> <span class="n">perf_counter</span><span class="p">()</span>
-    <span class="n">results</span> <span class="o">=</span> <span class="n">manager</span><span class="o">.</span><span class="n">process_all_data</span><span class="p">()</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="n">processor</span><span class="o">.</span><span class="n">run</span><span class="p">()</span>
     <span class="n">elapsed</span> <span class="o">=</span> <span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span>
 
     <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Detection completed in </span><span class="si">{</span><span class="n">elapsed</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">s.&quot;</span><span class="p">)</span>
 
-    <span class="n">results_np</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="s2">&quot;numpy&quot;</span><span class="p">)</span>
+    <span class="n">results_np</span> <span class="o">=</span> <span class="n">to_numpy</span><span class="p">(</span><span class="n">results</span><span class="p">)</span>
     <span class="n">exporter</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">results_np</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;gaussian_</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">elapsed</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Gaussian GLRT&quot;</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">show_interactive</span><span class="p">:</span>
         <span class="n">plot_glrt_map</span><span class="p">(</span><span class="n">results_np</span><span class="p">,</span> <span class="s2">&quot;Gaussian GLRT&quot;</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">report_memory</span> <span class="ow">and</span> <span class="n">cfg</span><span class="o">.</span><span class="n">is_gpu</span><span class="p">:</span>
-        <span class="n">mem</span> <span class="o">=</span> <span class="n">peak_memory_bytes</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+        <span class="n">mem</span> <span class="o">=</span> <span class="n">peak_memory_bytes</span><span class="p">(</span><span class="n">cfg</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">mem</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;PEAK_GPU_MEMORY_BYTES=</span><span class="si">{</span><span class="n">mem</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 

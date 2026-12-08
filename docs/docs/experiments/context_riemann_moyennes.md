@@ -38,7 +38,7 @@ uv run python 1-context/riemann_moyennes/main.py
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/1-context/riemann_moyennes/main.py" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">314 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">315 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">1-context/riemann_moyennes/main.py</p>
 <div class="highlight"><pre><span></span><span class="c1"># Three means of the same set of covariance matrices</span>
@@ -66,12 +66,12 @@ uv run python 1-context/riemann_moyennes/main.py
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_style</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_tikz</span><span class="p">,</span> <span class="n">write_prov_sidecar</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_data_on_device</span><span class="p">,</span> <span class="n">to_numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Device</span><span class="p">,</span> <span class="n">to_device</span><span class="p">,</span> <span class="n">to_numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.estimation</span><span class="w"> </span><span class="kn">import</span> <span class="n">frechet_mean_affine_invariant</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.manifolds</span><span class="w"> </span><span class="kn">import</span> <span class="n">HermitianPositiveDefinite</span><span class="p">,</span> <span class="n">logm_psd</span><span class="p">,</span> <span class="n">multiherm</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">sample_cloud</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">dispersion</span><span class="p">,</span> <span class="n">n_matrices</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">seed</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sample_cloud</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">dispersion</span><span class="p">,</span> <span class="n">n_matrices</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">dev</span><span class="p">,</span> <span class="n">seed</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Matrices spread around a centre along random geodesics.</span>
 
 <span class="sd">    Draws a symmetric tangent vector of unit Riemannian norm at the centre,</span>
@@ -80,29 +80,29 @@ uv run python 1-context/riemann_moyennes/main.py
 <span class="sd">    the affine-invariant metric and not in the entries of the matrices.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
     <span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
-    <span class="n">center_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+    <span class="n">center_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">dev</span><span class="p">)</span>
     <span class="n">n_features</span> <span class="o">=</span> <span class="n">center</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
 
     <span class="n">cloud</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_matrices</span><span class="p">):</span>
         <span class="n">noise</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">((</span><span class="n">n_features</span><span class="p">,</span> <span class="n">n_features</span><span class="p">))</span>
         <span class="n">tangent</span> <span class="o">=</span> <span class="n">to_numpy</span><span class="p">(</span>
-            <span class="n">multiherm</span><span class="p">(</span><span class="n">get_data_on_device</span><span class="p">(</span><span class="n">noise</span><span class="p">,</span> <span class="n">backend</span><span class="p">),</span> <span class="n">backend</span><span class="p">)</span>
+            <span class="n">multiherm</span><span class="p">(</span><span class="n">to_device</span><span class="p">(</span><span class="n">noise</span><span class="p">,</span> <span class="n">dev</span><span class="p">))</span>
         <span class="p">)</span>
-        <span class="n">tangent_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">tangent</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+        <span class="n">tangent_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">tangent</span><span class="p">,</span> <span class="n">dev</span><span class="p">)</span>
         <span class="n">norm</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">manifold</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">center_device</span><span class="p">,</span> <span class="n">tangent_device</span><span class="p">))</span>
         <span class="n">length</span> <span class="o">=</span> <span class="n">dispersion</span> <span class="o">*</span> <span class="nb">abs</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">())</span>
-        <span class="n">tangent_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span>
-            <span class="n">length</span> <span class="o">*</span> <span class="n">tangent</span> <span class="o">/</span> <span class="n">norm</span><span class="p">,</span> <span class="n">backend</span>
+        <span class="n">tangent_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span>
+            <span class="n">length</span> <span class="o">*</span> <span class="n">tangent</span> <span class="o">/</span> <span class="n">norm</span><span class="p">,</span> <span class="n">dev</span>
         <span class="p">)</span>
         <span class="n">cloud</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">manifold</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">center_device</span><span class="p">,</span> <span class="n">tangent_device</span><span class="p">)))</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">cloud</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">log_euclidean_mean</span><span class="p">(</span><span class="n">covariances</span><span class="p">,</span> <span class="n">backend</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">log_euclidean_mean</span><span class="p">(</span><span class="n">covariances</span><span class="p">,</span> <span class="n">dev</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;expm of the arithmetic mean of the logarithms — the closed form.&quot;&quot;&quot;</span>
     <span class="n">logarithms</span> <span class="o">=</span> <span class="n">to_numpy</span><span class="p">(</span>
-        <span class="n">logm_psd</span><span class="p">(</span><span class="n">get_data_on_device</span><span class="p">(</span><span class="n">covariances</span><span class="p">,</span> <span class="n">backend</span><span class="p">),</span> <span class="n">backend</span><span class="p">)</span>
+        <span class="n">logm_psd</span><span class="p">(</span><span class="n">to_device</span><span class="p">(</span><span class="n">covariances</span><span class="p">,</span> <span class="n">dev</span><span class="p">))</span>
     <span class="p">)</span>
     <span class="n">values</span><span class="p">,</span> <span class="n">vectors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">(</span><span class="n">logarithms</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">vectors</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">values</span><span class="p">))</span> <span class="o">@</span> <span class="n">vectors</span><span class="o">.</span><span class="n">T</span>
@@ -118,7 +118,7 @@ uv run python 1-context/riemann_moyennes/main.py
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">covariances</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">gah_mean</span><span class="p">(</span><span class="n">covariances</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">backend</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">gah_mean</span><span class="p">(</span><span class="n">covariances</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">dev</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Midpoint of the geodesic between the arithmetic and harmonic means.</span>
 
 <span class="sd">    The Fréchet mean of the *symmetrised* Kullback-Leibler divergence. It is the</span>
@@ -129,8 +129,8 @@ uv run python 1-context/riemann_moyennes/main.py
 <span class="sd">    Computed as the midpoint of the affine-invariant geodesic rather than by the</span>
 <span class="sd">    usual closed formula, so that what is drawn is the definition itself.</span>
 <span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">arithmetic</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">covariances</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">backend</span><span class="p">)</span>
-    <span class="n">harmonic</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">harmonic_mean</span><span class="p">(</span><span class="n">covariances</span><span class="p">),</span> <span class="n">backend</span><span class="p">)</span>
+    <span class="n">arithmetic</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">covariances</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">dev</span><span class="p">)</span>
+    <span class="n">harmonic</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">harmonic_mean</span><span class="p">(</span><span class="n">covariances</span><span class="p">),</span> <span class="n">dev</span><span class="p">)</span>
     <span class="n">tangent</span> <span class="o">=</span> <span class="n">manifold</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">arithmetic</span><span class="p">,</span> <span class="n">harmonic</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">to_numpy</span><span class="p">(</span><span class="n">manifold</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">arithmetic</span><span class="p">,</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">tangent</span><span class="p">))</span>
 
@@ -210,16 +210,17 @@ uv run python 1-context/riemann_moyennes/main.py
     <span class="c1"># Constant(s)</span>
     <span class="n">d</span> <span class="o">=</span> <span class="mi">2</span>
 
-    <span class="n">manifold</span> <span class="o">=</span> <span class="n">HermitianPositiveDefinite</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">dev</span> <span class="o">=</span> <span class="n">Device</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">manifold</span> <span class="o">=</span> <span class="n">HermitianPositiveDefinite</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
     <span class="n">spread</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">condition</span><span class="p">)</span>
     <span class="n">center</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="n">spread</span><span class="p">,</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">spread</span><span class="p">])</span>
     <span class="n">cloud</span> <span class="o">=</span> <span class="n">sample_cloud</span><span class="p">(</span>
-        <span class="n">center</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">dispersion</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">n_matrices</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">seed</span>
+        <span class="n">center</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">dispersion</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">n_matrices</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">dev</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">seed</span>
     <span class="p">)</span>
 
     <span class="n">frechet</span><span class="p">,</span> <span class="n">history</span> <span class="o">=</span> <span class="n">frechet_mean_affine_invariant</span><span class="p">(</span>
-        <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">cloud</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
-        <span class="n">iter_max</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">iter_max</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">tol</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span>
+        <span class="n">to_device</span><span class="p">(</span><span class="n">cloud</span><span class="p">,</span> <span class="n">dev</span><span class="p">),</span>
+        <span class="n">iter_max</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">iter_max</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">tol</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="c1"># Insertion order is drawing order, and the dashed log-Euclidean mean is</span>
     <span class="c1"># kept last so that it stays visible where it lands on the Fréchet one.</span>
@@ -235,8 +236,8 @@ uv run python 1-context/riemann_moyennes/main.py
         <span class="s2">&quot;arithmétique&quot;</span><span class="p">:</span> <span class="n">cloud</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span>
         <span class="s2">&quot;harmonique&quot;</span><span class="p">:</span> <span class="n">harmonic_mean</span><span class="p">(</span><span class="n">cloud</span><span class="p">),</span>
         <span class="s2">&quot;de Fréchet&quot;</span><span class="p">:</span> <span class="n">to_numpy</span><span class="p">(</span><span class="n">frechet</span><span class="p">),</span>
-        <span class="s2">&quot;</span><span class="se">\\</span><span class="s2">textsc</span><span class="si">{gah}</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">gah_mean</span><span class="p">(</span><span class="n">cloud</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
-        <span class="s2">&quot;log-euclidienne&quot;</span><span class="p">:</span> <span class="n">log_euclidean_mean</span><span class="p">(</span><span class="n">cloud</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
+        <span class="s2">&quot;</span><span class="se">\\</span><span class="s2">textsc</span><span class="si">{gah}</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">gah_mean</span><span class="p">(</span><span class="n">cloud</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">dev</span><span class="p">),</span>
+        <span class="s2">&quot;log-euclidienne&quot;</span><span class="p">:</span> <span class="n">log_euclidean_mean</span><span class="p">(</span><span class="n">cloud</span><span class="p">,</span> <span class="n">dev</span><span class="p">),</span>
     <span class="p">}</span>
 
     <span class="n">colors</span> <span class="o">=</span> <span class="p">{</span>
@@ -327,8 +328,8 @@ uv run python 1-context/riemann_moyennes/main.py
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">matrix</span> <span class="ow">in</span> <span class="n">means</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">distance</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span>
             <span class="n">manifold</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span>
-                <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
-                <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
+                <span class="n">to_device</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">dev</span><span class="p">),</span>
+                <span class="n">to_device</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">dev</span><span class="p">),</span>
             <span class="p">)</span>
         <span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;  </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">16</span><span class="si">}</span><span class="s2"> det = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">det</span><span class="p">(</span><span class="n">matrix</span><span class="p">)</span><span class="si">:</span><span class="s2">7.3f</span><span class="si">}</span><span class="s2">   &quot;</span>
@@ -447,6 +448,31 @@ uv run python 1-context/riemann_moyennes/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_moyennes.json" data-title="context_riemann_moyennes"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--n_matrices 15
+--dispersion 0.9
+--condition 4.0
+--radius 1.0
+--iter_max 100
+--tol 1e-10
+--axis_width 0.45\textwidth
+--axis_height 4.6cm
+--backend numpy
+--seed 42
+
+commit 0264bed · 2026-08-27</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">N = 15 matrices, dispersion 0.9, Fréchet mean in 5 iterations (gradient norm 7.25e-11)
+  geometric mean of the determinants: 1.031
+  arithmétique     det =   1.323   distance to the centre = 0.288
+  de Fréchet       det =   1.031   distance to the centre = 0.081
+  log-euclidienne  det =   1.031   distance to the centre = 0.077
+Saved means in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_riemann_moyennes/run_30/moyennes.tex
+</div>
+</details>
 </div>
 
 ## Config

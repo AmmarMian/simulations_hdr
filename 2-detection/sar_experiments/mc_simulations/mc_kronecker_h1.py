@@ -23,7 +23,7 @@ import numpy as np
 from rich.progress import BarColumn, Progress, TextColumn, TimeElapsedColumn
 
 
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.simulation import T_vec_logspace
 from hdrlib.sar.simulation import generate_kronecker_data, generate_kronecker_data_h1, make_ab_true
 from hdrlib.sar.detectors import ScaleAndShapeKroneckerGLRT
@@ -58,8 +58,8 @@ logger = logging.getLogger(__name__)
 
 def _worker_h0(args):
     trial_data, T_vec, a, b, iter_max, tol_online, tol_offline = args
-    offline = ScaleAndShapeKroneckerGLRT(a, b, "numpy", tol=tol_offline, iter_max=iter_max)
-    online = OnlineKroneckerDetector(a, b, "numpy", iter_max=iter_max, tol=tol_online)
+    offline = ScaleAndShapeKroneckerGLRT(a, b, tol=tol_offline, iter_max=iter_max)
+    online = OnlineKroneckerDetector(a, b, iter_max=iter_max, tol=tol_online)
 
     off = {T: float(to_numpy(offline.compute(trial_data[:T]))) for T in T_vec}
     on_raw = online_single_pass(trial_data, T_vec, online)
@@ -69,8 +69,8 @@ def _worker_h0(args):
 
 def _worker_h1_at_T(args):
     trial_data, a, b, iter_max, tol_online, tol_offline = args
-    offline = ScaleAndShapeKroneckerGLRT(a, b, "numpy", tol=tol_offline, iter_max=iter_max)
-    online = OnlineKroneckerDetector(a, b, "numpy", iter_max=iter_max, tol=tol_online)
+    offline = ScaleAndShapeKroneckerGLRT(a, b, tol=tol_offline, iter_max=iter_max)
+    online = OnlineKroneckerDetector(a, b, iter_max=iter_max, tol=tol_online)
     off = float(to_numpy(offline.compute(trial_data)))
     on = float(to_numpy(online_run(trial_data, online)))
     return on, off
@@ -153,6 +153,7 @@ def _run_pool(data_h0, T_vec, n_workers, a, b, n_samples, change_fraction,
 def _run_batched(data_h0, T_vec, backend, a, b, n_samples, change_fraction,
                  A1, B1, A2, B2, seed, tau_shape, tau_scale,
                  iter_max, tol_online, tol_offline, chunk_trials=None):
+    dev = Device.from_str(backend)
     n_trials = data_h0.shape[0]
     T_max = data_h0.shape[1]
     T_set = set(T_vec)
@@ -162,8 +163,8 @@ def _run_batched(data_h0, T_vec, backend, a, b, n_samples, change_fraction,
     # PyTorch caching allocator from accumulating GBs of MM intermediates.
     c_starts, chunk, n_chunks = chunk_trial_ranges(n_trials, chunk_trials)
 
-    offline = ScaleAndShapeKroneckerGLRT(a, b, backend, tol=tol_offline, iter_max=iter_max)
-    online = OnlineKroneckerDetector(a, b, backend, iter_max=iter_max, tol=tol_online)
+    offline = ScaleAndShapeKroneckerGLRT(a, b, tol=tol_offline, iter_max=iter_max)
+    online = OnlineKroneckerDetector(a, b, iter_max=iter_max, tol=tol_online)
 
     # H0 — process each chunk independently; results concatenated at the end
     h0_on_lists  = {T: [] for T in T_vec}
@@ -184,7 +185,7 @@ def _run_batched(data_h0, T_vec, backend, a, b, n_samples, change_fraction,
 
         for c_start in c_starts:
             c_end = min(c_start + chunk, n_trials)
-            dh0_c = get_data_on_device(data_h0[c_start:c_end], backend)
+            dh0_c = to_device(data_h0[c_start:c_end], dev)
 
             # Online: single forward pass
             online.reset_state()
@@ -232,7 +233,7 @@ def _run_batched(data_h0, T_vec, backend, a, b, n_samples, change_fraction,
             )
             for c_start in c_starts:
                 c_end = min(c_start + chunk, n_trials)
-                dh1_c = get_data_on_device(data_h1_T[c_start:c_end], backend)
+                dh1_c = to_device(data_h1_T[c_start:c_end], dev)
                 h1_off_lists[T].append(to_numpy(offline.compute(dh1_c)))
                 h1_on_lists[T].append(to_numpy(online_run(dh1_c, online)))
                 del dh1_c

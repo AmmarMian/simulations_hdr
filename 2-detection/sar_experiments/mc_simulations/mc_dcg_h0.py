@@ -19,7 +19,7 @@ import numpy as np
 from rich.progress import BarColumn, Progress, TextColumn, TimeElapsedColumn
 
 
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.simulation import T_vec_logspace, generate_dcg_data, make_sigma_true
 from hdrlib.sar.detectors import DeterministicCompoundGaussianGLRT
 from hdrlib.sar.detection_online import OnlineDCGDetector
@@ -42,10 +42,10 @@ def _worker(args):
     # trial_data: (T_max, n_samples, n_features) numpy
 
     offline_det = DeterministicCompoundGaussianGLRT(
-        "numpy", tol=tol_offline, iter_max=iter_max
+        tol=tol_offline, iter_max=iter_max
     )
     online_det = OnlineDCGDetector(
-        "numpy", iter_max=iter_max, tol=tol_online
+        iter_max=iter_max, tol=tol_online
     )
 
     offline = {T: float(to_numpy(offline_det.compute(trial_data[:T]))) for T in T_vec}
@@ -102,14 +102,15 @@ def _run_batched(
     tol_online: float,
     tol_offline: float,
 ) -> tuple:
-    data_device = get_data_on_device(data_numpy, backend)
+    dev = Device.from_str(backend)
+    data_device = to_device(data_numpy, dev)
     T_max = data_numpy.shape[1]
     T_set = set(T_vec)
 
     offline_det = DeterministicCompoundGaussianGLRT(
-        backend, tol=tol_offline, iter_max=iter_max
+        tol=tol_offline, iter_max=iter_max
     )
-    online_det = OnlineDCGDetector(backend, iter_max=iter_max, tol=tol_online)
+    online_det = OnlineDCGDetector(iter_max=iter_max, tol=tol_online)
 
     online_raw: dict = {}
     offline_raw: dict = {}

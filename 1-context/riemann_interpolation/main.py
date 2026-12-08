@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 
 from hdrlib.core.plot_style import apply_style
 from hdrlib.core.exporter import save_tikz, write_prov_sidecar
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.manifolds import HermitianPositiveDefinite, logm_psd
 
 
@@ -51,20 +51,20 @@ def euclidean_path(start, end, times):
     return np.stack([(1.0 - t) * start + t * end for t in times])
 
 
-def affine_invariant_path(start, end, times, manifold, backend):
+def affine_invariant_path(start, end, times, manifold, dev):
     """The geodesic A #_t B, obtained as exp_A(t log_A(B))."""
-    start_device = get_data_on_device(start, backend)
-    end_device = get_data_on_device(end, backend)
+    start_device = to_device(start, dev)
+    end_device = to_device(end, dev)
     direction = manifold.log(start_device, end_device)
     return np.stack(
         [to_numpy(manifold.exp(start_device, t * direction)) for t in times]
     )
 
 
-def log_euclidean_path(start, end, times, backend):
+def log_euclidean_path(start, end, times, dev):
     """expm((1-t) logm A + t logm B): the segment read in logarithm coordinates."""
-    log_start = to_numpy(logm_psd(get_data_on_device(start, backend), backend))
-    log_end = to_numpy(logm_psd(get_data_on_device(end, backend), backend))
+    log_start = to_numpy(logm_psd(to_device(start, dev)))
+    log_end = to_numpy(logm_psd(to_device(end, dev)))
     path = []
     for t in times:
         values, vectors = np.linalg.eigh((1.0 - t) * log_start + t * log_end)
@@ -143,16 +143,17 @@ if __name__ == "__main__":
     # Constant(s)
     d = 2
 
-    manifold = HermitianPositiveDefinite(d, backend_name=args.backend)
+    dev = Device.from_str(args.backend)
+    manifold = HermitianPositiveDefinite(d)
     start, end = endpoints(args.condition, args.angle * np.pi)
     times = np.linspace(0.0, 1.0, args.n_steps)
 
     paths = {
         "euclidienne": euclidean_path(start, end, times),
         "affine invariante": affine_invariant_path(
-            start, end, times, manifold, args.backend
+            start, end, times, manifold, dev
         ),
-        "log-euclidienne": log_euclidean_path(start, end, times, args.backend),
+        "log-euclidienne": log_euclidean_path(start, end, times, dev),
     }
     determinants = {
         name: np.array([np.linalg.det(matrix) for matrix in path])
@@ -202,9 +203,9 @@ if __name__ == "__main__":
     fine_paths = {
         "euclidienne": euclidean_path(start, end, fine_times),
         "affine invariante": affine_invariant_path(
-            start, end, fine_times, manifold, args.backend
+            start, end, fine_times, manifold, dev
         ),
-        "log-euclidienne": log_euclidean_path(start, end, fine_times, args.backend),
+        "log-euclidienne": log_euclidean_path(start, end, fine_times, dev),
     }
     for name, path in fine_paths.items():
         ax.plot(

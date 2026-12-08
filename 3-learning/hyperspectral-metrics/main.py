@@ -42,19 +42,20 @@ import time
 import matplotlib.pyplot as plt
 import numpy as np
 
-from hdrlib.core.backend import (
+from hdrlib.core.devices import (
+    Device,
     empty_cache,
-    get_data_on_device,
     peak_memory_bytes,
     reset_peak_memory,
+    to_device,
 )
+from hdrlib.core.xp import require_double
 from hdrlib.learning.clustering import (
     SPD_METRICS,
     clustering_accuracy,
     match_labels,
     reference_mean_iou,
     mean_iou,
-    require_double,
     spd_kmeans,
 )
 from hdrlib.core.exporter import write_prov_sidecar
@@ -127,10 +128,11 @@ def prepare(scene, data_path, n_features, window_size, stride, backend):
             "cube; the windows would not fit. Choose n_features well below the "
             "number of bands (five is the configuration of the published table)."
         )
-    cube = get_data_on_device(cube, backend)
+    dev = Device.from_str(backend)
+    cube = to_device(cube, dev)
     require_double(cube, "the hyperspectral cube")
 
-    centred = remove_global_mean(cube, backend)
+    centred = remove_global_mean(cube)
     # Global scale normalisation. The affine-invariant distance is unchanged by
     # a common positive factor, so this is statistically free; it is not free
     # numerically, since raw radiance puts the eigenvalues around 1e8 and the
@@ -138,17 +140,17 @@ def prepare(scene, data_path, n_features, window_size, stride, backend):
     # metrics are *not* scale-invariant, so for them this fixes the units the
     # comparison is made in — one more reason to do it before the split.
     centred = centred / centred.std()
-    reduced = pca_image(centred, n_features, backend)
-    windows = sliding_window_vectorize(reduced, window_size, stride, backend)
+    reduced = pca_image(centred, n_features)
+    windows = sliding_window_vectorize(reduced, window_size, stride)
     truth = crop_labels(labels, window_size, stride)
 
     # Formed once, here, rather than inside the K-means: none of these three
     # metrics needs the samples the covariance came from, which is exactly what
     # lets the windows be dropped before the loop starts. On Salinas that is
     # 108 MB returned against 22 MB kept.
-    covariances = scm(windows, backend)
+    covariances = scm(windows)
     del windows, reduced, centred, cube
-    empty_cache(backend)
+    empty_cache(dev)
     return covariances, truth, labels.shape, n_classes
 
 
@@ -246,7 +248,7 @@ def main():
         labels, inertia, histories = spd_kmeans(
             covariances, n_classes, metric=metric, n_init=args.n_init,
             max_iter=args.max_iter, mean_iterations=args.mean_iterations,
-            max_batch=args.max_batch, seed=args.seed, backend=args.backend,
+            max_batch=args.max_batch, seed=args.seed,
             verbose=True,
         )
         segmented = unvectorize_labels(

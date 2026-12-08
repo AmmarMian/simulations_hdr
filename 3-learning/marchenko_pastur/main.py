@@ -20,7 +20,7 @@
 # support alone.
 #
 # Backend-free: the sampling and the eigenvalue decomposition go through
-# hdrlib.core.backend, so the same script runs on numpy, torch, cupy or jax.
+# hdrlib.core.devices and hdrlib.core.xp, so the same script runs on numpy, torch, cupy or jax.
 # The density itself is evaluated in numpy — it is a scalar formula on a
 # plotting grid, not a computation on the data.
 
@@ -29,12 +29,8 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 
-from hdrlib.core.backend import (
-    batched_eigh,
-    get_backend_module,
-    sample_standard_normal,
-    to_numpy,
-)
+from hdrlib.core.devices import Device, standard_normal, to_numpy
+from hdrlib.core.xp import batched_eigh
 from hdrlib.core.exporter import write_prov_sidecar
 from hdrlib.core.mc import add_mc_base_args, init_logging, make_mc_parser
 from hdrlib.core.plot_style import apply_style
@@ -67,22 +63,14 @@ def sample_eigenvalues(n_features, n_samples, n_trials, backend, seed):
     whole Monte-Carlo. This is the shape ``batched_eigh`` is written for, and
     it is what makes the non-numpy backends worth anything here.
     """
-    bm = get_backend_module(backend)
-    data = sample_standard_normal(
-        n_trials, [n_features, n_samples], backend, seed=seed
+    data = standard_normal(
+        (n_trials, n_features, n_samples), Device.from_str(backend), seed=seed
     )
     # One SCM per trial: (n_trials, d, N) -> (n_trials, d, d). The true
     # covariance is the identity, so no whitening is needed.
-    scm = bm.matmul(data, _transpose(bm, data, backend)) / n_samples
-    eigenvalues, _ = batched_eigh(backend, scm)
+    scm = data @ data.mT / n_samples
+    eigenvalues, _ = batched_eigh(scm)
     return to_numpy(eigenvalues).reshape(-1)
-
-
-def _transpose(bm, x, backend):
-    """Swap the last two axes, whichever backend ``x`` lives on."""
-    if hasattr(bm, "swapaxes"):
-        return bm.swapaxes(x, -1, -2)
-    return bm.transpose(x, -1, -2)  # torch
 
 
 if __name__ == "__main__":

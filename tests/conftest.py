@@ -6,7 +6,7 @@ import pytest
 import numpy as np
 import torch
 
-from hdrlib.core.backend import to_numpy  # noqa: E402
+from hdrlib.core.devices import to_numpy  # noqa: E402
 
 
 # ── Backend availability predicates ───────────────────────────────────────────
@@ -91,6 +91,11 @@ ALL_BACKEND_PARAMS = [
         ),
     ),
 ]
+
+# ALL_BACKEND_PARAMS plus array-api-strict, the reference implementation of
+# the standard: code migrated to the Array API is tested on it too, so any
+# non-standard call fails on every machine, CI included.
+XP_BACKEND_PARAMS = ALL_BACKEND_PARAMS + ["array-api-strict"]
 
 # Subset for tests that only make sense on CPU backends
 CPU_BACKEND_PARAMS = [

@@ -36,7 +36,7 @@ uv run python 1-context/riemann_interpolation/main.py
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/1-context/riemann_interpolation/main.py" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">260 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">261 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">1-context/riemann_interpolation/main.py</p>
 <div class="highlight"><pre><span></span><span class="c1"># Three ways of going from one covariance matrix to another</span>
@@ -64,7 +64,7 @@ uv run python 1-context/riemann_interpolation/main.py
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.plot_style</span><span class="w"> </span><span class="kn">import</span> <span class="n">apply_style</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.exporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_tikz</span><span class="p">,</span> <span class="n">write_prov_sidecar</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_data_on_device</span><span class="p">,</span> <span class="n">to_numpy</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.devices</span><span class="w"> </span><span class="kn">import</span> <span class="n">Device</span><span class="p">,</span> <span class="n">to_device</span><span class="p">,</span> <span class="n">to_numpy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.manifolds</span><span class="w"> </span><span class="kn">import</span> <span class="n">HermitianPositiveDefinite</span><span class="p">,</span> <span class="n">logm_psd</span>
 
 
@@ -92,20 +92,20 @@ uv run python 1-context/riemann_interpolation/main.py
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">t</span><span class="p">)</span> <span class="o">*</span> <span class="n">start</span> <span class="o">+</span> <span class="n">t</span> <span class="o">*</span> <span class="n">end</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">times</span><span class="p">])</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">affine_invariant_path</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">backend</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">affine_invariant_path</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">dev</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;The geodesic A #_t B, obtained as exp_A(t log_A(B)).&quot;&quot;&quot;</span>
-    <span class="n">start_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
-    <span class="n">end_device</span> <span class="o">=</span> <span class="n">get_data_on_device</span><span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="n">backend</span><span class="p">)</span>
+    <span class="n">start_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">dev</span><span class="p">)</span>
+    <span class="n">end_device</span> <span class="o">=</span> <span class="n">to_device</span><span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="n">dev</span><span class="p">)</span>
     <span class="n">direction</span> <span class="o">=</span> <span class="n">manifold</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">start_device</span><span class="p">,</span> <span class="n">end_device</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
         <span class="p">[</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">manifold</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">start_device</span><span class="p">,</span> <span class="n">t</span> <span class="o">*</span> <span class="n">direction</span><span class="p">))</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">times</span><span class="p">]</span>
     <span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">log_euclidean_path</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">backend</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">log_euclidean_path</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">dev</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;expm((1-t) logm A + t logm B): the segment read in logarithm coordinates.&quot;&quot;&quot;</span>
-    <span class="n">log_start</span> <span class="o">=</span> <span class="n">to_numpy</span><span class="p">(</span><span class="n">logm_psd</span><span class="p">(</span><span class="n">get_data_on_device</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">backend</span><span class="p">),</span> <span class="n">backend</span><span class="p">))</span>
-    <span class="n">log_end</span> <span class="o">=</span> <span class="n">to_numpy</span><span class="p">(</span><span class="n">logm_psd</span><span class="p">(</span><span class="n">get_data_on_device</span><span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="n">backend</span><span class="p">),</span> <span class="n">backend</span><span class="p">))</span>
+    <span class="n">log_start</span> <span class="o">=</span> <span class="n">to_numpy</span><span class="p">(</span><span class="n">logm_psd</span><span class="p">(</span><span class="n">to_device</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">dev</span><span class="p">)))</span>
+    <span class="n">log_end</span> <span class="o">=</span> <span class="n">to_numpy</span><span class="p">(</span><span class="n">logm_psd</span><span class="p">(</span><span class="n">to_device</span><span class="p">(</span><span class="n">end</span><span class="p">,</span> <span class="n">dev</span><span class="p">)))</span>
     <span class="n">path</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">times</span><span class="p">:</span>
         <span class="n">values</span><span class="p">,</span> <span class="n">vectors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">((</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">t</span><span class="p">)</span> <span class="o">*</span> <span class="n">log_start</span> <span class="o">+</span> <span class="n">t</span> <span class="o">*</span> <span class="n">log_end</span><span class="p">)</span>
@@ -184,16 +184,17 @@ uv run python 1-context/riemann_interpolation/main.py
     <span class="c1"># Constant(s)</span>
     <span class="n">d</span> <span class="o">=</span> <span class="mi">2</span>
 
-    <span class="n">manifold</span> <span class="o">=</span> <span class="n">HermitianPositiveDefinite</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">backend_name</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">dev</span> <span class="o">=</span> <span class="n">Device</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">)</span>
+    <span class="n">manifold</span> <span class="o">=</span> <span class="n">HermitianPositiveDefinite</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
     <span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">endpoints</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">condition</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">angle</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>
     <span class="n">times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">n_steps</span><span class="p">)</span>
 
     <span class="n">paths</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">&quot;euclidienne&quot;</span><span class="p">:</span> <span class="n">euclidean_path</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">times</span><span class="p">),</span>
         <span class="s2">&quot;affine invariante&quot;</span><span class="p">:</span> <span class="n">affine_invariant_path</span><span class="p">(</span>
-            <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span>
+            <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">dev</span>
         <span class="p">),</span>
-        <span class="s2">&quot;log-euclidienne&quot;</span><span class="p">:</span> <span class="n">log_euclidean_path</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
+        <span class="s2">&quot;log-euclidienne&quot;</span><span class="p">:</span> <span class="n">log_euclidean_path</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">times</span><span class="p">,</span> <span class="n">dev</span><span class="p">),</span>
     <span class="p">}</span>
     <span class="n">determinants</span> <span class="o">=</span> <span class="p">{</span>
         <span class="n">name</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">det</span><span class="p">(</span><span class="n">matrix</span><span class="p">)</span> <span class="k">for</span> <span class="n">matrix</span> <span class="ow">in</span> <span class="n">path</span><span class="p">])</span>
@@ -243,9 +244,9 @@ uv run python 1-context/riemann_interpolation/main.py
     <span class="n">fine_paths</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">&quot;euclidienne&quot;</span><span class="p">:</span> <span class="n">euclidean_path</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">fine_times</span><span class="p">),</span>
         <span class="s2">&quot;affine invariante&quot;</span><span class="p">:</span> <span class="n">affine_invariant_path</span><span class="p">(</span>
-            <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">fine_times</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span>
+            <span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">fine_times</span><span class="p">,</span> <span class="n">manifold</span><span class="p">,</span> <span class="n">dev</span>
         <span class="p">),</span>
-        <span class="s2">&quot;log-euclidienne&quot;</span><span class="p">:</span> <span class="n">log_euclidean_path</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">fine_times</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">),</span>
+        <span class="s2">&quot;log-euclidienne&quot;</span><span class="p">:</span> <span class="n">log_euclidean_path</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">fine_times</span><span class="p">,</span> <span class="n">dev</span><span class="p">),</span>
     <span class="p">}</span>
     <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">fine_paths</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
@@ -379,6 +380,28 @@ uv run python 1-context/riemann_interpolation/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_interpolation.json" data-title="context_riemann_interpolation"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--condition 16.0
+--angle 0.35
+--n_steps 7
+--radius 1.0
+--axis_width 0.45\textwidth
+--axis_height 4.6cm
+--backend numpy
+--seed 42
+
+commit 590ac0f · 2026-08-19</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">Endpoints of determinant 1.000 and 1.000, condition number 16
+  euclidienne        det at t=1/2: 3.791   max: 3.791
+  affine invariante  det at t=1/2: 1.000   max: 1.000
+  log-euclidienne    det at t=1/2: 1.000   max: 1.000
+Saved interpolation paths in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_riemann_interpolation/run_29/interpolation.tex
+</div>
+</details>
 </div>
 
 ## Config
