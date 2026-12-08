@@ -166,6 +166,22 @@ def _parse_einsum(subscripts: str, shapes) -> tuple[list[list[str]], list[str]]:
 
 
 def _einsum_fallback(xp, subscripts: str, *operands):
+    """einsum in standard operations only, for libraries without a native one.
+
+    Supported: the string form with explicit (``->``) or implicit output,
+    ellipses (broadcast from the right, as in NumPy), and repeated labels
+    within an operand (diagonals, traces). Not supported: NumPy's sublist
+    form ``einsum(a, [0, 1], b, [1, 2])`` and the ``optimize`` argument.
+
+    Method: give every operand the same axis order (output labels first, then
+    summed ones), with size-1 axes for labels it lacks; multiply them with
+    broadcasting; sum over the summed labels. Memory is the size of the full
+    product, which is fine for tests and wrong for real data -- hence native
+    einsum everywhere it exists.
+
+    Tested against ``numpy.einsum`` in ``tests/test_xp.py``: a new pattern
+    used in hdrlib should be added to ``EINSUM_CASES`` there.
+    """
     labels, out_labels = _parse_einsum(subscripts, [op.shape for op in operands])
 
     # Resolve repeated labels inside one operand (a diagonal, as in "ii->i").
