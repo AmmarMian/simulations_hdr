@@ -20,7 +20,7 @@ uv run python 1-context/robust_mestimation/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run</span>
-  <code>--distributions [&#x27;gaussian&#x27;, &#x27;student&#x27;, &#x27;k&#x27;, &#x27;gengauss&#x27;]</code><br>
+  <code>--distributions gaussian student k gengauss</code><br>
   <code>--n_samples 50</code><br>
   <code>--rho 0.8</code><br>
   <code>--dof_student 2.1</code><br>
@@ -415,6 +415,21 @@ uv run python 1-context/robust_mestimation/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_robust_mestimation.json" data-title="context_robust_mestimation"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--distributions gaussian student k gengauss
+--n_samples 50
+--rho 0.8
+--dof_student 2.1
+--dof_k 0.1
+--shape_gengauss 0.15
+--iter_max 100
+--tol 1e-08
+--backend numpy
+--seed 42
+
+commit f81a05e · 2026-08-17</div>
+</details>
 <details class="exp-log">
 <summary>stdout</summary>
 <div class="exp-log-text">Shape estimation error (Frobenius), N = 50:

@@ -340,6 +340,20 @@ uv run python 1-context/riemann_gconvexite/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_gconvexite.json" data-title="context_riemann_gconvexite"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--n_features 3
+--n_samples 10
+--dof 3.0
+--condition 10000.0
+--n_points 201
+--axis_width 0.45\textwidth
+--axis_height 4.6cm
+--backend numpy
+--seed 42
+
+commit 590ac0f · 2026-08-19</div>
+</details>
 <details class="exp-log">
 <summary>stdout</summary>
 <div class="exp-log-text">d = 3, N = 10, Student nu = 3, condition 10000, geodesic distance between the endpoints 13.025

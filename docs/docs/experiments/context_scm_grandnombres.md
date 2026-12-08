@@ -223,6 +223,14 @@ uv run python 1-context/scm_grandnombres/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_scm_grandnombres.json" data-title="context_scm_grandnombres"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--d 7
+--n_trials 10000
+--seed 42
+
+commit 7e9acc6 · 2026-07-02</div>
+</details>
 <details class="exp-log">
 <summary>stdout</summary>
 <div class="exp-log-text">Launching simulation

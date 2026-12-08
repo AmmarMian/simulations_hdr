@@ -25,6 +25,14 @@ from typing import Literal, Optional, Union
 
 import numpy as np
 
+# XLA's GPU reductions are not deterministic by default: the same case gave
+# different float32 roundings from run to run, enough to change an iteration
+# count. Deterministic ops make JAX GPU results reproducible. XLA reads the
+# flag once, when its GPU backend initialises, so it is set at import, before
+# anything (a test's availability probe included) can initialise JAX.
+if "xla_gpu_deterministic_ops" not in os.environ.get("XLA_FLAGS", ""):
+    os.environ["XLA_FLAGS"] = (os.environ.get("XLA_FLAGS", "") + " --xla_gpu_deterministic_ops=true").strip()
+
 _VALID = {
     "numpy": {"cpu"},
     "torch": {"cpu", "cuda", "mps"},

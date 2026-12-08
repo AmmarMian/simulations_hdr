@@ -1,89 +1,48 @@
-# Test Suite for 2-detection
+# Tests
 
-This directory contains the pytest test suite for the 2-detection module.
-
-## Structure
-
-- `conftest.py` - Pytest configuration and shared fixtures
-- `test_backend.py` - Tests for the backend module (numpy/torch compatibility layer)
-- `test_detection.py` - Tests for the detection module including DummyDetector implementation
-
-## Running Tests
-
-From the `2-detection` directory:
-
-```bash
-python -m pytest tests/ -v
+```sh
+uv run pytest tests/ -q
 ```
 
-Or from the project root:
+Backends that are not installed skip themselves. Parametrize over
+`XP_BACKEND_PARAMS` (`tests/conftest.py`): every available backend plus
+`array-api-strict`, a minimal implementation of the Array API standard that
+rejects anything outside it. Build inputs with NumPy, place them with
+`hdrlib.core.devices.to_device`, compare with `to_numpy`.
 
-```bash
-cd 2-detection && python -m pytest tests/ -v
+## Layout
+
+| File | Covers |
+|---|---|
+| `test_xp.py` | `hdrlib.core.xp`: `array_namespace`, `einsum` (native and standard fallback), `batched_eigh` / `batched_inv`, `unfold2d` |
+| `test_devices.py` | `hdrlib.core.devices`: placement, MPS narrowing, RNG, memory queries |
+| `test_tiling.py` | `hdrlib.core.tiling`: tiled map = whole map at any stride, auto grids, OOM retry |
+| `test_estimators.py`, `test_manifolds.py`, `test_riemannian_minimisers.py` | core estimation and geometry |
+| `test_detection.py`, `test_batch_independence.py`, `test_mps_complex.py` | detectors, batching, complex64 on Apple GPU |
+| `test_rmt.py`, `test_clustering.py`, `test_sonar.py` | learning and sonar |
+| `test_reference.py` | every case of the reference harness, on every recorded backend |
+
+## Reference harness (`tests/reference/`)
+
+Freezes the outputs of every public entry point, per backend, in
+`tests/reference/data/<backend>.npz`. `array-api-strict` is checked against the
+numpy references.
+
+```sh
+uv run python -m tests.reference.harness check  --backend torch-cpu
+uv run python -m tests.reference.harness record --backend torch-cpu [--only prefix.]
+uv run python -m tests.reference.harness selftest --backend numpy   # determinism and speed
 ```
 
-### Test Options
+The numpy, torch-cpu and torch-mps references are recorded on macOS (Apple
+Accelerate); the CUDA, CuPy and JAX ones on Linux. On Linux, a handful of numpy
+and torch-cpu cases differ from the macOS references: iterations that stop near
+a flat optimum (RMT Fréchet means, Euclidean Tyler minimiser, adaptive Tyler)
+round differently with OpenBLAS, and torch's CPU samplers differ. This predates
+the Array API migration (the old code fails the same cases there).
 
-- `-v` - Verbose output showing each test
-- `-s` - Show print statements
-- `-k "test_name"` - Run only tests matching the pattern
-- `--tb=short` - Shorter traceback format
+A change that moves a reference is a numerical change: re-record only the cases
+concerned (`--only`), deliberately, and say so in the commit message.
 
-## Test Coverage
-
-### Backend Tests (`test_backend.py`)
-
-**TestGetBackendModule**
-- Tests for getting numpy/torch backend modules
-- Validation of invalid backend names
-
-**TestGetDataOnDevice**
-- Tests for data conversion between numpy and torch
-- Device placement (CPU/CUDA)
-- Shape and dtype preservation
-
-**TestSampleStandardNormal**
-- Tests for sampling standard normal data
-- Reproducibility with seeds
-- Statistical properties validation
-
-### Detection Tests (`test_detection.py`)
-
-**DummyDetector**
-A concrete implementation of the `Detector` abstract class used for testing:
-- Computes squared Frobenius norm as test statistic
-- Uses chi-squared distribution for thresholding
-- Supports both numpy and torch backends
-
-**TestDummyDetector**
-- Initialization tests
-- Compute method with various input shapes
-- Threshold computation tests
-
-**TestDetectorMonteCarlo**
-- Monte Carlo simulation tests (currently skipped due to multiprocessing pickle issues in test context)
-- The Monte Carlo functionality works in production, just not in the test environment
-
-**TestAbstractDetectorInterface**
-- Tests that abstract Detector cannot be instantiated
-- Tests that DummyDetector implements all required methods
-
-## Fixtures
-
-Available fixtures (defined in `conftest.py`):
-
-- `backend_name` - Parametrized fixture for "numpy" and "torch-cpu"
-- `numpy_backend` - Returns "numpy"
-- `torch_cpu_backend` - Returns "torch-cpu"
-- `sample_data_shape` - Returns [10, 5, 3]
-- `numpy_sample_data` - Sample numpy array with seed 42
-- `torch_sample_data` - Sample torch tensor with seed 42
-- `small_n_trials` - Returns 10 (for Monte Carlo tests)
-- `test_pfa_values` - Returns [0.01, 0.05, 0.1]
-- `random_seed` - Returns 42
-
-## Notes
-
-- CUDA tests are automatically skipped if CUDA is not available
-- Monte Carlo tests are skipped due to multiprocessing pickle issues in test context
-- The test suite fixes a bug in `backend.py` where `sample_standard_normal` was incorrectly unpacking the shape parameter
+`tests/reference/replay_figures.py` re-runs the dissertation figures from their
+`prov.json` and compares their data array by array (`run`, `compare`).

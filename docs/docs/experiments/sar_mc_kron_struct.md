@@ -26,7 +26,7 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_kron_structure_vs_n.
   <code>--a 3</code><br>
   <code>--b 4</code><br>
   <code>--T 25</code><br>
-  <code>--N-list [4, 6, 9, 13, 20, 30, 45, 70]</code><br>
+  <code>--N-list 4 6 9 13 20 30 45 70</code><br>
   <code>--nu 1.0</code><br>
   <code>--rho-a 0.3+0.7j</code><br>
   <code>--rho-b 0.3+0.6j</code><br>

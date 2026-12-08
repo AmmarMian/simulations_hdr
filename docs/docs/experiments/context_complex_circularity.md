@@ -20,8 +20,8 @@ uv run python 1-context/complex_circularity/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run</span>
-  <code>--rho [0.0, 0.5, 0.5, 0.9]</code><br>
-  <code>--phase [0.0, 0.0, 0.3333, 0.3333]</code><br>
+  <code>--rho 0.0 0.5 0.5 0.9</code><br>
+  <code>--phase 0.0 0.0 0.3333 0.3333</code><br>
   <code>--gamma 1.0</code><br>
   <code>--n_samples 600</code><br>
   <code>--probability 0.9</code><br>
@@ -351,6 +351,19 @@ uv run python 1-context/complex_circularity/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_complex_circularity.json" data-title="context_complex_circularity"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--rho 0.0 0.5 0.5 0.9
+--phase 0.0 0.0 0.3333 0.3333
+--gamma 1.0
+--n_samples 600
+--probability 0.9
+--axis_width 0.45\textwidth
+--axis_height 4.6cm
+--seed 42
+
+commit 7812a73 · 2026-08-18</div>
+</details>
 <details class="exp-log">
 <summary>stdout</summary>
 <div class="exp-log-text">Gamma = 1, shared by every panel; N = 600

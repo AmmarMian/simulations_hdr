@@ -24,9 +24,9 @@ uv run python 3-learning/frechet_mse/main.py
   <code>--seed 42</code><br>
   <code>--backend numpy</code><br>
   <code>--n_features 64</code><br>
-  <code>--n_samples [65, 68, 80, 100, 150, 200, 300]</code><br>
+  <code>--n_samples 65 68 80 100 150 200 300</code><br>
   <code>--n_matrices_fixed 10</code><br>
-  <code>--n_matrices [3, 5, 20, 30, 40, 60, 80, 100]</code><br>
+  <code>--n_matrices 3 5 20 30 40 60 80 100</code><br>
   <code>--n_samples_fixed 128</code><br>
   <code>--condition_number 100.0</code><br>
   <code>--scale 0.1</code><br>
@@ -528,6 +528,25 @@ uv run python 3-learning/frechet_mse/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/learning_frechet_mse.json" data-title="learning_frechet_mse"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--n-trials 100
+--seed 42
+--backend numpy
+--n_features 64
+--n_samples 65 68 80 100 150 200 300
+--n_matrices_fixed 10
+--n_matrices 3 5 20 30 40 60 80 100
+--n_samples_fixed 128
+--condition_number 100.0
+--scale 0.1
+--n_iterations_max 100
+--tol 1e-06
+--axis_width 0.44\textwidth
+--axis_height 5.2cm
+
+commit 6149f77 · 2026-08-27</div>
+</details>
 <details class="exp-log">
 <summary>stdout</summary>
 <div class="exp-log-text">d = 64, 100 trials, backend = numpy

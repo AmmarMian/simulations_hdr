@@ -448,6 +448,21 @@ uv run python 1-context/riemann_moyennes/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_moyennes.json" data-title="context_riemann_moyennes"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--n_matrices 15
+--dispersion 0.9
+--condition 4.0
+--radius 1.0
+--iter_max 100
+--tol 1e-10
+--axis_width 0.45\textwidth
+--axis_height 4.6cm
+--backend numpy
+--seed 42
+
+commit 0264bed · 2026-08-27</div>
+</details>
 <details class="exp-log">
 <summary>stdout</summary>
 <div class="exp-log-text">N = 15 matrices, dispersion 0.9, Fréchet mean in 5 iterations (gradient norm 7.25e-11)

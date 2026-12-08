@@ -24,7 +24,7 @@ uv run python 3-learning/marchenko_pastur/main.py
   <code>--seed 42</code><br>
   <code>--backend numpy</code><br>
   <code>--n_features 200</code><br>
-  <code>--ratios [0.1, 0.5, 1.0]</code><br>
+  <code>--ratios 0.1 0.5 1.0</code><br>
   <code>--n_bins 80</code><br>
   <code>--axis_width 0.31\textwidth</code><br>
   <code>--axis_height 4.4cm</code><br>
@@ -326,6 +326,19 @@ uv run python 3-learning/marchenko_pastur/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/learning_marchenko_pastur.json" data-title="learning_marchenko_pastur"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--n-trials 400
+--seed 42
+--backend numpy
+--n_features 200
+--ratios 0.1 0.5 1.0
+--n_bins 80
+--axis_width 0.31\textwidth
+--axis_height 4.4cm
+
+commit 3acd057 · 2026-08-27</div>
+</details>
 <details class="exp-log">
 <summary>stdout</summary>
 <div class="exp-log-text">c = 0.1: d = 200, N = 2000, support [0.468, 1.732], observed [0.455, 1.758]

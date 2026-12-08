@@ -381,6 +381,22 @@ uv run python 1-context/riemann_convergence/main.py
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_convergence.json" data-title="context_riemann_convergence"></div>
+<details class="exp-params" open>
+<summary>parameters</summary>
+<div class="exp-log-text">--n_features 10
+--n_samples 100
+--dof 3.0
+--condition 100.0
+--iter_max 150
+--tol 1e-12
+--floor 1e-14
+--axis_width 0.45\textwidth
+--axis_height 4.6cm
+--backend numpy
+--seed 42
+
+commit 590ac0f · 2026-08-19</div>
+</details>
 <details class="exp-log">
 <summary>stdout</summary>
 <div class="exp-log-text">d = 10, N = 100, Student nu = 3, condition 100

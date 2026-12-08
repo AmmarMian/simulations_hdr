@@ -52,7 +52,9 @@ def test_round_trip_every_device(name):
     a = RNG.standard_normal((2, 3)) + 1j * RNG.standard_normal((2, 3))
     x = D.to_device(a, name)
     assert str(D.device_of(x)) == name
-    tol = 1e-6 if name == "torch-mps" else 0
+    # 32-bit devices narrow complex128 to complex64: torch-mps always, JAX
+    # unless x64 is enabled.
+    tol = 1e-6 if x.dtype != a.dtype and "complex64" in str(x.dtype) else 0
     np.testing.assert_allclose(D.to_numpy(x), a, rtol=tol, atol=tol)
 
 
