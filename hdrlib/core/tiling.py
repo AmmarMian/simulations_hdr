@@ -4,8 +4,8 @@ A detector that works on sliding windows needs, for an ``H x W`` image,
 ``(H-k+1)(W-k+1)`` windows of ``k² x C`` pixels per date: one or two orders of
 magnitude more memory than the image itself. The tiling processors cut the
 image into overlapping tiles, move one tile at a time to the device, unfold
-it, apply the detector, and stitch the maps. Overlaps are half a window wide,
-so the stitched map at stride 1 is the map of the whole image.
+it, apply the detector, and stitch the maps. Tiles are cut in the grid of window
+positions, so the stitched map is the map of the whole image, at any stride.
 
 This is one of the *edges* of hdrlib: it chooses where data goes. The function
 it calls does not -- it receives windows already on the device and must return
@@ -49,22 +49,40 @@ _TILE_SHARE = 0.8
 # ── Grid ──────────────────────────────────────────────────────────────────────
 
 
-def tile_coordinates(height: int, width: int, n_rows: int, n_cols: int, window_size: int):
+def _split_axis(length: int, n_parts: int, window_size: int, stride: int):
+    """Pixel ranges of *n_parts* tiles along one axis, cut in the output grid.
+
+    The ``n_out`` window positions of the axis are divided into contiguous
+    chunks; a chunk of positions ``[o0, o1)`` needs pixels
+    ``[o0*stride, (o1-1)*stride + window_size)``. Every window of the whole
+    image is then a window of exactly one tile, at its usual place, for any
+    stride.
+    """
+    n_out = (length - window_size) // stride + 1
+    n_parts = max(1, min(n_parts, n_out))
+    base, extra = divmod(n_out, n_parts)
+    ranges, o0 = [], 0
+    for i in range(n_parts):
+        o1 = o0 + base + (1 if i < extra else 0)
+        ranges.append((o0 * stride, (o1 - 1) * stride + window_size))
+        o0 = o1
+    return ranges
+
+
+def tile_coordinates(height: int, width: int, n_rows: int, n_cols: int, window_size: int,
+                     stride: int = 1):
     """Overlapping tiles ``(row_min, row_max, col_min, col_max)``, row-major.
 
-    Interior boundaries overlap by half a window on each side, so that every
-    window of the full image is a window of exactly one tile (at stride 1).
+    Tiles are cut in the grid of window positions, not in pixels, so the
+    stitched map equals the map of the whole image at any stride.
+
+    (The managers this replaces cut in pixels with a half-window overlap,
+    which is exact at stride 1 only: at stride 2 or more, tiles started off the
+    stride grid and the stitched map differed from the whole-image map.)
     """
-    half = window_size // 2
-    tiles = []
-    for r in range(n_rows):
-        r0 = 0 if r == 0 else (height // n_rows) * r - half
-        r1 = height if r == n_rows - 1 else (height // n_rows) * (r + 1) + half
-        for c in range(n_cols):
-            c0 = 0 if c == 0 else (width // n_cols) * c - half
-            c1 = width if c == n_cols - 1 else (width // n_cols) * (c + 1) + half
-            tiles.append((r0, r1, c0, c1))
-    return tiles
+    rows = _split_axis(height, n_rows, window_size, stride)
+    cols = _split_axis(width, n_cols, window_size, stride)
+    return [(r0, r1, c0, c1) for r0, r1 in rows for c0, c1 in cols]
 
 
 def _grid_from_count(n_splits: int) -> tuple[int, int]:
@@ -218,8 +236,9 @@ class _TiledBase:
                 grid = finer
 
     def _run_grid(self, grid, *args, **kwargs):
-        tiles = tile_coordinates(self.height, self.width, *grid, self.window_size)
-        n_rows, n_cols = grid
+        tiles = tile_coordinates(self.height, self.width, *grid, self.window_size, self.stride)
+        n_rows = len({t[:2] for t in tiles})
+        n_cols = len(tiles) // n_rows
         rows_range = range(n_rows)
         if self.verbose:
             from rich.progress import track

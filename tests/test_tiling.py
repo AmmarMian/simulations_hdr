@@ -43,9 +43,19 @@ class OnlineSum:
         return state + xp.sum(xp.abs(w) ** 2, axis=(1, 2))
 
 
-def test_coordinates_match_legacy():
-    for g in [(1, 1), (2, 3), (4, 2)]:
-        assert tile_coordinates(30, 22, *g, 5) == legacy.compute_splitting_coordinates(30, 22, *g, 5)
+@pytest.mark.parametrize("stride", [1, 2, 3])
+@pytest.mark.parametrize("grid", [(2, 2), (3, 2), (4, 3), (40, 40)])
+def test_tiled_map_equals_whole_map_at_any_stride(stride, grid):
+    whole = TiledImageProcessor(IMG, 5, stride, frob_map, "numpy", splitting=(1, 1), verbose=0).run()
+    tiled = TiledImageProcessor(IMG, 5, stride, frob_map, "numpy", splitting=grid, verbose=0).run()
+    np.testing.assert_allclose(tiled, whole, rtol=1e-12)
+
+
+def test_tiles_cover_each_window_once():
+    tiles = tile_coordinates(26, 21, 3, 2, 5, stride=2)
+    rows = sorted({(t[0], t[1]) for t in tiles})
+    assert rows[0][0] == 0 and rows[-1][1] <= 26
+    assert all(r0 % 2 == 0 for r0, _ in rows)  # tiles start on the stride grid
 
 
 @pytest.mark.parametrize("vram_mb", [0.05, 0.3, 2.0, 100.0])
