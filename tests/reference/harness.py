@@ -151,6 +151,11 @@ STRICT_READY: tuple[str, ...] = (
     "core.estimation",
     "core.simulation",
     "core.detection",
+    "sar.",
+    "sonar.",
+    "learning.",
+    "tiling.",
+    "smoke.scm",
 )
 
 

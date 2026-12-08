@@ -20,9 +20,9 @@ cuda = pytest.mark.skipif(
 )
 
 SHRINKAGES = {
-    "ledoit_wolf_linear": lambda d, b: ledoit_wolf_linear(d, b),
-    "oas": lambda d, b: oas(d, b),
-    "analytical_shrinkage": lambda d, b: analytical_shrinkage(d, b, shrink=0),
+    "ledoit_wolf_linear": ledoit_wolf_linear,
+    "oas": oas,
+    "analytical_shrinkage": lambda d: analytical_shrinkage(d, shrink=0),
 }
 
 
@@ -31,7 +31,7 @@ def gaussian(seed=0, count=25, n_samples=40, n_features=4):
 
 
 def spd(seed=0, count=25, n_features=4):
-    return scm(gaussian(seed, count, n_features=n_features), "numpy")
+    return scm(gaussian(seed, count, n_features=n_features))
 
 
 # ── scm ───────────────────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ def test_scm_matches_the_definition():
     """Centred by assumption, so it is X^T X / n and not a centred estimate."""
     data = gaussian()
     expected = np.stack([x.T @ x / x.shape[0] for x in data])
-    np.testing.assert_allclose(scm(data, "numpy"), expected, rtol=1e-13)
+    np.testing.assert_allclose(scm(data), expected, rtol=1e-13)
 
 
 def test_scm_is_spd_when_oversampled():
@@ -54,7 +54,7 @@ def test_scm_is_spd_when_oversampled():
 
 @pytest.mark.parametrize("name", list(SHRINKAGES))
 def test_shrinkage_outputs_are_spd_and_symmetric(name):
-    out = SHRINKAGES[name](gaussian(), "numpy")
+    out = SHRINKAGES[name](gaussian())
     np.testing.assert_allclose(out, np.swapaxes(out, -1, -2), rtol=1e-12)
     assert np.linalg.eigvalsh(out).min() > 0
 
@@ -70,8 +70,8 @@ def test_shrinkage_is_rotation_equivariant(name):
     rng = np.random.default_rng(5)
     data = gaussian()
     rotation, _ = np.linalg.qr(rng.standard_normal((data.shape[-1],) * 2))
-    plain = SHRINKAGES[name](data, "numpy")
-    rotated = SHRINKAGES[name](data @ rotation.T, "numpy")
+    plain = SHRINKAGES[name](data)
+    rotated = SHRINKAGES[name](data @ rotation.T)
     np.testing.assert_allclose(
         rotated, rotation @ plain @ rotation.T, atol=1e-12
     )
@@ -81,8 +81,8 @@ def test_shrinkage_is_rotation_equivariant(name):
 def test_shrinkage_is_better_conditioned_than_the_scm(name):
     """The point of shrinking: pull the spectrum in, at c = p/n = 0.5."""
     data = gaussian(n_samples=8, n_features=4)
-    plain = np.linalg.cond(scm(data, "numpy"))
-    shrunk = np.linalg.cond(SHRINKAGES[name](data, "numpy"))
+    plain = np.linalg.cond(scm(data))
+    shrunk = np.linalg.cond(SHRINKAGES[name](data))
     assert np.median(shrunk) < np.median(plain)
 
 
@@ -91,9 +91,9 @@ def test_shrinkage_is_better_conditioned_than_the_scm(name):
 def test_shrinkage_agrees_across_backends(name, backend):
     """Extends the numpy/torch-cpu check to the backend the LW-NL bug was on."""
     data = gaussian()
-    reference = SHRINKAGES[name](data, "numpy")
+    reference = SHRINKAGES[name](data)
     other = SHRINKAGES[name](
-        torch.as_tensor(data, device="cuda" if "cuda" in backend else "cpu"), backend
+        torch.as_tensor(data, device="cuda" if "cuda" in backend else "cpu")
     )
     np.testing.assert_allclose(
         np.asarray(other.cpu()), reference, rtol=1e-9, atol=1e-12
@@ -106,8 +106,8 @@ def test_shrinkage_is_sign_flip_equivariant(name):
     rng = np.random.default_rng(1)
     data = gaussian()
     signs = rng.choice([-1.0, 1.0], size=data.shape[-1])
-    plain = SHRINKAGES[name](data, "numpy")
-    flipped = SHRINKAGES[name](data * signs, "numpy")
+    plain = SHRINKAGES[name](data)
+    flipped = SHRINKAGES[name](data * signs)
     np.testing.assert_allclose(flipped, plain * np.outer(signs, signs), atol=1e-12)
 
 
@@ -118,7 +118,7 @@ def test_frechet_mean_cholesky_matches_the_other_optimiser():
     """The docstring says these compute the same object by a different route."""
     covariances = spd()
     by_cholesky, _ = frechet_mean_cholesky(
-        covariances, tol=1e-12, max_iterations=200, backend="numpy"
+        covariances, tol=1e-12, max_iterations=200
     )
     by_gradient, _ = frechet_mean_affine_invariant(covariances, tol=1e-12)
     np.testing.assert_allclose(by_cholesky, by_gradient, rtol=1e-6, atol=1e-8)
@@ -149,21 +149,21 @@ def test_frechet_means_are_congruence_equivariant(mean_of):
     transform = rng.standard_normal((data.shape[-1],) * 2)
 
     if mean_of == "cholesky":
-        covariances = scm(data, "numpy")
+        covariances = scm(data)
         plain, _ = frechet_mean_cholesky(
-            covariances, tol=1e-12, max_iterations=200, backend="numpy"
+            covariances, tol=1e-12, max_iterations=200
         )
         moved, _ = frechet_mean_cholesky(
             transform @ covariances @ transform.T,
-            tol=1e-12, max_iterations=200, backend="numpy",
+            tol=1e-12, max_iterations=200,
         )
         tolerance = 1e-6
     else:
         plain, _ = rmt_frechet_mean(
-            data, tol=1e-10, max_iterations=200, backend="numpy"
+            data, tol=1e-10, max_iterations=200
         )
         moved, _ = rmt_frechet_mean(
-            data @ transform.T, tol=1e-10, max_iterations=200, backend="numpy"
+            data @ transform.T, tol=1e-10, max_iterations=200
         )
         tolerance = 1e-2
 
@@ -174,9 +174,9 @@ def test_frechet_means_are_congruence_equivariant(mean_of):
 @pytest.mark.parametrize(
     "mean_fn",
     [
-        pytest.param(lambda d: frechet_mean_cholesky(scm(d, "numpy"), backend="numpy"),
+        pytest.param(lambda d: frechet_mean_cholesky(scm(d)),
                      id="frechet_mean_cholesky"),
-        pytest.param(lambda d: rmt_frechet_mean(d, backend="numpy"),
+        pytest.param(lambda d: rmt_frechet_mean(d),
                      id="rmt_frechet_mean"),
     ],
 )
@@ -189,14 +189,14 @@ def test_frechet_means_return_spd(mean_fn):
 def test_frechet_mean_cholesky_of_one_matrix_is_that_matrix():
     one = spd(count=1)
     mean, _ = frechet_mean_cholesky(
-        one, tol=1e-12, max_iterations=200, backend="numpy"
+        one, tol=1e-12, max_iterations=200
     )
     np.testing.assert_allclose(mean, one[0], rtol=1e-6, atol=1e-8)
 
 
 def test_frechet_means_reject_single_precision():
     with pytest.raises(TypeError, match="float64"):
-        rmt_frechet_mean(gaussian().astype(np.float32), backend="numpy")
+        rmt_frechet_mean(gaussian().astype(np.float32))
 
 
 # ── the corrected distance ────────────────────────────────────────────────────
@@ -205,7 +205,7 @@ def test_frechet_means_reject_single_precision():
 def test_corrected_distance_is_finite_on_estimated_covariances():
     covariances = spd(count=60)
     distances = rmt_corrected_squared_distance(
-        covariances[0], covariances[1:], 40, "numpy"
+        covariances[0], covariances[1:], 40
     )
     assert np.all(np.isfinite(distances))
 
@@ -213,12 +213,12 @@ def test_corrected_distance_is_finite_on_estimated_covariances():
 def test_corrected_distance_separates_populations():
     """It must still order things: far covariances beyond near ones."""
     rng = np.random.default_rng(2)
-    near = scm(rng.standard_normal((30, 40, 4)), "numpy")
+    near = scm(rng.standard_normal((30, 40, 4)))
     stretch = np.diag([1.0, 3.0, 6.0, 10.0])
-    far = scm(rng.standard_normal((30, 40, 4)) @ stretch, "numpy")
-    reference, _ = frechet_mean_cholesky(near, backend="numpy")
-    d_near = rmt_corrected_squared_distance(reference, near, 40, "numpy")
-    d_far = rmt_corrected_squared_distance(reference, far, 40, "numpy")
+    far = scm(rng.standard_normal((30, 40, 4)) @ stretch)
+    reference, _ = frechet_mean_cholesky(near)
+    d_near = rmt_corrected_squared_distance(reference, near, 40)
+    d_far = rmt_corrected_squared_distance(reference, far, 40)
     assert d_near.mean() < d_far.mean()
 
 
@@ -237,8 +237,8 @@ def test_corrected_distance_survives_a_degenerate_spectrum():
     the SCMs, so it has no reason to vanish on the diagonal.
     """
     one = spd(count=1)[0]
-    same = rmt_corrected_squared_distance(one, one[None], 40, "numpy")
-    scaled = rmt_corrected_squared_distance(one, 2.0 * one[None], 40, "numpy")
+    same = rmt_corrected_squared_distance(one, one[None], 40)
+    scaled = rmt_corrected_squared_distance(one, 2.0 * one[None], 40)
     assert np.isfinite(same[0])
     assert np.isfinite(scaled[0])
 
@@ -250,14 +250,12 @@ def test_separation_leaves_a_separated_spectrum_untouched():
     so a spectrum whose gaps already exceed the floor comes back identical
     rather than merely close.
     """
-    from hdrlib.core.backend import get_backend_module
     from hdrlib.learning.rmt import _separate_eigenvalues
 
-    be = get_backend_module("numpy")
     rng = np.random.default_rng(0)
     for n_features in (5, 16):
         spectrum = np.sort(rng.uniform(0.5, 5.0, size=(500, n_features)), axis=-1)
-        out = _separate_eigenvalues(be, "numpy", spectrum, n_features)
+        out = _separate_eigenvalues(spectrum, n_features)
         assert np.array_equal(out, spectrum)
 
 
@@ -270,7 +268,7 @@ def test_corrected_mean_of_a_single_matrix_is_finite():
     """
     rng = np.random.default_rng(1)
     data = rng.standard_normal((1, 40, 5))
-    mean, history = rmt_frechet_mean(data, backend="numpy")
+    mean, history = rmt_frechet_mean(data)
     assert np.all(np.isfinite(mean))
     assert np.all(np.isfinite(history["cost"]))
 
@@ -279,11 +277,11 @@ def test_corrected_mean_of_a_single_matrix_is_finite():
 def test_corrected_distance_agrees_across_backends():
     covariances = spd(count=40)
     host = rmt_corrected_squared_distance(
-        covariances[0], covariances[1:], 40, "numpy"
+        covariances[0], covariances[1:], 40
     )
     device = rmt_corrected_squared_distance(
         torch.as_tensor(covariances[0], device="cuda"),
         torch.as_tensor(covariances[1:], device="cuda"),
-        40, "torch-cuda",
+        40,
     )
     np.testing.assert_allclose(device.cpu().numpy(), host, rtol=1e-8, atol=1e-10)

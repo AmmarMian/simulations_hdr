@@ -29,7 +29,7 @@ _PARAMS = [
     pytest.param(b, name, id=f"{b}:{name}")
     for b in _RECORDED
     for name, c in _CASES.items()
-    if (c.backends is None or b in c.backends or (b in REFERENCE_FOR and REFERENCE_FOR[b] in c.backends))
+    if (c.backends is None or b in c.backends)
     and (b not in REFERENCE_FOR or name.startswith(tuple(STRICT_READY)))
 ]
 

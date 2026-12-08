@@ -603,7 +603,7 @@ def test_hilbert_kernel_accurate_at_every_scale(ratio):
     """Both sides of the switch, and well past where the direct form dies."""
     from hdrlib.learning.rmt import _hilbert_kernel
 
-    got = float(_hilbert_kernel(np.array([ratio]), "numpy")[0])
+    got = float(_hilbert_kernel(np.array([ratio]))[0])
     expected = _hilbert_kernel_reference(ratio)
     assert abs(got - expected) <= 1e-12 * abs(expected)
 
@@ -618,7 +618,7 @@ def test_hilbert_kernel_accurate_across_the_switch():
     from hdrlib.learning.rmt import _HILBERT_SWITCH, _hilbert_kernel
 
     ratios = np.geomspace(_HILBERT_SWITCH / 4, _HILBERT_SWITCH * 4, 50)
-    got = np.asarray(_hilbert_kernel(ratios, "numpy"))
+    got = np.asarray(_hilbert_kernel(ratios))
     expected = np.array([_hilbert_kernel_reference(r) for r in ratios])
     np.testing.assert_allclose(got, expected, rtol=1e-12, atol=0)
 
@@ -628,8 +628,8 @@ def test_hilbert_kernel_odd():
     from hdrlib.learning.rmt import _hilbert_kernel
 
     ratios = np.array([0.3, 5.0, 19.0, 21.0, 1e3, 1e7])
-    positive = np.asarray(_hilbert_kernel(ratios, "numpy"))
-    negative = np.asarray(_hilbert_kernel(-ratios, "numpy"))
+    positive = np.asarray(_hilbert_kernel(ratios))
+    negative = np.asarray(_hilbert_kernel(-ratios))
     # 1e-13 rather than machine epsilon: on the direct branch the two logs are
     # negatives of each other analytically but not bit-for-bit.
     np.testing.assert_allclose(negative, -positive, rtol=1e-13, atol=0)
@@ -651,6 +651,6 @@ def test_analytical_shrinkage_agrees_across_backends():
     scale = np.geomspace(1e-2, 1e2, 5)
     data = rng.standard_normal((300, 25, 5)) * scale
 
-    reference = analytical_shrinkage(data, "numpy", shrink=0)
-    other = analytical_shrinkage(torch.as_tensor(data), "torch-cpu", shrink=0)
+    reference = analytical_shrinkage(data, shrink=0)
+    other = analytical_shrinkage(torch.as_tensor(data), shrink=0)
     np.testing.assert_allclose(np.asarray(other), reference, rtol=1e-7, atol=0)

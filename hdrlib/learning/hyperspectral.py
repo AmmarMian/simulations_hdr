@@ -16,22 +16,13 @@
 # concentration ratio c = d/N sits between 0.2 and 0.64. Nowhere near the
 # classical asymptotic regime, where c would tend to 0.
 
-import os
 from pathlib import Path
-from typing import Optional, Tuple, Union
+from typing import Tuple, Union
 from urllib.request import urlretrieve
 
 import numpy as np
 
-from ..core.backend import (
-    Array,
-    Backend,
-    Unfold2D,
-    batched_eigh,
-    get_backend_module,
-    get_data_on_device,
-    to_numpy,
-)
+from ..core.xp import array_namespace, batched_eigh, unfold2d
 
 
 __all__ = [
@@ -159,20 +150,18 @@ def read_scene(
     return cube, labels, scene["n_classes"]
 
 
-def remove_global_mean(cube: Array, backend: Union[str, Backend] = "numpy") -> Array:
+def remove_global_mean(cube):
     """Subtract the mean spectrum of the whole image.
 
     Done before the PCA and before the windowing: the covariances that follow
     are covariances of the *deviation* from the scene's average spectrum, which
     is what makes them comparable from one pixel to another.
     """
-    be = get_backend_module(backend)
-    return cube - be.mean(cube, axis=(0, 1), keepdims=True)
+    xp = array_namespace(cube)
+    return cube - xp.mean(cube, axis=(0, 1), keepdims=True)
 
 
-def pca_image(
-    cube: Array, n_features: int, backend: Union[str, Backend] = "numpy"
-) -> Array:
+def pca_image(cube, n_features: int):
     r"""Keep the ``n_features`` leading principal components of a cube.
 
     The spectra are centred and the covariance of the whole scene is
@@ -200,30 +189,26 @@ def pca_image(
 
     Returns ``(n_rows, n_columns, n_features)``.
     """
-    be = get_backend_module(backend)
+    xp = array_namespace(cube)
     n_rows, n_columns, n_bands = cube.shape
     if n_features >= n_bands:
         return cube
 
-    flat = be.reshape(cube, (n_rows * n_columns, n_bands))
-    flat = flat - be.mean(flat, axis=0, keepdims=True)
-    covariance = be.swapaxes(flat, -1, -2) @ flat / flat.shape[0]
-    _, eigenvectors = batched_eigh(backend, covariance)
+    flat = xp.reshape(cube, (n_rows * n_columns, n_bands))
+    flat = flat - xp.mean(flat, axis=0, keepdims=True)
+    covariance = flat.mT @ flat / flat.shape[0]
+    _, eigenvectors = batched_eigh(covariance)
     # eigh returns ascending eigenvalues: the leading components are last.
     leading = eigenvectors[:, -n_features:]
-    return be.reshape(flat @ leading, (n_rows, n_columns, n_features))
+    return xp.reshape(flat @ leading, (n_rows, n_columns, n_features))
 
 
-def sliding_window_vectorize(
-    cube: Array,
-    window_size: int,
-    stride: int = 1,
-    backend: Union[str, Backend] = "numpy",
-) -> Array:
+def sliding_window_vectorize(cube, window_size: int, stride: int = 1):
     """One block of samples per pixel, from its square neighbourhood.
 
-    Wraps :class:`hdrlib.core.backend.Unfold2D`, which is GPU-native on torch
-    (``torch.nn.Unfold``) and falls back to ``sliding_window_view`` elsewhere.
+    Wraps :func:`hdrlib.core.xp.unfold2d`, which is GPU-native on torch
+    (``torch.nn.functional.unfold``) and falls back to ``sliding_window_view``
+    elsewhere.
     This is the only step of the pipeline that touches the whole image at once,
     so it is the only one where the backend can plausibly matter.
 
@@ -241,13 +226,13 @@ def sliding_window_vectorize(
     """
     if window_size % 2 == 0:
         raise ValueError("window_size must be odd so the window has a centre")
-    be = get_backend_module(backend)
-    # Unfold2D wants (n_times, n_channels, height, width); one "time", one
+    xp = array_namespace(cube)
+    # unfold2d wants (n_times, n_channels, height, width); one "time", one
     # channel per feature.
-    moved = be.swapaxes(be.swapaxes(cube, -1, -2), -2, -3)[None, ...]
-    windows = Unfold2D(window_size, stride)(moved, backend)
+    moved = xp.permute_dims(cube, (2, 0, 1))[None, ...]
+    windows = unfold2d(moved, window_size, stride)
     # (n_pixels, 1, window**2, n_features) -> drop the time axis
-    return windows[:, 0]
+    return windows[:, 0, ...]
 
 
 def unvectorize_labels(
@@ -275,9 +260,7 @@ def crop_labels(
     return cropped
 
 
-def covariance_per_pixel(
-    windows: Array, backend: Union[str, Backend] = "numpy"
-) -> Array:
+def covariance_per_pixel(windows):
     r"""Sample covariance of every window, centred on the window's own mean.
 
     For a window holding the $N = w^2$ spectra
@@ -294,6 +277,6 @@ def covariance_per_pixel(
     This is the one matrix per pixel that the clustering then works on, and
     $c = d / w^2$ is the concentration ratio the corrected methods exist for.
     """
-    be = get_backend_module(backend)
-    centred = windows - be.mean(windows, axis=-2, keepdims=True)
-    return be.swapaxes(centred, -1, -2) @ centred / windows.shape[-2]
+    xp = array_namespace(windows)
+    centred = windows - xp.mean(windows, axis=-2, keepdims=True)
+    return centred.mT @ centred / windows.shape[-2]

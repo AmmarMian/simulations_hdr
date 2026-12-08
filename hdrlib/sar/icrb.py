@@ -22,15 +22,18 @@
 
 from __future__ import annotations
 
-from typing import Union
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from ..core.backend import Array, Backend, get_backend_module
 from ..core.manifolds import (
     KroneckerHermitianPositiveScaledGaussian,
     ScaledGaussianFIM,
 )
+from ..core.xp import array_namespace
+
+if TYPE_CHECKING:
+    from ..core.backend import Array
 
 
 def icrb_kronecker_scaled_gaussian(
@@ -78,7 +81,6 @@ def normalize_det1(
     tau: Array,
     a: int,
     b: int,
-    backend_name: Union[str, Backend] = "numpy",
 ) -> tuple:
     """Move an (A, B, tau) triple to the unit-determinant representative.
 
@@ -93,9 +95,9 @@ def normalize_det1(
     -------
     (A, B, tau) with |A| = |B| = 1 and the same kron(A, B) * tau product.
     """
-    be = get_backend_module(backend_name)
-    c_a = be.exp(be.real(be.linalg.slogdet(A)[1]) / a)
-    c_b = be.exp(be.real(be.linalg.slogdet(B)[1]) / b)
+    xp = array_namespace(A, B, tau)
+    c_a = xp.exp(xp.real(xp.linalg.slogdet(A)[1]) / a)
+    c_b = xp.exp(xp.real(xp.linalg.slogdet(B)[1]) / b)
     A_n = A / c_a[..., None, None]
     B_n = B / c_b[..., None, None]
     scale = c_a * c_b
@@ -113,7 +115,6 @@ def kronecker_component_errors(
     a: int,
     b: int,
     n_samples: int,
-    backend_name: Union[str, Backend] = "numpy",
     normalize: bool = True,
     conjugate_A_true: bool = True,
 ) -> dict:
@@ -130,7 +131,6 @@ def kronecker_component_errors(
     tau : Array of shape (..., n) or (..., n, 1)
     A_true, B_true, tau_true : Arrays, broadcastable against the estimates.
     a, b, n_samples : int
-    backend_name : str or Backend
     normalize : bool
         Move the estimate to its unit-determinant representative first.
         Default True; turn it off only if the estimate is already normalised.
@@ -142,18 +142,18 @@ def kronecker_component_errors(
     -------
     dict with keys "A", "B", "tau", "total", each an Array of the batch shape.
     """
-    be = get_backend_module(backend_name)
-    manifold = KroneckerHermitianPositiveScaledGaussian(a, b, n_samples, backend_name=backend_name)
+    xp = array_namespace(A, B, tau, A_true, B_true, tau_true)
+    manifold = KroneckerHermitianPositiveScaledGaussian(a, b, n_samples)
     m_A, m_B, m_tau = manifold.manifolds
     w_A, w_B, w_tau = manifold.weights
 
     if normalize:
-        A, B, tau = normalize_det1(A, B, tau, a, b, backend_name)
+        A, B, tau = normalize_det1(A, B, tau, a, b)
     if conjugate_A_true:
         # The estimators parametrise Sigma = A^T (x) B, so the A they return is
         # the conjugate of the A that generated the data. See the CONVENTION
         # note in sar.estimation_kronecker._kronecker_quadratic_forms.
-        A_true = A_true.conj()
+        A_true = xp.conj(A_true)
 
     if tau.shape[-1] == 1 and tau.ndim > 1:
         tau = tau[..., 0]
@@ -199,7 +199,6 @@ def scaled_gaussian_component_errors(
     tau_true: Array,
     n_features: int,
     n_samples: int,
-    backend_name: Union[str, Backend] = "numpy",
     normalize: bool = True,
 ) -> dict:
     """Squared Riemannian errors for the unstructured scaled Gaussian model.
@@ -208,13 +207,13 @@ def scaled_gaussian_component_errors(
     for the shape matrix, log-ratio distance for the textures, and the total
     d^2_M weighted by (1/p, 1/n) as in manifolds.ScaledGaussianFIM.
     """
-    be = get_backend_module(backend_name)
-    manifold = ScaledGaussianFIM(n_features, n_samples, backend_name=backend_name)
+    xp = array_namespace(Sigma, tau, Sigma_true, tau_true)
+    manifold = ScaledGaussianFIM(n_features, n_samples)
     m_Sigma, m_tau = manifold.manifolds
     w_Sigma, w_tau = manifold.weights
 
     if normalize:
-        c = be.exp(be.real(be.linalg.slogdet(Sigma)[1]) / n_features)
+        c = xp.exp(xp.real(xp.linalg.slogdet(Sigma)[1]) / n_features)
         Sigma = Sigma / c[..., None, None]
         tau = tau * c[..., None] if tau.ndim == Sigma.ndim - 1 else tau * c[..., None, None]
 

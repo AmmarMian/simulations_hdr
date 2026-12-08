@@ -50,6 +50,11 @@ to take the device from: it takes a `device` argument, exactly like `xp.ones(...
 and draws with the generators of `hdrlib.core.devices` so that a seed gives the same numbers
 on every run.
 
+The same goes for small **control data that lives on the host by design**: labels or
+indices drawn by a NumPy generator that steer Python control flow (k-means initialisation,
+cluster membership). They are placed next to the data with `to_device(index, device_of(X))`,
+in a helper whose docstring says why. Data being computed on never makes that trip.
+
 ```python
 from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.tiling import TiledImageProcessor

@@ -68,9 +68,9 @@ def assert_same_partition(actual, expected):
 @pytest.mark.parametrize("metric", SPD_METRICS)
 def test_spd_kmeans_recovers_two_populations(metric):
     windows, truth = two_populations()
-    covariances = scm(windows, "numpy")
+    covariances = scm(windows)
     labels, inertia, histories = spd_kmeans(
-        covariances, 2, metric=metric, n_init=3, seed=0, backend="numpy"
+        covariances, 2, metric=metric, n_init=3, seed=0
     )
     accuracy = clustering_accuracy(match_labels(labels, truth), truth)
     assert accuracy > 0.95, f"{metric} recovered only {accuracy:.3f}"
@@ -83,7 +83,7 @@ def test_spd_kmeans_labels_are_a_partition(metric):
     """Every point labelled, both clusters used, nothing out of range."""
     windows, _ = two_populations()
     labels, _, _ = spd_kmeans(
-        scm(windows, "numpy"), 2, metric=metric, n_init=2, seed=0, backend="numpy"
+        scm(windows), 2, metric=metric, n_init=2, seed=0
     )
     assert labels.shape == (windows.shape[0],)
     assert labels.dtype == np.int64
@@ -92,9 +92,9 @@ def test_spd_kmeans_labels_are_a_partition(metric):
 
 def test_spd_kmeans_is_deterministic_under_a_fixed_seed():
     windows, _ = two_populations()
-    covariances = scm(windows, "numpy")
-    first = spd_kmeans(covariances, 2, n_init=2, seed=7, backend="numpy")
-    second = spd_kmeans(covariances, 2, n_init=2, seed=7, backend="numpy")
+    covariances = scm(windows)
+    first = spd_kmeans(covariances, 2, n_init=2, seed=7)
+    second = spd_kmeans(covariances, 2, n_init=2, seed=7)
     np.testing.assert_array_equal(first[0], second[0])
     assert first[1] == second[1]
 
@@ -102,22 +102,15 @@ def test_spd_kmeans_is_deterministic_under_a_fixed_seed():
 def test_spd_kmeans_rejects_single_precision():
     """The guard exists because float32 loses the sign of the small eigenvalues."""
     windows, _ = two_populations()
-    covariances = scm(windows, "numpy").astype(np.float32)
+    covariances = scm(windows).astype(np.float32)
     with pytest.raises(TypeError, match="float64"):
-        spd_kmeans(covariances, 2, backend="numpy")
-
-
-def test_spd_kmeans_refuses_jax():
-    """Documented refusal: jax would silently compute this in single precision."""
-    windows, _ = two_populations()
-    with pytest.raises(ValueError, match="jax"):
-        spd_kmeans(scm(windows, "numpy"), 2, backend="jax-cpu")
+        spd_kmeans(covariances, 2)
 
 
 def test_spd_kmeans_rejects_unknown_metric():
     windows, _ = two_populations()
     with pytest.raises(KeyError):
-        spd_kmeans(scm(windows, "numpy"), 2, metric="euclidian", backend="numpy")
+        spd_kmeans(scm(windows), 2, metric="euclidian")
 
 
 # ── the property the batch bound is allowed to have: none ─────────────────────
@@ -132,12 +125,12 @@ def test_spd_kmeans_inertia_is_independent_of_max_batch():
     exactly that.
     """
     windows, _ = two_populations()
-    covariances = scm(windows, "numpy")
+    covariances = scm(windows)
     reference = None
     for max_batch in (16, 97, 1000, 16000):
         labels, inertia, _ = spd_kmeans(
             covariances, 2, metric="riemann", n_init=2, seed=3,
-            max_batch=max_batch, backend="numpy",
+            max_batch=max_batch,
         )
         if reference is None:
             reference = (labels, inertia)
@@ -154,13 +147,13 @@ def test_spd_kmeans_inertia_is_independent_of_max_batch():
 def test_spd_kmeans_agrees_between_numpy_and_cuda(metric):
     """The failure mode this module has actually had, twice."""
     windows, _ = two_populations()
-    covariances = scm(windows, "numpy")
+    covariances = scm(windows)
     host = spd_kmeans(
-        covariances, 2, metric=metric, n_init=2, seed=1, backend="numpy"
+        covariances, 2, metric=metric, n_init=2, seed=1
     )
     device = spd_kmeans(
         torch.as_tensor(covariances, device="cuda"), 2, metric=metric,
-        n_init=2, seed=1, backend="torch-cuda",
+        n_init=2, seed=1,
     )
     assert_same_partition(device[0], host[0])
     # Inertia is a sum over the whole set, so it is naming-invariant and can be
@@ -176,11 +169,10 @@ def test_riemannian_kmeans_agrees_between_numpy_and_cuda():
     for method in ("SCM", "LW", "LW-NL", "RMT"):
         host = riemannian_kmeans(
             windows, 2, method=method, n_init=1, max_iter=4, seed=2,
-            backend="numpy",
         )
         device = riemannian_kmeans(
             torch.as_tensor(windows, device="cuda"), 2, method=method,
-            n_init=1, max_iter=4, seed=2, backend="torch-cuda",
+            n_init=1, max_iter=4, seed=2,
         )
         assert_same_partition(device[0], host[0])
         # The partition is the assertion that matters and is exact. The inertia
@@ -200,7 +192,7 @@ def test_riemannian_kmeans_agrees_between_numpy_and_cuda():
 def test_riemannian_kmeans_recovers_two_populations(method):
     windows, truth = two_populations(n_per=40)
     labels, inertia, histories = riemannian_kmeans(
-        windows, 2, method=method, n_init=2, max_iter=15, seed=0, backend="numpy"
+        windows, 2, method=method, n_init=2, max_iter=15, seed=0
     )
     accuracy = clustering_accuracy(match_labels(labels, truth), truth)
     assert accuracy > 0.95, f"{method} recovered only {accuracy:.3f}"
@@ -212,14 +204,8 @@ def test_riemannian_kmeans_rejects_single_precision():
     windows, _ = two_populations(n_per=20)
     with pytest.raises(TypeError, match="float64"):
         riemannian_kmeans(
-            windows.astype(np.float32), 2, n_init=1, max_iter=2, backend="numpy"
+            windows.astype(np.float32), 2, n_init=1, max_iter=2
         )
-
-
-def test_riemannian_kmeans_refuses_jax():
-    windows, _ = two_populations(n_per=20)
-    with pytest.raises(ValueError, match="jax"):
-        riemannian_kmeans(windows, 2, n_init=1, max_iter=2, backend="jax-cpu")
 
 
 def test_riemannian_kmeans_estimation_is_hoisted_out_of_the_loop():
@@ -234,14 +220,14 @@ def test_riemannian_kmeans_estimation_is_hoisted_out_of_the_loop():
     calls = []
     original = clustering.scm
 
-    def counted(data, backend):
+    def counted(data):
         calls.append(1)
-        return original(data, backend)
+        return original(data)
 
     clustering.scm = counted
     try:
         riemannian_kmeans(
-            windows, 2, method="SCM", n_init=2, max_iter=6, seed=0, backend="numpy"
+            windows, 2, method="SCM", n_init=2, max_iter=6, seed=0
         )
     finally:
         clustering.scm = original
@@ -254,7 +240,7 @@ def test_riemannian_kmeans_estimation_is_hoisted_out_of_the_loop():
 
 def test_fisher_distance_to_self_is_zero():
     batch = spd_batch()
-    distance = squared_fisher_distance(batch[0], batch[0][None], "numpy")
+    distance = squared_fisher_distance(batch[0], batch[0][None])
     assert distance[0] == pytest.approx(0.0, abs=1e-18)
 
 
@@ -268,11 +254,10 @@ def test_fisher_distance_is_affine_invariant():
     batch = spd_batch(count=12)
     reference = batch[0]
     transform = rng.standard_normal((batch.shape[-1], batch.shape[-1]))
-    plain = squared_fisher_distance(reference, batch[1:], "numpy")
+    plain = squared_fisher_distance(reference, batch[1:])
     moved = squared_fisher_distance(
         transform @ reference @ transform.T,
         transform @ batch[1:] @ np.swapaxes(transform, -1, -2),
-        "numpy",
     )
     np.testing.assert_allclose(moved, plain, rtol=1e-8)
 
@@ -280,11 +265,11 @@ def test_fisher_distance_is_affine_invariant():
 def test_fisher_distance_is_symmetric():
     batch = spd_batch(count=6)
     forward = [
-        float(squared_fisher_distance(batch[0], batch[i][None], "numpy")[0])
+        float(squared_fisher_distance(batch[0], batch[i][None])[0])
         for i in range(1, 6)
     ]
     backward = [
-        float(squared_fisher_distance(batch[i], batch[0][None], "numpy")[0])
+        float(squared_fisher_distance(batch[i], batch[0][None])[0])
         for i in range(1, 6)
     ]
     np.testing.assert_allclose(forward, backward, rtol=1e-8)

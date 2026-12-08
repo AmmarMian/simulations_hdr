@@ -19,84 +19,82 @@ estimator to :class:`AdaptiveSonarDetector`.
 
 from __future__ import annotations
 
-from typing import Union
+from typing import TYPE_CHECKING
 
-import numpy as np
-
-from ..core.backend import (
-    batched_inv,
-    Backend,
-    Array,
-    get_backend_module,
-    get_data_on_device,
-    concatenate,
-)
 from ..core.detection import Detector
 from ..core.estimation import Estimator
+from ..core.xp import array_namespace, batched_inv, einsum, herm, to_scalar
+
+if TYPE_CHECKING:
+    from ..core.backend import Array
 
 
 # ---------------------------------------------------------------------------
 # Private helpers
 # ---------------------------------------------------------------------------
 
-def _quad(x1: Array, A: Array, x2: Array, be) -> Array:
+def _quad(x1: Array, A: Array, x2: Array) -> Array:
     """Batched bilinear form x1^H A x2.
 
     A may be fixed (m,m) or batched (...,m,m); x1, x2 are (...,m).
     """
+    xp = array_namespace(x1, A, x2)
     if A.ndim == 2:
-        return be.einsum("...i,ij,...j->...", x1.conj(), A, x2)
-    return be.einsum("...i,...ij,...j->...", x1.conj(), A, x2)
+        return einsum("...i,ij,...j->...", xp.conj(x1), A, x2)
+    return einsum("...i,...ij,...j->...", xp.conj(x1), A, x2)
 
 
-def _scale_product(x1: Array, x2: Array, iA11, iA12, iA22, m: int, be) -> Array:
+def _scale_product(x1: Array, x2: Array, iA11, iA12, iA22, m: int) -> Array:
     """Return ŝ_{1_0} · ŝ_{2_0} = sqrt(a1·a2) + a12.
 
     Used for both H0 (iA = M⁻¹ blocks) and H1 (iA = R⁻¹ = M⁻¹-D⁻¹ blocks).
     """
-    a1  = be.real(_quad(x1, iA11, x1, be)) / m   # (...,)
-    a12 = be.real(_quad(x1, iA12, x2, be)) / m
-    a2  = be.real(_quad(x2, iA22, x2, be)) / m
-    return be.sqrt(be.abs(a1) * be.abs(a2)) + a12  # (...,)
+    xp = array_namespace(x1, x2)
+    a1  = xp.real(_quad(x1, iA11, x1)) / m   # (...,)
+    a12 = xp.real(_quad(x1, iA12, x2)) / m
+    a2  = xp.real(_quad(x2, iA22, x2)) / m
+    return xp.sqrt(xp.abs(a1) * xp.abs(a2)) + a12  # (...,)
 
 
-def _h0_sigmas(x1: Array, x2: Array, iM11, iM12, iM22, m: int, be):
+def _h0_sigmas(x1: Array, x2: Array, iM11, iM12, iM22, m: int):
     """Individual H0 scale estimates ŝ_1, ŝ_2 (eq. in Appendix A).
 
     Returns (s1, s2) each of shape (...,).
     """
-    a1  = be.real(_quad(x1, iM11, x1, be)) / m
-    a12 = be.real(_quad(x1, iM12, x2, be)) / m
-    a2  = be.real(_quad(x2, iM22, x2, be)) / m
+    xp = array_namespace(x1, x2)
+    a1  = xp.real(_quad(x1, iM11, x1)) / m
+    a12 = xp.real(_quad(x1, iM12, x2)) / m
+    a2  = xp.real(_quad(x2, iM22, x2)) / m
     eps = 1e-30
-    s1_sq = be.abs(a1 + be.sqrt(a1 / (a2 + eps)) * a12)
-    s2_sq = be.abs(a2 + be.sqrt(a2 / (a1 + eps)) * a12)
-    return be.sqrt(s1_sq), be.sqrt(s2_sq)
+    s1_sq = xp.abs(a1 + xp.sqrt(a1 / (a2 + eps)) * a12)
+    s2_sq = xp.abs(a2 + xp.sqrt(a2 / (a1 + eps)) * a12)
+    return xp.sqrt(s1_sq), xp.sqrt(s2_sq)
 
 
-def _compute_R_inv(M_inv: Array, P: Array, be) -> Array:
+def _compute_R_inv(M_inv: Array, P: Array) -> Array:
     """R⁻¹ = M⁻¹ - D⁻¹ where D⁻¹ = M⁻¹P(P^H M⁻¹P)⁻¹P^H M⁻¹.
 
     Works for both fixed M_inv (2m,2m) and batched (...,2m,2m).
     """
     Mi_P  = M_inv @ P                                           # (...,2m,2)
-    G     = be.swapaxes(P, -1, -2).conj() @ Mi_P               # (...,2,2) or (2,2)
+    G     = herm(P) @ Mi_P                                     # (...,2,2) or (2,2)
     G_inv = batched_inv(G)
-    D_inv = Mi_P @ G_inv @ be.swapaxes(Mi_P, -1, -2).conj()    # (...,2m,2m)
+    D_inv = Mi_P @ G_inv @ herm(Mi_P)                          # (...,2m,2m)
     return M_inv - D_inv
 
 
-def _mimo_mf_stat(x: Array, M_inv: Array, P: Array, be) -> Array:
+def _mimo_mf_stat(x: Array, M_inv: Array, P: Array) -> Array:
     """x^H M⁻¹P (P^H M⁻¹P)⁻¹ P^H M⁻¹x  (MIMO matched-filter statistic)."""
     Mi_P  = M_inv @ P                                       # (...,2m,2) or (2m,2)
-    G     = be.swapaxes(P, -1, -2).conj() @ Mi_P           # (...,2,2) or (2,2)
+    xp = array_namespace(x, M_inv, P)
+    G     = herm(P) @ Mi_P                                 # (...,2,2) or (2,2)
     G_inv = batched_inv(G)
     # v = P^H M⁻¹ x = Mi_P^H x
     if Mi_P.ndim == 2:
-        v = be.einsum("ij,...i->...j", Mi_P.conj(), x)     # (...,2)
+        v = einsum("ij,...i->...j", xp.conj(Mi_P), x)      # (...,2)
     else:
-        v = be.einsum("...ij,...i->...j", Mi_P.conj(), x)  # (...,2)
-    return be.real(_quad(v, G_inv, v, be))                  # (...,)
+        v = einsum("...ij,...i->...j", xp.conj(Mi_P), x)   # (...,2)
+    return xp.real(_quad(v, G_inv, v))                      # (...,)
 
 
 # ---------------------------------------------------------------------------
@@ -136,7 +134,6 @@ class MNMFGlrt(Detector):
         Known covariance.
     P : array-like (2m, 2)
         Steering matrix P = blkdiag(p1, p2).
-    backend_name : str or Backend
     """
 
     def __init__(
@@ -144,24 +141,17 @@ class MNMFGlrt(Detector):
         m: int,
         M: Array,
         P: Array,
-        backend_name: Union[str, Backend] = "numpy",
     ) -> None:
         self.m = m
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
-        be = self.be
-
-        M = get_data_on_device(np.asarray(M, dtype=np.complex128), backend_name)
-        P = get_data_on_device(np.asarray(P, dtype=np.complex128), backend_name)
         self.P = P
         self.M_inv = batched_inv(M)
-        self.R_inv = _compute_R_inv(self.M_inv, P, be)
+        self.R_inv = _compute_R_inv(self.M_inv, P)
 
     def _stat(self, x: Array, M_inv: Array, R_inv: Array) -> Array:
-        be, m = self.be, self.m
+        m = self.m
         x1, x2 = x[..., :m], x[..., m:]
-        s0 = _scale_product(x1, x2, M_inv[..., :m, :m], M_inv[..., :m, m:], M_inv[..., m:, m:], m, be)
-        s1 = _scale_product(x1, x2, R_inv[..., :m, :m], R_inv[..., :m, m:], R_inv[..., m:, m:], m, be)
+        s0 = _scale_product(x1, x2, M_inv[..., :m, :m], M_inv[..., :m, m:], M_inv[..., m:, m:], m)
+        s1 = _scale_product(x1, x2, R_inv[..., :m, :m], R_inv[..., :m, m:], R_inv[..., m:, m:], m)
         return s0 / (s1 + 1e-60)
 
     def compute(self, X: Array, *args, M_override=None, **kwargs) -> Array:
@@ -177,12 +167,11 @@ class MNMFGlrt(Detector):
         -------
         Array (...,)
         """
-        be = self.be
-        x = get_data_on_device(X, self.backend_name)
+        x = X
         if M_override is None:
             return self._stat(x, self.M_inv, self.R_inv)
         M_inv = batched_inv(M_override)
-        R_inv = _compute_R_inv(M_inv, self.P, be)
+        R_inv = _compute_R_inv(M_inv, self.P)
         return self._stat(x, M_inv, R_inv)
 
 
@@ -218,7 +207,6 @@ class MNMFRao(Detector):
     m : int
     M : array-like (2m, 2m)
     P : array-like (2m, 2)
-    backend_name : str or Backend
     """
 
     def __init__(
@@ -226,37 +214,30 @@ class MNMFRao(Detector):
         m: int,
         M: Array,
         P: Array,
-        backend_name: Union[str, Backend] = "numpy",
     ) -> None:
         self.m = m
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
-
-        M = get_data_on_device(np.asarray(M, dtype=np.complex128), backend_name)
-        P = get_data_on_device(np.asarray(P, dtype=np.complex128), backend_name)
         self.P = P
         self.M_inv = batched_inv(M)
 
     def _stat(self, x: Array, M_inv: Array) -> Array:
-        be, m = self.be, self.m
+        m = self.m
+        xp = array_namespace(x, M_inv)
         x1, x2 = x[..., :m], x[..., m:]
 
         # H0 scale estimates
         s1, s2 = _h0_sigmas(x1, x2, M_inv[..., :m, :m], M_inv[..., :m, m:],
-                             M_inv[..., m:, m:], m, be)
+                             M_inv[..., m:, m:], m)
 
         # u = [x1/s1; x2/s2]
-        u = concatenate(self.backend_name,
-                        [x1 / (s1[..., None] + 1e-60),
-                         x2 / (s2[..., None] + 1e-60)], axis=-1)  # (..., 2m)
+        u = xp.concat([x1 / (s1[..., None] + 1e-60),
+                       x2 / (s2[..., None] + 1e-60)], axis=-1)  # (..., 2m)
 
-        return 2.0 * _mimo_mf_stat(u, M_inv, self.P, be)
+        return 2.0 * _mimo_mf_stat(u, M_inv, self.P)
 
     def compute(self, X: Array, *args, M_override=None, **kwargs) -> Array:
-        x = get_data_on_device(X, self.backend_name)
         if M_override is None:
-            return self._stat(x, self.M_inv)
-        return self._stat(x, batched_inv(M_override))
+            return self._stat(X, self.M_inv)
+        return self._stat(X, batched_inv(M_override))
 
 
 # ---------------------------------------------------------------------------
@@ -283,7 +264,6 @@ class MNMFIndependent(Detector):
     m : int
     M : array-like (2m, 2m)  — only diagonal blocks M_11, M_22 are used
     P : array-like (2m, 2)
-    backend_name : str or Backend
     """
 
     def __init__(
@@ -291,15 +271,8 @@ class MNMFIndependent(Detector):
         m: int,
         M: Array,
         P: Array,
-        backend_name: Union[str, Backend] = "numpy",
     ) -> None:
         self.m = m
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
-        be = self.be
-
-        M = get_data_on_device(np.asarray(M, dtype=np.complex128), backend_name)
-        P = get_data_on_device(np.asarray(P, dtype=np.complex128), backend_name)
         # Only diagonal blocks needed
         M11 = M[:m, :m]
         M22 = M[m:, m:]
@@ -308,40 +281,42 @@ class MNMFIndependent(Detector):
         self.p1 = P[:m, 0]               # (m,)
         self.p2 = P[m:, 1]               # (m,)
         # Precompute q_i = p_i^H M_{ii}^{-1} p_i  (real scalar)
-        self.q1 = float(be.real(_quad(self.p1, self.iM11, self.p1, be)))
-        self.q2 = float(be.real(_quad(self.p2, self.iM22, self.p2, be)))
+        xp = array_namespace(M, P)
+        self.q1 = to_scalar(xp.real(_quad(self.p1, self.iM11, self.p1)))
+        self.q2 = to_scalar(xp.real(_quad(self.p2, self.iM22, self.p2)))
 
     def _stat(self, x: Array, iM11, iM22) -> Array:
-        be, m = self.be, self.m
+        m = self.m
+        xp = array_namespace(x, iM11, iM22)
         x1, x2 = x[..., :m], x[..., m:]
 
-        a1 = be.real(_quad(x1, iM11, x1, be)) / m   # (...,)
-        a2 = be.real(_quad(x2, iM22, x2, be)) / m
+        a1 = xp.real(_quad(x1, iM11, x1)) / m   # (...,)
+        a2 = xp.real(_quad(x2, iM22, x2)) / m
 
         # p_i^H M_{ii}^{-1} x_i  (complex scalar per batch)
         if iM11.ndim == 2:
-            ph1x1 = be.einsum("i,...i->...", (iM11 @ self.p1).conj(), x1)
-            ph2x2 = be.einsum("i,...i->...", (iM22 @ self.p2).conj(), x2)
+            ph1x1 = einsum("i,...i->...", xp.conj(iM11 @ self.p1), x1)
+            ph2x2 = einsum("i,...i->...", xp.conj(iM22 @ self.p2), x2)
             q1, q2 = self.q1, self.q2
         else:
             # Batched M
             v1 = iM11 @ self.p1   # (..., m)  — matmul broadcasts p1 (m,)
             v2 = iM22 @ self.p2
-            ph1x1 = be.einsum("...i,...i->...", v1.conj(), x1)
-            ph2x2 = be.einsum("...i,...i->...", v2.conj(), x2)
-            q1 = be.real(be.einsum("...i,...i->...", v1.conj(), self.p1 + 0 * v1))
-            q2 = be.real(be.einsum("...i,...i->...", v2.conj(), self.p2 + 0 * v2))
+            ph1x1 = einsum("...i,...i->...", xp.conj(v1), x1)
+            ph2x2 = einsum("...i,...i->...", xp.conj(v2), x2)
+            q1 = xp.real(einsum("...i,...i->...", xp.conj(v1), self.p1 + 0 * v1))
+            q2 = xp.real(einsum("...i,...i->...", xp.conj(v2), self.p2 + 0 * v2))
 
-        nmf1 = be.abs(ph1x1) ** 2 / (q1 * m * a1 + 1e-60)   # (...,)
-        nmf2 = be.abs(ph2x2) ** 2 / (q2 * m * a2 + 1e-60)
+        nmf1 = xp.abs(ph1x1) ** 2 / (q1 * m * a1 + 1e-60)   # (...,)
+        nmf2 = xp.abs(ph2x2) ** 2 / (q2 * m * a2 + 1e-60)
 
         # Clip to [0, 1) to keep log well-defined
-        nmf1 = be.abs(nmf1)
-        nmf2 = be.abs(nmf2)
-        return -m * (be.log(1.0 - nmf1 + 1e-15) + be.log(1.0 - nmf2 + 1e-15))
+        nmf1 = xp.abs(nmf1)
+        nmf2 = xp.abs(nmf2)
+        return -m * (xp.log(1.0 - nmf1 + 1e-15) + xp.log(1.0 - nmf2 + 1e-15))
 
     def compute(self, X: Array, *args, M_override=None, **kwargs) -> Array:
-        x = get_data_on_device(X, self.backend_name)
+        x = X
         if M_override is None:
             return self._stat(x, self.iM11, self.iM22)
         iM = batched_inv(M_override)
@@ -376,7 +351,6 @@ class NMFSingleArray(Detector):
     M : array-like (2m, 2m)
     P : array-like (2m, 2)
     array_idx : int  — 0 for array 1, 1 for array 2
-    backend_name : str or Backend
     """
 
     def __init__(
@@ -385,42 +359,35 @@ class NMFSingleArray(Detector):
         M: Array,
         P: Array,
         array_idx: int = 0,
-        backend_name: Union[str, Backend] = "numpy",
     ) -> None:
         if array_idx not in (0, 1):
             raise ValueError("array_idx must be 0 (array 1) or 1 (array 2)")
         self.array_idx = array_idx
         self.m = m
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
-        be = self.be
-
-        M = get_data_on_device(np.asarray(M, dtype=np.complex128), backend_name)
-        P = get_data_on_device(np.asarray(P, dtype=np.complex128), backend_name)
+        xp = array_namespace(M, P)
 
         sl = slice(0, m) if array_idx == 0 else slice(m, 2 * m)
         Mii = M[sl, sl]
         self.iMii = batched_inv(Mii)   # (m, m)
         self.pi   = P[sl, array_idx]      # (m,)
-        self.q    = float(be.real(_quad(self.pi, self.iMii, self.pi, be)))
+        self.q    = to_scalar(xp.real(_quad(self.pi, self.iMii, self.pi)))
         self._sl  = sl
 
     def _stat(self, xi: Array, iMii) -> Array:
-        be = self.be
+        xp = array_namespace(xi, iMii)
         # p_i^H M_{ii}^{-1} x_i
         if iMii.ndim == 2:
-            phx = be.einsum("i,...i->...", (iMii @ self.pi).conj(), xi)
+            phx = einsum("i,...i->...", xp.conj(iMii @ self.pi), xi)
             q   = self.q
         else:
             v   = iMii @ self.pi   # (..., m)
-            phx = be.einsum("...i,...i->...", v.conj(), xi)
-            q   = be.real(be.einsum("...i,...i->...", v.conj(), self.pi + 0 * v))
-        denom = q * be.real(_quad(xi, iMii, xi, be)) + 1e-60
-        return be.abs(phx) ** 2 / denom
+            phx = einsum("...i,...i->...", xp.conj(v), xi)
+            q   = xp.real(einsum("...i,...i->...", xp.conj(v), self.pi + 0 * v))
+        denom = q * xp.real(_quad(xi, iMii, xi)) + 1e-60
+        return xp.abs(phx) ** 2 / denom
 
     def compute(self, X: Array, *args, M_override=None, **kwargs) -> Array:
-        x = get_data_on_device(X, self.backend_name)
-        xi = x[..., self._sl]
+        xi = X[..., self._sl]
         if M_override is None:
             return self._stat(xi, self.iMii)
         iMii = batched_inv(M_override[..., self._sl, self._sl])
@@ -445,7 +412,6 @@ class MimoMatchedFilter(Detector):
     m : int
     M : array-like (2m, 2m)  — plays the role of C
     P : array-like (2m, 2)
-    backend_name : str or Backend
     """
 
     def __init__(
@@ -453,22 +419,14 @@ class MimoMatchedFilter(Detector):
         m: int,
         M: Array,
         P: Array,
-        backend_name: Union[str, Backend] = "numpy",
     ) -> None:
         self.m = m
-        self.backend_name = backend_name
-        self.be = get_backend_module(backend_name)
-
-        M = get_data_on_device(np.asarray(M, dtype=np.complex128), backend_name)
-        P = get_data_on_device(np.asarray(P, dtype=np.complex128), backend_name)
         self.P = P
         self.M_inv = batched_inv(M)
 
     def compute(self, X: Array, *args, M_override=None, **kwargs) -> Array:
-        x   = get_data_on_device(X, self.backend_name)
-        be  = self.be
         M_inv = self.M_inv if M_override is None else batched_inv(M_override)
-        return _mimo_mf_stat(x, M_inv, self.P, be)
+        return _mimo_mf_stat(X, M_inv, self.P)
 
 
 # ---------------------------------------------------------------------------
@@ -482,7 +440,7 @@ class AdaptiveSonarDetector(Detector):
     -----
     >>> from hdrlib.core.estimation import SCMEstimator
     >>> base = MNMFGlrt(m, M_nominal, P)
-    >>> det  = AdaptiveSonarDetector(base, SCMEstimator(backend_name="numpy"))
+    >>> det  = AdaptiveSonarDetector(base, SCMEstimator())
     >>> stat = det.compute(x_primary, X_secondary=x_secondary)
 
     Parameters
@@ -497,7 +455,6 @@ class AdaptiveSonarDetector(Detector):
     def __init__(self, base_detector: Detector, cov_estimator: Estimator) -> None:
         self.base      = base_detector
         self.estimator = cov_estimator
-        self.backend_name = base_detector.backend_name
 
     def compute(self, X: Array, *args, X_secondary: Array = None, **kwargs) -> Array:
         """
@@ -510,7 +467,5 @@ class AdaptiveSonarDetector(Detector):
         """
         if X_secondary is None:
             raise ValueError("X_secondary is required for adaptive detection.")
-        M_hat = self.estimator.compute(
-            get_data_on_device(X_secondary, self.backend_name)
-        )
+        M_hat = self.estimator.compute(X_secondary)
         return self.base.compute(X, M_override=M_hat)

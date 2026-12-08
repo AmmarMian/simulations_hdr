@@ -105,7 +105,7 @@ def _(backend):
 
 
 def _known(cls, m, M, P, backend, **kw):
-    return cls(m, M, P, backend_name=backend, **kw)
+    return cls(m, put(M, backend), put(P, backend), **kw)
 
 
 def _known_case(cls, name, **kw):
@@ -142,7 +142,7 @@ _known_case(det.MimoMatchedFilter, "mimo_matched_filter")
 def _(backend):
     M, P = _setup(4)
     try:
-        det.NMFSingleArray(4, M, P, array_idx=2, backend_name=backend)
+        det.NMFSingleArray(4, put(M, backend), put(P, backend), array_idx=2)
     except ValueError as e:
         return {"msg_len": len(str(e))}
     return {"no_raise": 1}
@@ -154,7 +154,7 @@ def _(backend):
     M, P = _setup(m)
     X0, X1, Xs = _data(m, M, P, n=12, K=24, seed=60)
     # a batched covariance estimate, one per trial
-    Mh = SCMEstimator(backend_name=backend).compute(put(Xs, backend))
+    Mh = SCMEstimator().compute(put(Xs, backend))
     out = {"Mh": Mh}
     for name, cls, kw in (
         ("glrt", det.MNMFGlrt, {}),
@@ -164,18 +164,18 @@ def _(backend):
         ("sa2", det.NMFSingleArray, {"array_idx": 1}),
         ("mf", det.MimoMatchedFilter, {}),
     ):
-        d = cls(m, M, P, backend_name=backend, **kw)
+        d = cls(m, put(M, backend), put(P, backend), **kw)
         out[name] = d.compute(put(X1, backend), M_override=Mh)
     return out
 
 
 def _adaptive_dets(m, M, P, backend, estimator):
     return {
-        "glrt": det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P, backend_name=backend), estimator),
-        "rao": det.AdaptiveSonarDetector(det.MNMFRao(m, M, P, backend_name=backend), estimator),
-        "indep": det.AdaptiveSonarDetector(det.MNMFIndependent(m, M, P, backend_name=backend), estimator),
-        "sa1": det.AdaptiveSonarDetector(det.NMFSingleArray(m, M, P, 0, backend_name=backend), estimator),
-        "mf": det.AdaptiveSonarDetector(det.MimoMatchedFilter(m, M, P, backend_name=backend), estimator),
+        "glrt": det.AdaptiveSonarDetector(det.MNMFGlrt(m, put(M, backend), put(P, backend)), estimator),
+        "rao": det.AdaptiveSonarDetector(det.MNMFRao(m, put(M, backend), put(P, backend)), estimator),
+        "indep": det.AdaptiveSonarDetector(det.MNMFIndependent(m, put(M, backend), put(P, backend)), estimator),
+        "sa1": det.AdaptiveSonarDetector(det.NMFSingleArray(m, put(M, backend), put(P, backend), 0), estimator),
+        "mf": det.AdaptiveSonarDetector(det.MimoMatchedFilter(m, put(M, backend), put(P, backend)), estimator),
     }
 
 
@@ -184,7 +184,7 @@ def _(backend):
     m = 6
     M, P = _setup(m)
     X0, X1, Xs = _data(m, M, P, n=16, K=4 * m, seed=70)
-    ds = _adaptive_dets(m, M, P, backend, SCMEstimator(backend_name=backend))
+    ds = _adaptive_dets(m, M, P, backend, SCMEstimator())
     out = {}
     for name, d in ds.items():
         out[f"{name}/h0"] = d.compute(put(X0, backend), X_secondary=put(Xs, backend))
@@ -197,7 +197,7 @@ def _(backend):
     m = 6
     M, P = _setup(m)
     X0, X1, Xs = _data(m, M, P, n=16, K=4 * m, nu=0.5, seed=80)
-    tyl = est.TwoArrayTylerEstimator(m, tol=0.0, iter_max=15, backend_name=backend)
+    tyl = est.TwoArrayTylerEstimator(m, tol=0.0, iter_max=15)
     ds = _adaptive_dets(m, M, P, backend, tyl)
     out = {}
     for name, d in ds.items():
@@ -211,8 +211,8 @@ def _(backend):
     m = 4
     M, P = _setup(m)
     X0, _x1, _xs = _data(m, M, P, n=4)
-    d = det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P, backend_name=backend),
-                                  SCMEstimator(backend_name=backend))
+    d = det.AdaptiveSonarDetector(det.MNMFGlrt(m, put(M, backend), put(P, backend)),
+                                  SCMEstimator())
     try:
         d.compute(X0)
     except ValueError as e:
@@ -230,14 +230,13 @@ def _(backend):
         M, P = _setup(m)
         _a, _b, Xs = _data(m, M, P, n=5, K=K, nu=nu, seed=90 + m)
         X = put(Xs, backend)
-        out[f"m{m}/iter3"] = est.two_array_tyler(X, m, tol=0.0, iter_max=3, backend_name=backend)
-        out[f"m{m}/iter20"] = est.two_array_tyler(X, m, tol=0.0, iter_max=20, backend_name=backend)
-        out[f"m{m}/tol"] = est.two_array_tyler(X, m, tol=1e-6, iter_max=60, backend_name=backend)
+        out[f"m{m}/iter3"] = est.two_array_tyler(X, m, tol=0.0, iter_max=3)
+        out[f"m{m}/iter20"] = est.two_array_tyler(X, m, tol=0.0, iter_max=20)
+        out[f"m{m}/tol"] = est.two_array_tyler(X, m, tol=1e-6, iter_max=60)
     # unbatched input
     M, P = _setup(4)
     _a, _b, Xs = _data(4, M, P, n=2, K=16, seed=95)
-    out["unbatched"] = est.two_array_tyler(put(Xs[0], backend), 4, tol=0.0, iter_max=10,
-                                           backend_name=backend)
+    out["unbatched"] = est.two_array_tyler(put(Xs[0], backend), 4, tol=0.0, iter_max=10)
     return out
 
 
@@ -246,10 +245,8 @@ def _(backend):
     m = 4
     M, P = _setup(m)
     _a, _b, Xs = _data(m, M, P, n=4, K=16, nu=1.0, seed=96)
-    Mh, hist = est.two_array_tyler(put(Xs, backend), m, tol=0.0, iter_max=12,
-                                   backend_name=backend, return_history=True)
-    Mh2, hist2 = est.two_array_tyler(put(Xs, backend), m, tol=1e-3, iter_max=40,
-                                     backend_name=backend, return_history=True)
+    Mh, hist = est.two_array_tyler(put(Xs, backend), m, tol=0.0, iter_max=12, return_history=True)
+    Mh2, hist2 = est.two_array_tyler(put(Xs, backend), m, tol=1e-3, iter_max=40, return_history=True)
     return {"M": Mh, "history": hist, "M_tol": Mh2, "history_tol": hist2}
 
 
@@ -258,8 +255,8 @@ def _(backend):
     m = 6
     M, P = _setup(m)
     _a, _b, Xs = _data(m, M, P, n=6, K=24, nu=0.5, seed=97)
-    e = est.TwoArrayTylerEstimator(m, tol=0.0, iter_max=10, backend_name=backend)
-    e2 = est.TwoArrayTylerEstimator(m, backend_name=backend)
+    e = est.TwoArrayTylerEstimator(m, tol=0.0, iter_max=10)
+    e2 = est.TwoArrayTylerEstimator(m)
     return {"fixed": e.compute(put(Xs, backend)), "default": e2.compute(put(Xs, backend))}
 
 
@@ -303,10 +300,9 @@ def _(backend):
     _a, _b, Xs = _data(m, M, P, n=4, K=16, nu=0.5, seed=98)
     X = put(Xs, backend)
     return {
-        "batched": smc.tyler_relative_deviations(X, m, iter_max=15, backend_name=backend),
-        "unbatched": smc.tyler_relative_deviations(put(Xs[0], backend), m, iter_max=15,
-                                                   backend_name=backend),
-        "tol": smc.tyler_relative_deviations(X, m, iter_max=30, tol=1e-3, backend_name=backend),
+        "batched": smc.tyler_relative_deviations(X, m, iter_max=15),
+        "unbatched": smc.tyler_relative_deviations(put(Xs[0], backend), m, iter_max=15),
+        "tol": smc.tyler_relative_deviations(X, m, iter_max=30, tol=1e-3),
     }
 
 
@@ -315,17 +311,17 @@ def _(backend):
     m = 6
     M, P = _setup(m)
     X0, X1, Xs = _data(m, M, P, n=16, K=24, seed=99)
-    tyl = est.TwoArrayTylerEstimator(m, tol=0.0, iter_max=10, backend_name=backend)
+    tyl = est.TwoArrayTylerEstimator(m, tol=0.0, iter_max=10)
     dets = {
-        "M-NMF-G": det.MNMFGlrt(m, M, P, backend_name=backend),
-        "M-NMF-R": det.MNMFRao(m, M, P, backend_name=backend),
-        "M-NMF-I": det.MNMFIndependent(m, M, P, backend_name=backend),
-        "SA-1": det.NMFSingleArray(m, M, P, 0, backend_name=backend),
-        "MIMO-MF": det.MimoMatchedFilter(m, M, P, backend_name=backend),
+        "M-NMF-G": det.MNMFGlrt(m, put(M, backend), put(P, backend)),
+        "M-NMF-R": det.MNMFRao(m, put(M, backend), put(P, backend)),
+        "M-NMF-I": det.MNMFIndependent(m, put(M, backend), put(P, backend)),
+        "SA-1": det.NMFSingleArray(m, put(M, backend), put(P, backend), 0),
+        "MIMO-MF": det.MimoMatchedFilter(m, put(M, backend), put(P, backend)),
         "Ada-G-SCM": det.AdaptiveSonarDetector(
-            det.MNMFGlrt(m, M, P, backend_name=backend), SCMEstimator(backend_name=backend)),
+            det.MNMFGlrt(m, put(M, backend), put(P, backend)), SCMEstimator()),
         "Ada-R-TYL": det.AdaptiveSonarDetector(
-            det.MNMFRao(m, M, P, backend_name=backend), tyl),
+            det.MNMFRao(m, put(M, backend), put(P, backend)), tyl),
     }
     out = {
         "h0": smc.run_detectors(put(X0, backend), dets, X_secondary=put(Xs, backend)),
@@ -341,8 +337,8 @@ def _(backend):
     m = 4
     M, P = _setup(m)
     X0, _x1, _xs = _data(m, M, P, n=4)
-    d = {"a": det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P, backend_name=backend),
-                                        SCMEstimator(backend_name=backend))}
+    d = {"a": det.AdaptiveSonarDetector(det.MNMFGlrt(m, put(M, backend), put(P, backend)),
+                                        SCMEstimator())}
     try:
         smc.run_detectors(X0, d)
     except ValueError as e:

@@ -5,19 +5,15 @@ from __future__ import annotations
 import argparse
 import logging
 from string import Template
-from typing import Sequence, Union
+from typing import TYPE_CHECKING, Sequence
 
 import numpy as np
 
 from ..core.mc import add_mc_base_args  # re-export for convenience
-from ..core.backend import (
-    Backend,
-    Array,
-    get_backend_module,
-    get_data_on_device,
-    concatenate,
-    batched_trace,
-)
+from ..core.devices import to_numpy
+
+if TYPE_CHECKING:
+    from ..core.backend import Array
 
 logger = logging.getLogger(__name__)
 
@@ -194,7 +190,6 @@ def tyler_relative_deviations(
     m: int,
     iter_max: int = 500,
     tol: float = 0.0,  # 0 → run all iter_max steps
-    backend_name: Union[str, Backend] = "numpy",
 ) -> np.ndarray:
     """Track 2TYL relative deviation ||M^(k) - M^(k-1)||_F / ||M^(k-1)||_F.
 
@@ -208,7 +203,7 @@ def tyler_relative_deviations(
     ----------
     X_secondary : (K, 2m) or (n_trials, K, 2m)
         When batched, the mean relative deviation across trials is returned.
-    m, iter_max, tol, backend_name : see two_array_tyler.
+    m, iter_max, tol : see two_array_tyler.
 
     Returns
     -------
@@ -217,8 +212,7 @@ def tyler_relative_deviations(
     from .estimation import two_array_tyler
 
     _, history = two_array_tyler(
-        X_secondary, m, tol=tol, iter_max=iter_max,
-        backend_name=backend_name, return_history=True,
+        X_secondary, m, tol=tol, iter_max=iter_max, return_history=True,
     )
     return history
 
@@ -246,7 +240,6 @@ def run_detectors(
     -------
     dict {name: (n_trials,) np.ndarray}
     """
-    from ..core.backend import to_numpy
     results = {}
     for name, det in detectors.items():
         from .detectors import AdaptiveSonarDetector

@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import numpy as np
 
-from hdrlib.core.hardware_ressources import (
-    ImageCPURessourceManager,
-    ImageGPURessourceManager,
-    OnlineImageGPURessourceManager,
-    OnlineImageResourceManager,
-    compute_splits_auto,
-    compute_splitting_coordinates,
+from hdrlib.core.tiling import (
+    OnlineTiledImageProcessor,
+    TiledImageProcessor,
+    auto_splitting,
+    tile_coordinates,
 )
 from hdrlib.sar import icrb, simulation, wavelets
 from hdrlib.sar.detection_online import OnlineDCGDetector, OnlineKroneckerDetector
@@ -79,38 +77,38 @@ def _kron(seed, batch, T, N, a, b, change=None):
 @case("sar.detectors.gaussian_glrt.h0")
 def _(backend):
     X = _gauss(0, (4,), 3, 20, 3)
-    return {"stat": GaussianGLRT(backend).compute(put(X, backend))}
+    return {"stat": GaussianGLRT().compute(put(X, backend))}
 
 
 @case("sar.detectors.gaussian_glrt.h1_T4")
 def _(backend):
     X = _gauss(1, (2, 3), 4, 20, 3, change=2)
-    return {"stat": GaussianGLRT(backend).compute(put(X, backend))}
+    return {"stat": GaussianGLRT().compute(put(X, backend))}
 
 
 @case("sar.detectors.gaussian_glrt.nobatch_T2")
 def _(backend):
     X = _gauss(2, (), 2, 25, 4)
-    return {"stat": GaussianGLRT(backend).compute(put(X, backend))}
+    return {"stat": GaussianGLRT().compute(put(X, backend))}
 
 
 @case("sar.detectors.gaussian_glrt.p_ge_50_vectorised")
 def _(backend):
     X = _gauss(3, (), 2, 80, 50)
-    return {"stat": GaussianGLRT(backend).compute(put(X, backend))}
+    return {"stat": GaussianGLRT().compute(put(X, backend))}
 
 
 @case("sar.detectors.student_glrt.default")
 def _(backend):
     X = _gauss(4, (3,), 3, 20, 3)
-    return {"stat": TwoStepStudentGaussianGLRT(backend).compute(put(X, backend))}
+    return {"stat": TwoStepStudentGaussianGLRT().compute(put(X, backend))}
 
 
 @case("sar.detectors.student_glrt.trace_df5")
 def _(backend):
     X = _gauss(5, (2, 2), 3, 20, 3, change=1)
     det = TwoStepStudentGaussianGLRT(
-        backend, df=5, normalization="trace", iter_max=8, tol=1e-6
+        df=5, normalization="trace", iter_max=8, tol=1e-6
     )
     return {"stat": det.compute(put(X, backend))}
 
@@ -118,39 +116,39 @@ def _(backend):
 @case("sar.detectors.student_glrt.chunked")
 def _(backend):
     X = _gauss(6, (5,), 3, 20, 3)
-    det = TwoStepStudentGaussianGLRT(backend, iter_max=4, iteration_chunk_size=2)
+    det = TwoStepStudentGaussianGLRT(iter_max=4, iteration_chunk_size=2)
     return {"stat": det.compute(put(X, backend))}
 
 
 @case("sar.detectors.tyler_glrt.h0")
 def _(backend):
     X = _dcg(7, (3,), 3, 20, 3)
-    return {"stat": TwoStepTylerGaussianGLRT(backend, iter_max=10).compute(put(X, backend))}
+    return {"stat": TwoStepTylerGaussianGLRT(iter_max=10).compute(put(X, backend))}
 
 
 @case("sar.detectors.tyler_glrt.h1_T2")
 def _(backend):
     X = _dcg(8, (2, 2), 2, 20, 3, change=1)
-    return {"stat": TwoStepTylerGaussianGLRT(backend, iter_max=10, tol=1e-8).compute(put(X, backend))}
+    return {"stat": TwoStepTylerGaussianGLRT(iter_max=10, tol=1e-8).compute(put(X, backend))}
 
 
 @case("sar.detectors.dcg_glrt.h0")
 def _(backend):
     X = _dcg(9, (3,), 3, 20, 3)
-    return {"stat": DeterministicCompoundGaussianGLRT(backend, iter_max=10).compute(put(X, backend))}
+    return {"stat": DeterministicCompoundGaussianGLRT(iter_max=10).compute(put(X, backend))}
 
 
 @case("sar.detectors.dcg_glrt.h1_T4")
 def _(backend):
     X = _dcg(10, (2, 2), 4, 20, 3, change=2)
-    det = DeterministicCompoundGaussianGLRT(backend, iter_max=8, tol=1e-8)
+    det = DeterministicCompoundGaussianGLRT(iter_max=8, tol=1e-8)
     return {"stat": det.compute(put(X, backend))}
 
 
 @case("sar.detectors.dcg_glrt.chunked_nobatch")
 def _(backend):
     X = _dcg(11, (), 3, 24, 3)
-    det = DeterministicCompoundGaussianGLRT(backend, iter_max=6, iteration_chunk_size=1)
+    det = DeterministicCompoundGaussianGLRT(iter_max=6, iteration_chunk_size=1)
     return {"stat": det.compute(put(X, backend))}
 
 
@@ -159,20 +157,20 @@ def _(backend):
     from hdrlib.sar.detectors import _tyler_matandtext_fixed_point
 
     X = _dcg(12, (2,), 3, 20, 3)
-    return {"sigma": _tyler_matandtext_fixed_point(put(X, backend), iter_max=10, backend_name=backend)}
+    return {"sigma": _tyler_matandtext_fixed_point(put(X, backend), iter_max=10)}
 
 
 @case("sar.detectors.kronecker_glrt.h0")
 def _(backend):
     X = _kron(13, (), 3, 12, 2, 2)
-    det = ScaleAndShapeKroneckerGLRT(2, 2, backend, iter_max=8)
+    det = ScaleAndShapeKroneckerGLRT(2, 2, iter_max=8)
     return {"stat": det.compute(put(X, backend))}
 
 
 @case("sar.detectors.kronecker_glrt.h1_batch")
 def _(backend):
     X = _kron(14, (3,), 4, 12, 2, 3, change=2)
-    det = ScaleAndShapeKroneckerGLRT(2, 3, backend, iter_max=6, tol=1e-8)
+    det = ScaleAndShapeKroneckerGLRT(2, 3, iter_max=6, tol=1e-8)
     return {"stat": det.compute(put(X, backend))}
 
 
@@ -183,7 +181,7 @@ def _(backend):
 def _(backend):
     X = _gauss(15, (3,), 5, 20, 3, change=3)
     Xb = put(X, backend)
-    det = OnlineGaussianGLRT(backend)
+    det = OnlineGaussianGLRT()
     res = det.initialize(Xb[..., :2, :, :])
     out = {"init": res, "sum_St": det.state.sum_St, "logdet": det.state.logdet_mean_St}
     for t in range(2, 5):
@@ -192,7 +190,7 @@ def _(backend):
     out["n_times"] = det.state.n_times
     det.reset_state()
     out["reset_is_none"] = det.state is None
-    out["offline"] = GaussianGLRT(backend).compute(Xb)
+    out["offline"] = GaussianGLRT().compute(Xb)
     return out
 
 
@@ -200,7 +198,7 @@ def _(backend):
 def _(backend):
     X = _gauss(16, (), 3, 20, 4)
     Xb = put(X, backend)
-    det = OnlineGaussianGLRT(backend)
+    det = OnlineGaussianGLRT()
     res = det.initialize(Xb[..., :2, :, :])
     new, state = det.compute(res, Xb[..., 2, :, :], det.state)
     return {"res": new, "sum_St": state.sum_St, "n_times": state.n_times}
@@ -213,7 +211,7 @@ def _(backend):
 def _(backend):
     X = _dcg(17, (2,), 4, 16, 3, change=2)
     Xb = put(X, backend)
-    det = OnlineDCGDetector(backend, iter_max=10, tol=1e-6)
+    det = OnlineDCGDetector(iter_max=10, tol=1e-6)
     res = det.initialize(Xb[..., :2, :, :])
     out = {"init": res, "scatter": det.state.scatter_h0, "ll_h1": det.state.log_likelihood_h1_total}
     for t in range(2, 4):
@@ -229,7 +227,7 @@ def _(backend):
 def _(backend):
     X = _dcg(18, (), 4, 16, 3)
     Xb = put(X, backend)
-    det = OnlineDCGDetector(backend, iter_max=8, tol=1e-6, h0_step_rule="fixed", h0_alpha_0=0.5)
+    det = OnlineDCGDetector(iter_max=8, tol=1e-6, h0_step_rule="fixed", h0_alpha_0=0.5)
     out = {}
     for rep in range(2):  # a reset must give identical sequences
         det.reset_state()
@@ -244,7 +242,7 @@ def _(backend):
 def _(backend):
     X = _kron(19, (2,), 4, 12, 2, 2, change=2)
     Xb = put(X, backend)
-    det = OnlineKroneckerDetector(2, 2, backend, iter_max=8, tol=1e-6)
+    det = OnlineKroneckerDetector(2, 2, iter_max=8, tol=1e-6)
     res = det.initialize(Xb[..., :2, :, :])
     out = {"init": res, "scatter": det.state.scatter_h0, "ll_h1": det.state.log_likelihood_h1_total}
     for t in range(2, 4):
@@ -259,7 +257,7 @@ def _(backend):
     X = _kron(20, (), 4, 12, 2, 3)
     Xb = put(X, backend)
     det = OnlineKroneckerDetector(
-        2, 3, backend, iter_max=6, h0_step_rule="fixed", h0_init_mode="identity"
+        2, 3, iter_max=6, h0_step_rule="fixed", h0_init_mode="identity"
     )
     res = det.initialize(Xb[..., :2, :, :])
     out = {"init": res}
@@ -277,35 +275,35 @@ def _(backend):
 @case("sar.estimation_kronecker.mm_h1")
 def _(backend):
     X = _kron(21, (3,), 3, 14, 2, 3)
-    A, B, tau = kronecker_mm_h1(put(X, backend), 2, 3, tol=1e-8, iter_max=10, backend_name=backend)
+    A, B, tau = kronecker_mm_h1(put(X, backend), 2, 3, tol=1e-8, iter_max=10)
     return {"A": A, "B": B, "tau": tau}
 
 
 @case("sar.estimation_kronecker.mm_h1.nobatch_square")
 def _(backend):
     X = _kron(22, (), 2, 10, 2, 2)
-    A, B, tau = kronecker_mm_h1(put(X, backend), 2, 2, iter_max=5, backend_name=backend)
+    A, B, tau = kronecker_mm_h1(put(X, backend), 2, 2, iter_max=5)
     return {"A": A, "B": B, "tau": tau}
 
 
 @case("sar.estimation_kronecker.mm_h0")
 def _(backend):
     X = _kron(23, (3,), 3, 14, 2, 3)
-    A, B, tau = kronecker_mm_h0(put(X, backend), 2, 3, tol=1e-8, iter_max=10, backend_name=backend)
+    A, B, tau = kronecker_mm_h0(put(X, backend), 2, 3, tol=1e-8, iter_max=10)
     return {"A": A, "B": B, "tau": tau}
 
 
 @case("sar.estimation_kronecker.mm_h0.T1_nobatch")
 def _(backend):
     X = _kron(24, (), 1, 14, 3, 2)
-    A, B, tau = kronecker_mm_h0(put(X, backend), 3, 2, iter_max=6, backend_name=backend)
+    A, B, tau = kronecker_mm_h0(put(X, backend), 3, 2, iter_max=6)
     return {"A": A, "B": B, "tau": tau}
 
 
 @case("sar.estimation_kronecker.riemannian_gd_h0")
 def _(backend):
     X = _kron(25, (2,), 3, 12, 2, 2)
-    A, B, tau = kronecker_riemannian_gd_h0(put(X, backend), 2, 2, iter_max=6, backend_name=backend)
+    A, B, tau = kronecker_riemannian_gd_h0(put(X, backend), 2, 2, iter_max=6)
     return {"A": A, "B": B, "tau": tau}
 
 
@@ -313,9 +311,9 @@ def _(backend):
 def _(backend):
     X = _kron(26, (), 3, 12, 2, 3)
     Xb = put(X, backend)
-    A0, B0, t0 = kronecker_mm_h0(Xb, 2, 3, iter_max=4, backend_name=backend)
+    A0, B0, t0 = kronecker_mm_h0(Xb, 2, 3, iter_max=4)
     A, B, tau = kronecker_riemannian_gd_h0(
-        Xb, 2, 3, iter_max=5, alpha_0=0.5, backend_name=backend, init=(A0, B0, t0[..., None])
+        Xb, 2, 3, iter_max=5, alpha_0=0.5, init=(A0, B0, t0[..., None])
     )
     return {"A": A, "B": B, "tau": tau}
 
@@ -330,7 +328,7 @@ def _(backend):
 def _(backend):
     X = _gauss(27, (2,), 3, 8, 3)  # (batch, T, N, p) -> (T, batch, N, p)
     Xb = put(np.ascontiguousarray(np.swapaxes(X, 0, 1)), backend)
-    Sigma, tau, hist = online_natural_gradient_scaled_gaussian(Xb, backend_name=backend)
+    Sigma, tau, hist = online_natural_gradient_scaled_gaussian(Xb)
     return {"Sigma": Sigma, "tau": tau, "history": [h for pair in hist for h in pair]}
 
 
@@ -338,14 +336,14 @@ def _(backend):
 def _(backend):
     X = _dcg(28, (2,), 4, 16, 3)
     Xb = put(X, backend)
-    est = OnlineScaledGaussianEstimator(3, 16, iter_max=15, backend_name=backend)
+    est = OnlineScaledGaussianEstimator(3, 16, iter_max=15)
     out = {}
     for t in range(4):
-        S, tau = est.update(Xb[:, t])
+        S, tau = est.update(Xb[:, t, ...])
         out[f"S{t}"] = S
         out[f"tau{t}"] = tau
     est.reset()
-    S, tau = est.update(Xb[:, 0])
+    S, tau = est.update(Xb[:, 0, ...])
     out["after_reset"] = S
     return out
 
@@ -354,11 +352,11 @@ def _(backend):
 def _(backend):
     X = _dcg(29, (), 4, 16, 3)
     Xb = put(X, backend)
-    est = OnlineScaledGaussianEstimator(3, 16, iter_max=15, step_rule="fixed", alpha_0=0.05, backend_name=backend)
+    est = OnlineScaledGaussianEstimator(3, 16, iter_max=15, step_rule="fixed", alpha_0=0.05)
     est.set_state(put(hpd(1, 3) / 1.0, backend), put(np.ones((16, 1)), backend), 1)
     out = {}
     for t in range(1, 4):
-        S, tau = est.update(Xb[t])
+        S, tau = est.update(Xb[t, ...])
         out[f"S{t}"] = S
         out[f"tau{t}"] = tau
     return out
@@ -368,10 +366,10 @@ def _(backend):
 def _(backend):
     X = _kron(30, (2,), 4, 12, 2, 3)
     Xb = put(X, backend)
-    est = OnlineKroneckerEstimator(2, 3, 12, iter_max=8, backend_name=backend)
+    est = OnlineKroneckerEstimator(2, 3, 12, iter_max=8)
     out = {}
     for t in range(4):
-        A, B, tau = est.update(Xb[:, t])
+        A, B, tau = est.update(Xb[:, t, ...])
         out[f"A{t}"], out[f"B{t}"], out[f"tau{t}"] = A, B, tau
     return out
 
@@ -381,11 +379,11 @@ def _(backend):
     X = _kron(31, (), 4, 12, 2, 2)
     Xb = put(X, backend)
     est = OnlineKroneckerEstimator(
-        2, 2, 12, step_rule="fixed", init_mode="identity", backend_name=backend
+        2, 2, 12, step_rule="fixed", init_mode="identity"
     )
     out = {}
     for t in range(4):
-        A, B, tau = est.update(Xb[t])
+        A, B, tau = est.update(Xb[t, ...])
         out[f"A{t}"], out[f"B{t}"], out[f"tau{t}"] = A, B, tau
     est.reset()
     out["reset_t"] = est._t
@@ -409,7 +407,7 @@ def _(backend):
 def _(backend):
     A, B = hpd(40, 2, (2,)), hpd(41, 3, (2,))
     tau = rng(42).gamma(2.0, 1.0, size=(2, 12, 1)) + 0.1
-    An, Bn, tn = icrb.normalize_det1(put(A, backend), put(B, backend), put(tau, backend), 2, 3, backend)
+    An, Bn, tn = icrb.normalize_det1(put(A, backend), put(B, backend), put(tau, backend), 2, 3)
     return {"A": An, "B": Bn, "tau": tn}
 
 
@@ -420,9 +418,9 @@ def _(backend):
     tau = rng(45).gamma(2.0, 1.0, size=(3, 12)) + 0.1
     tau_t = rng(46).gamma(2.0, 1.0, size=(3, 12)) + 0.1
     args = [put(x, backend) for x in (A, B, tau, At, Bt, tau_t)]
-    out = icrb.kronecker_component_errors(*args, 2, 3, 12, backend_name=backend)
+    out = icrb.kronecker_component_errors(*args, 2, 3, 12)
     out2 = icrb.kronecker_component_errors(
-        *args, 2, 3, 12, backend_name=backend, normalize=False, conjugate_A_true=False
+        *args, 2, 3, 12, normalize=False, conjugate_A_true=False
     )
     return {"norm": out, "raw": out2}
 
@@ -434,7 +432,7 @@ def _(backend):
     tau = rng(49).gamma(2.0, 1.0, size=(3, 12, 1)) + 0.1
     tau_t = rng(50).gamma(2.0, 1.0, size=(12,)) + 0.1
     args = [put(x, backend) for x in (S, tau, St, tau_t)]
-    return icrb.scaled_gaussian_component_errors(*args, 4, 12, backend_name=backend)
+    return icrb.scaled_gaussian_component_errors(*args, 4, 12)
 
 
 # ── Simulation (numpy generators, fixed seeds) ────────────────────────────────
@@ -510,8 +508,8 @@ def _(backend):
     }
 
 
-# ── Tiling managers ───────────────────────────────────────────────────────────
-# Image (T, C, H, W) for offline managers, (T, H, W, C) "memmap" for online ones.
+# ── Tiling processors ─────────────────────────────────────────────────────────
+# Image (T, C, H, W) for offline processors, (T, H, W, C) "memmap" for online ones.
 _T, _C, _H, _W, _WIN = 4, 3, 24, 20, 5
 
 
@@ -526,7 +524,7 @@ def _image(seed=70, T=_T):
 def _(backend):
     out = {}
     for (h, w, r, c, k) in [(24, 20, 1, 1, 5), (24, 20, 2, 2, 5), (24, 20, 3, 2, 5), (25, 21, 2, 3, 7)]:
-        out[f"{h}x{w}_{r}x{c}_k{k}"] = np.array(compute_splitting_coordinates(h, w, r, c, k))
+        out[f"{h}x{w}_{r}x{c}_k{k}"] = np.array(tile_coordinates(h, w, r, c, k))
     return out
 
 
@@ -535,7 +533,7 @@ def _(backend):
     out = {}
     for name, dt in (("c128", np.complex128), ("c64", np.complex64), ("f32", np.float32)):
         out[name] = [
-            np.array(compute_splits_auto(h, w, dt, vram, k, s, c))
+            np.array(auto_splitting(h, w, 1, c, k, s, np.dtype(dt).itemsize, vram * 1024 * 1024))
             for (h, w, vram, k, s, c) in [
                 (24, 20, 1.0, 5, 1, 3), (24, 20, 0.05, 5, 1, 3),
                 (24, 20, 0.05, 5, 2, 3), (240, 200, 4.0, 7, 1, 1),
@@ -544,154 +542,154 @@ def _(backend):
     return out
 
 
-def _offline(backend, cls, stride, splitting, extra=None, det="gaussian", seed=70):
+def _grid_info(proc, stride):
+    """Effective grid and tile coordinates of a processor (the legacy managers' n_rows/n_cols/coords)."""
+    tiles = tile_coordinates(_H, _W, *proc.grid, _WIN, stride)
+    n_rows = len({t[:2] for t in tiles})
+    return {"n_splits": np.array([n_rows, len(tiles) // n_rows]), "coords": np.array(tiles)}
+
+
+def _offline(backend, stride, splitting, vram=None, det="gaussian", seed=70):
     X = np.ascontiguousarray(_image(seed).transpose(0, 3, 1, 2))
     if det == "gaussian":
-        proc = GaussianGLRT(backend).compute
+        fn = GaussianGLRT().compute
     elif det == "dcg":
-        proc = DeterministicCompoundGaussianGLRT(backend, iter_max=5).compute
+        fn = DeterministicCompoundGaussianGLRT(iter_max=5).compute
     else:
-        proc = ScaleAndShapeKroneckerGLRT(3, 1, backend, iter_max=4).compute
-    kw = dict(extra or {})
-    m = cls(
-        image_data=X,
-        window_size=_WIN, stride=stride, process_one_split=proc,
-        splitting=splitting, backend=backend, verbose=0, **kw,
+        fn = ScaleAndShapeKroneckerGLRT(3, 1, iter_max=4).compute
+    memory = None if vram is None else vram * 1024 * 1024
+    proc = TiledImageProcessor(
+        X, _WIN, stride, fn, backend, splitting=splitting, memory_bytes=memory, verbose=0,
     )
-    return {"map": m.process_all_data(), "n_splits": np.array([m.n_rows, m.n_cols]),
-            "coords": np.array(m.splits_coordinates)}
+    return {"map": proc.run(), **_grid_info(proc, stride)}
 
 
 @case("tiling.cpu.gaussian.s1_full")
 def _(backend):
-    return _offline(backend, ImageCPURessourceManager, 1, (1, 1))
+    return _offline(backend, 1, (1, 1))
 
 
 @case("tiling.cpu.gaussian.s1_2x2")
 def _(backend):
-    return _offline(backend, ImageCPURessourceManager, 1, (2, 2))
+    return _offline(backend, 1, (2, 2))
 
 
 @case("tiling.cpu.gaussian.s2_2x2")
 def _(backend):
-    return _offline(backend, ImageCPURessourceManager, 2, (2, 2))
+    return _offline(backend, 2, (2, 2))
 
 
 @case("tiling.cpu.gaussian.s2_3x2_uneven")
 def _(backend):
-    return _offline(backend, ImageCPURessourceManager, 2, (3, 2))
+    return _offline(backend, 2, (3, 2))
 
 
 @case("tiling.cpu.dcg.s1_2x1")
 def _(backend):
-    return _offline(backend, ImageCPURessourceManager, 1, (2, 1), det="dcg")
+    return _offline(backend, 1, (2, 1), det="dcg")
 
 
 @case("tiling.cpu.kronecker.s2_2x2")
 def _(backend):
-    return _offline(backend, ImageCPURessourceManager, 2, (2, 2), det="kron")
+    return _offline(backend, 2, (2, 2), det="kron")
 
 
 @case("tiling.cpu.input_on_backend")
 def _(backend):
     # Image already placed on the backend (the experiment scripts keep it as numpy).
     X = put(np.ascontiguousarray(_image(71).transpose(0, 3, 1, 2)), backend)
-    m = ImageCPURessourceManager(
-        image_data=X, window_size=_WIN, stride=1,
-        process_one_split=GaussianGLRT(backend).compute,
-        splitting=(2, 2), backend=backend, verbose=0,
+    proc = TiledImageProcessor(
+        X, _WIN, 1, GaussianGLRT().compute, backend, splitting=(2, 2), verbose=0,
     )
-    return {"map": m.process_all_data(), "split0": m.get_split(0)}
+    r0, r1, c0, c1 = tile_coordinates(_H, _W, 2, 2, _WIN, 1)[0]
+    return {"map": proc.run(), "split0": X[..., r0:r1, c0:c1]}
 
 
 @case("tiling.gpu.gaussian.explicit_2x2")
 def _(backend):
-    return _offline(backend, ImageGPURessourceManager, 1, (2, 2), extra={"vram": 64.0})
+    return _offline(backend, 1, (2, 2), vram=64.0)
 
 
 @case("tiling.gpu.gaussian.explicit_1x1_s2")
 def _(backend):
-    return _offline(backend, ImageGPURessourceManager, 2, (1, 1), extra={"vram": 64.0})
+    return _offline(backend, 2, (1, 1), vram=64.0)
 
 
 @case("tiling.gpu.gaussian.auto_vram")
 def _(backend):
     # 0.5 MB -> 100 kB usable: forces a 4-tile grid deterministically
     # (the grid depends on the backend's itemsize: complex128 vs complex64).
-    return _offline(backend, ImageGPURessourceManager, 1, "auto", extra={"vram": 0.5})
+    return _offline(backend, 1, "auto", vram=0.5)
 
 
 @case("tiling.gpu.gaussian.auto_vram_s2")
 def _(backend):
-    return _offline(backend, ImageGPURessourceManager, 2, "auto", extra={"vram": 0.08})
+    return _offline(backend, 2, "auto", vram=0.08)
 
 
 @case("tiling.gpu.dcg.explicit_2x2")
 def _(backend):
-    return _offline(backend, ImageGPURessourceManager, 1, (2, 2), extra={"vram": 64.0}, det="dcg")
+    return _offline(backend, 1, (2, 2), vram=64.0, det="dcg")
 
 
 @case("tiling.gpu.kronecker.auto_vram")
 def _(backend):
-    return _offline(backend, ImageGPURessourceManager, 2, "auto", extra={"vram": 0.08}, det="kron")
+    return _offline(backend, 2, "auto", vram=0.08, det="kron")
 
 
-def _online(backend, cls, detector, stride, splitting, extra=None, T=_T, seed=72):
+def _online(backend, detector, stride, splitting, vram=None, T=_T, seed=72):
     X = _image(seed, T)
-    m = cls(
-        image_data=X, window_size=_WIN, stride=stride, detector=detector,
-        splitting=splitting, backend=backend, verbose=0, **(extra or {}),
+    memory = None if vram is None else vram * 1024 * 1024
+    proc = OnlineTiledImageProcessor(
+        X, _WIN, stride, detector, backend, splitting=splitting, memory_bytes=memory, verbose=0,
     )
-    return {"map": m.process_all_data(), "n_splits": np.array([m.n_rows, m.n_cols]),
-            "coords": np.array(m.splits_coordinates)}
+    return {"map": proc.run(), **_grid_info(proc, stride)}
 
 
 @case("tiling.online_cpu.gaussian.s1_1x1")
 def _(backend):
-    return _online(backend, OnlineImageResourceManager, OnlineGaussianGLRT(backend), 1, (1, 1))
+    return _online(backend, OnlineGaussianGLRT(), 1, (1, 1))
 
 
 @case("tiling.online_cpu.gaussian.s1_2x2")
 def _(backend):
-    return _online(backend, OnlineImageResourceManager, OnlineGaussianGLRT(backend), 1, (2, 2))
+    return _online(backend, OnlineGaussianGLRT(), 1, (2, 2))
 
 
 @case("tiling.online_cpu.gaussian.s2_2x2_T3")
 def _(backend):
-    return _online(backend, OnlineImageResourceManager, OnlineGaussianGLRT(backend), 2, (2, 2), T=3)
+    return _online(backend, OnlineGaussianGLRT(), 2, (2, 2), T=3)
 
 
 @case("tiling.online_cpu.dcg.s2_2x1")
 def _(backend):
-    det = OnlineDCGDetector(backend, iter_max=6, tol=1e-6)
-    return _online(backend, OnlineImageResourceManager, det, 2, (2, 1), T=3)
+    det = OnlineDCGDetector(iter_max=6, tol=1e-6)
+    return _online(backend, det, 2, (2, 1), T=3)
 
 
 @case("tiling.online_cpu.kronecker.s2_2x2")
 def _(backend):
-    det = OnlineKroneckerDetector(3, 1, backend, iter_max=5)
-    return _online(backend, OnlineImageResourceManager, det, 2, (2, 2), T=3)
+    det = OnlineKroneckerDetector(3, 1, iter_max=5)
+    return _online(backend, det, 2, (2, 2), T=3)
 
 
 @case("tiling.online_gpu.gaussian.explicit_2x2")
 def _(backend):
-    return _online(backend, OnlineImageGPURessourceManager, OnlineGaussianGLRT(backend), 1, (2, 2),
-                   extra={"vram": 64.0})
+    return _online(backend, OnlineGaussianGLRT(), 1, (2, 2), vram=64.0)
 
 
 @case("tiling.online_gpu.gaussian.auto_vram_s2")
 def _(backend):
-    return _online(backend, OnlineImageGPURessourceManager, OnlineGaussianGLRT(backend), 2, "auto",
-                   extra={"vram": 0.05})
+    return _online(backend, OnlineGaussianGLRT(), 2, "auto", vram=0.05)
 
 
 @case("tiling.online_gpu.dcg.explicit_2x2_s2")
 def _(backend):
-    det = OnlineDCGDetector(backend, iter_max=6, tol=1e-6)
-    return _online(backend, OnlineImageGPURessourceManager, det, 2, (2, 2), extra={"vram": 64.0}, T=3)
+    det = OnlineDCGDetector(iter_max=6, tol=1e-6)
+    return _online(backend, det, 2, (2, 2), vram=64.0, T=3)
 
 
 @case("tiling.online_gpu.kronecker.auto_vram")
 def _(backend):
-    det = OnlineKroneckerDetector(3, 1, backend, iter_max=5)
-    return _online(backend, OnlineImageGPURessourceManager, det, 2, "auto", extra={"vram": 0.08}, T=3)
+    det = OnlineKroneckerDetector(3, 1, iter_max=5)
+    return _online(backend, det, 2, "auto", vram=0.08, T=3)

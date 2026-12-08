@@ -58,78 +58,87 @@ def _two_populations(seed=0, n_per=12, n=20, p=4):
 
 # ── rmt ───────────────────────────────────────────────────────────────────────
 
+# The two Frechet-mean descents stop on a tolerance of the step size, and their
+# step history (info/error, even the number of iterations) is a quantity of the
+# order of 1e-8 that float64 rounding noise moves by a few 1e-9: array-api-strict
+# computes its einsums with the standard fallback, whose reduction order differs
+# from numpy's, which is enough. The first ~10 steps agree to tolerance; the
+# means agree to ~1e-7 (the descent is only converged to `tol`), looser than the
+# 1e-8 bar. Same exclusion, same reason, as core minimize_tyler.euclidean.
+_NOT_STRICT = ("numpy", "torch-cpu", "torch-mps", "torch-cuda", "cupy", "jax-cpu", "jax-cuda")
+
 
 @case("learning.rmt.scm")
 def _(backend):
-    return {"cov": scm(put(_data(0, 3, 30, 5), backend), backend)}
+    return {"cov": scm(put(_data(0, 3, 30, 5), backend))}
 
 
 for _tag, _n, _p in (("n_lt_p", 8, 12), ("n_gt_p", 40, 6)):
 
     @case(f"learning.rmt.ledoit_wolf_linear.{_tag}")
     def _(backend, _n=_n, _p=_p):
-        return {"cov": ledoit_wolf_linear(put(_data(1, 3, _n, _p), backend), backend)}
+        return {"cov": ledoit_wolf_linear(put(_data(1, 3, _n, _p), backend))}
 
     @case(f"learning.rmt.oas.{_tag}")
     def _(backend, _n=_n, _p=_p):
-        return {"cov": oas(put(_data(2, 3, _n, _p), backend), backend)}
+        return {"cov": oas(put(_data(2, 3, _n, _p), backend))}
 
 
 
 # analytical_shrinkage is only valid for n_features <= n_samples (see its docstring).
 @case("learning.rmt.analytical_shrinkage.n_gt_p")
 def _(backend):
-    return {"cov": analytical_shrinkage(put(_data(3, 3, 40, 6), backend), backend)}
+    return {"cov": analytical_shrinkage(put(_data(3, 3, 40, 6), backend))}
 
 
 @case("learning.rmt.analytical_shrinkage.n_close_p")
 def _(backend):
-    return {"cov": analytical_shrinkage(put(_data(3, 3, 14, 12), backend), backend)}
+    return {"cov": analytical_shrinkage(put(_data(3, 3, 14, 12), backend))}
 
 
 @case("learning.rmt.analytical_shrinkage.shrink")
 def _(backend):
     X = put(_data(3, 2, 30, 8), backend)
-    return {"cov": analytical_shrinkage(X, backend, shrink=4)}
+    return {"cov": analytical_shrinkage(X, shrink=4)}
 
 
-@case("learning.rmt.frechet_mean_cholesky")
+@case("learning.rmt.frechet_mean_cholesky", backends=_NOT_STRICT)
 def _(backend):
     C = put(hpd(4, 5, (6,), complex_=False), backend)
-    mean, info = frechet_mean_cholesky(C, max_iterations=30, backend=backend)
+    mean, info = frechet_mean_cholesky(C, max_iterations=30)
     return {"mean": mean, "info": info}
 
 
-@case("learning.rmt.frechet_mean_cholesky.init")
+@case("learning.rmt.frechet_mean_cholesky.init", backends=_NOT_STRICT)
 def _(backend):
     C = put(hpd(4, 5, (6,), complex_=False), backend)
     init = put(hpd(5, 5, complex_=False), backend)
     mean, info = frechet_mean_cholesky(
-        C, init=init, max_iterations=30, tol=1e-6, backend=backend
+        C, init=init, max_iterations=30, tol=1e-6
     )
     return {"mean": mean, "info": info}
 
 
-@case("learning.rmt.rmt_frechet_mean.n_gt_p")
+@case("learning.rmt.rmt_frechet_mean.n_gt_p", backends=_NOT_STRICT)
 def _(backend):
     X = put(_data(6, 5, 60, 4), backend)
-    mean, info = rmt_frechet_mean(X, max_iterations=30, backend=backend)
+    mean, info = rmt_frechet_mean(X, max_iterations=30)
     return {"mean": mean, "info": info}
 
 
-@case("learning.rmt.rmt_frechet_mean.n_lt_p")
+@case("learning.rmt.rmt_frechet_mean.n_lt_p", backends=_NOT_STRICT)
 def _(backend):
     X = put(_data(7, 5, 12, 6), backend)
-    mean, info = rmt_frechet_mean(X, max_iterations=30, backend=backend)
+    mean, info = rmt_frechet_mean(X, max_iterations=30)
     return {"mean": mean, "info": info}
 
 
-@case("learning.rmt.rmt_frechet_mean.n_dof_init")
+@case("learning.rmt.rmt_frechet_mean.n_dof_init", backends=_NOT_STRICT)
 def _(backend):
     X = put(_data(8, 4, 30, 4), backend)
     init = put(hpd(9, 4, complex_=False), backend)
     mean, info = rmt_frechet_mean(
-        X, n_dof=25, init=init, max_iterations=20, tol=1e-8, backend=backend
+        X, n_dof=25, init=init, max_iterations=20, tol=1e-8
     )
     return {"mean": mean, "info": info}
 
@@ -138,7 +147,7 @@ def _(backend):
 def _(backend):
     C = hpd(10, 5, (8,), complex_=False)
     d = rmt_corrected_squared_distance(
-        put(C[0], backend), put(C[1:], backend), 40, backend
+        put(C[0], backend), put(C[1:], backend), 40
     )
     return {"dist": d}
 
@@ -147,7 +156,7 @@ def _(backend):
 def _(backend):
     C = hpd(11, 6, (6,), complex_=False)
     d = rmt_corrected_squared_distance(
-        put(C[0], backend), put(C[1:], backend), 20, backend
+        put(C[0], backend), put(C[1:], backend), 20
     )
     return {"dist": d}
 
@@ -158,14 +167,14 @@ def _(backend):
 @case("learning.clustering.squared_fisher_distance")
 def _(backend):
     C = hpd(12, 5, (7,), complex_=False)
-    return {"dist": squared_fisher_distance(put(C[0], backend), put(C[1:], backend), backend)}
+    return {"dist": squared_fisher_distance(put(C[0], backend), put(C[1:], backend))}
 
 
 @case("learning.clustering.squared_fisher_distance.batched")
 def _(backend):
     C = hpd(13, 4, (3, 5), complex_=False)
     ref = hpd(14, 4, complex_=False)
-    return {"dist": squared_fisher_distance(put(ref, backend), put(C, backend), backend)}
+    return {"dist": squared_fisher_distance(put(ref, backend), put(C, backend))}
 
 
 for _k in (2, 3):
@@ -182,7 +191,6 @@ for _k in (2, 3):
                 max_iter=5,
                 mean_iterations=5,
                 seed=0,
-                backend=backend,
             )
             return {
                 "labels": np.asarray(labels).astype(int),
@@ -196,7 +204,7 @@ def _(backend):
     w, _ = _two_populations(15)
     labels, inertia, hist = riemannian_kmeans(
         put(w, backend), 2, method="SCM", n_init=1, max_iter=5,
-        mean_iterations=5, revive_empty=False, seed=3, backend=backend,
+        mean_iterations=5, revive_empty=False, seed=3,
     )
     return {"labels": np.asarray(labels).astype(int), "inertia": inertia, "n_hist": len(hist)}
 
@@ -214,7 +222,7 @@ for _metric in ("riemann", "euclid", "logeuclid"):
             C = put(_spd_pops(), backend)
             labels, inertia, hist = spd_kmeans(
                 C, _k, metric=_metric, n_init=2, max_iter=10,
-                mean_iterations=5, seed=0, backend=backend,
+                mean_iterations=5, seed=0,
             )
             return {
                 "labels": np.asarray(labels).astype(int),
@@ -280,24 +288,24 @@ def _cube(seed=20, r=9, c=11, b=6):
 
 @case("learning.hyperspectral.remove_global_mean")
 def _(backend):
-    return {"cube": remove_global_mean(put(_cube(), backend), backend)}
+    return {"cube": remove_global_mean(put(_cube(), backend))}
 
 
 @case("learning.hyperspectral.pca_image")
 def _(backend):
-    return {"cube": pca_image(put(_cube(), backend), 3, backend)}
+    return {"cube": pca_image(put(_cube(), backend), 3)}
 
 
 @case("learning.hyperspectral.pca_image.passthrough")
 def _(backend):
-    return {"cube": pca_image(put(_cube(), backend), 6, backend)}
+    return {"cube": pca_image(put(_cube(), backend), 6)}
 
 
 for _w, _s in ((3, 1), (3, 2), (5, 1)):
 
     @case(f"learning.hyperspectral.sliding_window_vectorize.w{_w}s{_s}")
     def _(backend, _w=_w, _s=_s):
-        return {"windows": sliding_window_vectorize(put(_cube(), backend), _w, _s, backend)}
+        return {"windows": sliding_window_vectorize(put(_cube(), backend), _w, _s)}
 
 
 @case("learning.hyperspectral.unvectorize_labels")
@@ -317,5 +325,5 @@ def _(backend):
 
 @case("learning.hyperspectral.covariance_per_pixel")
 def _(backend):
-    w = sliding_window_vectorize(put(_cube(), backend), 3, 1, backend)
-    return {"cov": covariance_per_pixel(w, backend)}
+    w = sliding_window_vectorize(put(_cube(), backend), 3, 1)
+    return {"cov": covariance_per_pixel(w)}
