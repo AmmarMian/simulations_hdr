@@ -131,16 +131,31 @@ def hpd(seed: int, p: int, batch=(), complex_: bool = True) -> np.ndarray:
 def put(x, backend: str):
     """Move a NumPy input to *backend*.
 
-    The one place a case touches the backend layer for data placement. When
-    the migration renames the placement API, only this function changes.
+    The one place a case touches the backend layer for data placement.
     """
-    from hdrlib.core.backend import get_data_on_device
+    from hdrlib.core.devices import to_device
 
-    return get_data_on_device(x, backend)
+    return to_device(x, backend)
+
+
+# Backends with no references of their own, checked against another's.
+# array-api-strict computes in float64 like numpy, so numpy's references apply.
+REFERENCE_FOR = {"array-api-strict": "numpy"}
+
+# Case-name prefixes whose code has been migrated to the standard, and which
+# must therefore also pass on array-api-strict against numpy's references.
+# Each migration step adds its prefixes here; at the end it covers everything.
+STRICT_READY: tuple[str, ...] = ()
 
 
 def available_backends() -> list[str]:
     out = ["numpy", "torch-cpu"]
+    try:
+        import array_api_strict  # noqa: F401
+
+        out.append("array-api-strict")
+    except ImportError:
+        pass
     try:
         import torch
 
@@ -173,7 +188,7 @@ def available_backends() -> list[str]:
 
 
 def _to_numpy(x):
-    from hdrlib.core.backend import to_numpy
+    from hdrlib.core.devices import to_numpy
 
     if isinstance(x, (bool, int, float, complex, np.generic)):
         return np.asarray(x)
@@ -236,6 +251,8 @@ def _selected(cases, backend, only):
 
 
 def record(backend: str, only=None) -> Path:
+    if backend in REFERENCE_FOR:
+        raise ValueError(f"{backend} is checked against {REFERENCE_FOR[backend]}'s references, not recorded")
     cases = load_cases()
     path = DATA_DIR / f"{backend}.npz"
     existing = dict(np.load(path, allow_pickle=False)) if (only and path.exists()) else {}
@@ -320,7 +337,7 @@ def load_reference(backend: str) -> tuple[dict, dict]:
 
 def check(backend: str, only=None) -> int:
     cases = load_cases()
-    ref, meta = load_reference(backend)
+    ref, meta = load_reference(REFERENCE_FOR.get(backend, backend))
     print(f"reference recorded at {meta['git']} with {meta['versions']}")
     failures, ran = [], 0
     for c in _selected(cases, backend, only):

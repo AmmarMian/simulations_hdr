@@ -30,6 +30,9 @@ _VALID = {
     "torch": {"cpu", "cuda", "mps"},
     "cupy": {"cuda"},
     "jax": {"cpu", "cuda", "metal"},
+    # The reference implementation of the standard, with nothing else: used by
+    # the tests to catch non-standard code. Not for computing.
+    "array_api_strict": {"cpu"},
 }
 _ALIASES = {
     "numpy": ("numpy", "cpu"),
@@ -41,6 +44,7 @@ _ALIASES = {
     "jax-cpu": ("jax", "cpu"),
     "jax-cuda": ("jax", "cuda"),
     "jax-metal": ("jax", "metal"),
+    "array-api-strict": ("array_api_strict", "cpu"),
 }
 CHOICES = sorted(_ALIASES)
 
@@ -49,7 +53,7 @@ CHOICES = sorted(_ALIASES)
 class Device:
     """A compute library and a device on it (``"torch-cuda"``, ``"numpy"``…)."""
 
-    lib: Literal["numpy", "torch", "cupy", "jax"]
+    lib: Literal["numpy", "torch", "cupy", "jax", "array_api_strict"]
     device: str = "cpu"
 
     def __post_init__(self):
@@ -75,6 +79,8 @@ class Device:
         # The spelling of the --backend choices, so from_str(str(d)) == d.
         if self.lib in ("numpy", "cupy"):
             return self.lib
+        if self.lib == "array_api_strict":
+            return "array-api-strict"
         return f"{self.lib}-{self.device}"
 
     @property
@@ -101,6 +107,10 @@ class Device:
             import cupy
 
             return cupy.cuda.Device()
+        if self.lib == "array_api_strict":
+            import array_api_strict
+
+            return array_api_strict.Device()
         return "cpu"
 
 
@@ -135,10 +145,13 @@ def namespace(dev: DeviceLike):
             import array_api_compat.torch as m
         elif lib == "cupy":
             import array_api_compat.cupy as m
+        elif lib == "array_api_strict":
+            import array_api_strict as m
         else:
             import jax.numpy as m  # JAX implements the standard natively
     except ImportError:
-        extra = {"cupy": "cupy", "jax": "jax  (or jax-cuda / jax-metal)"}[lib]
+        extra = {"cupy": "cupy", "jax": "jax  (or jax-cuda / jax-metal)",
+             "array_api_strict": "the dev group"}.get(lib, lib)
         raise ImportError(f"Device {dev!s} needs {lib}: uv sync --extra {extra}") from None
     return m
 
@@ -152,6 +165,8 @@ def device_of(x) -> Device:
         return Device("torch", x.device.type)
     if mod == "cupy":
         return Device("cupy", "cuda")
+    if mod == "array_api_strict":
+        return Device("array_api_strict")
     if mod in ("jax", "jaxlib"):
         (d,) = x.devices()
         return Device("jax", "cuda" if d.platform == "gpu" else d.platform)
@@ -198,6 +213,13 @@ def to_device(x, dev: DeviceLike):
                 t = t.to(getattr(torch, _MPS_NARROW[name]))
         return t.to(device=dev.device)
 
+    if dev.lib == "array_api_strict":
+        import array_api_strict
+
+        if type(x).__module__.startswith("array_api_strict"):
+            return x
+        return array_api_strict.asarray(np.array(to_numpy(x), copy=True))
+
     if dev.lib == "cupy":
         try:
             import cupy
@@ -238,6 +260,8 @@ def standard_normal(shape, dev: DeviceLike, seed: Optional[int] = None):
     """
     dev = Device.from_str(dev)
     shape = tuple(shape)
+    if dev.lib == "array_api_strict":
+        return to_device(np.random.default_rng(seed).standard_normal(shape), dev)
     if dev.lib == "torch":
         import torch
 
@@ -262,6 +286,8 @@ def uniform(shape, dev: DeviceLike, seed: Optional[int] = None, low: float = 0.0
     """Uniform samples on ``[low, high)`` of *shape* on *dev*."""
     dev = Device.from_str(dev)
     shape = tuple(shape)
+    if dev.lib == "array_api_strict":
+        return to_device(np.random.default_rng(seed).uniform(low=low, high=high, size=shape), dev)
     if dev.lib == "torch":
         import torch
 

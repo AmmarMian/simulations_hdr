@@ -6,7 +6,7 @@ import torch
 
 from hdrlib.core import backend as legacy
 from hdrlib.core import devices as D
-from tests.conftest import ALL_BACKEND_PARAMS
+from tests.conftest import ALL_BACKEND_PARAMS, XP_BACKEND_PARAMS
 
 RNG = np.random.default_rng(0)
 
@@ -55,3 +55,19 @@ def test_free_memory_is_int_or_none():
     assert v is None or v > 0
     if torch.backends.mps.is_available():
         assert D.free_memory_bytes("torch-mps") >= 0
+
+
+@pytest.mark.parametrize("name", XP_BACKEND_PARAMS)
+def test_round_trip_every_device(name):
+    a = RNG.standard_normal((2, 3)) + 1j * RNG.standard_normal((2, 3))
+    x = D.to_device(a, name)
+    assert str(D.device_of(x)) == name
+    tol = 1e-6 if name == "torch-mps" else 0
+    np.testing.assert_allclose(D.to_numpy(x), a, rtol=tol, atol=tol)
+
+
+def test_strict_rng_is_numpy_stream():
+    np.testing.assert_array_equal(
+        D.to_numpy(D.standard_normal((3, 2), "array-api-strict", seed=5)),
+        np.random.default_rng(5).standard_normal((3, 2)),
+    )
