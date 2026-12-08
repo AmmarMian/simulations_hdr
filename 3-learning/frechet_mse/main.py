@@ -26,7 +26,7 @@
 #
 # Backend-free through hdrlib.learning.rmt, whose port of the reference
 # implementation is checked term by term against the published code by
-# validate_against_paper.py. Needs float64 — see rmt.require_double.
+# validate_against_paper.py. Needs float64 — see hdrlib.core.xp.require_double.
 
 import os
 from functools import partial
@@ -36,7 +36,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.ticker import NullFormatter
 
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.exporter import save_tikz, write_prov_sidecar
 from hdrlib.core.mc import Progress, add_mc_base_args, init_logging, make_mc_parser
 from hdrlib.core.plot_style import apply_style
@@ -102,7 +102,7 @@ def squared_distance(reference, estimate):
 
 def estimate_all(data, backend, max_iterations, tol):
     """The five estimates of the Fréchet mean, from one set of data blocks."""
-    device_data = get_data_on_device(data, backend)
+    device_data = to_device(data, Device.from_str(backend))
     estimates = {}
 
     # The four two-step methods: regularise each covariance, then average.
@@ -110,17 +110,17 @@ def estimate_all(data, backend, max_iterations, tol):
         ("SCM", rmt.scm),
         ("LW", rmt.ledoit_wolf_linear),
         ("OAS", rmt.oas),
-        ("LW-NL", lambda d, b: rmt.analytical_shrinkage(d, b, shrink=0)),
+        ("LW-NL", lambda d: rmt.analytical_shrinkage(d, shrink=0)),
     ):
-        covariances = estimator(device_data, backend)
+        covariances = estimator(device_data)
         mean, _ = rmt.frechet_mean_cholesky(
-            covariances, max_iterations=max_iterations, backend=backend
+            covariances, max_iterations=max_iterations
         )
         estimates[name] = to_numpy(mean)
 
     # The one-step method: correct the distance the average minimises.
     mean, _ = rmt.rmt_frechet_mean(
-        device_data, max_iterations=max_iterations, tol=tol, backend=backend
+        device_data, max_iterations=max_iterations, tol=tol
     )
     estimates["RMT"] = to_numpy(mean)
     return estimates

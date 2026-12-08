@@ -14,7 +14,7 @@ from .estimation_kronecker import kronecker_mm_h1, _kronecker_quadratic_forms
 from .detectors import _tyler_matandtext_fixed_point
 
 if TYPE_CHECKING:
-    from ..core.backend import Array
+    from ..core.xp import Array
 
 
 # -----------------------------------------------------------------------

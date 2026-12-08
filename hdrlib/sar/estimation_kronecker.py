@@ -19,7 +19,7 @@ from ..core.xp import (
 )
 
 if TYPE_CHECKING:
-    from ..core.backend import Array
+    from ..core.xp import Array
 
 
 def _trace(X):

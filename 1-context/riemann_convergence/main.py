@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt
 
 from hdrlib.core.plot_style import apply_style
 from hdrlib.core.exporter import save_tikz, write_prov_sidecar
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.estimation import (
     minimize_tyler_fixed_point,
     minimize_tyler_riemannian,
@@ -117,15 +117,16 @@ if __name__ == "__main__":
     os.makedirs(args.storage_path, exist_ok=True)
 
     d = args.n_features
-    manifold = HermitianPositiveDefinite(d, backend_name=args.backend)
+    dev = Device.from_str(args.backend)
+    manifold = HermitianPositiveDefinite(d)
 
     rng = np.random.default_rng(args.seed)
     scatter = scatter_matrix(d, args.condition, rng)
-    distribution = StudentTDistribution(d, dof=args.dof, backend_name=args.backend)
+    distribution = StudentTDistribution(d, dof=args.dof)
     data = sample_elliptical(
         args.n_samples,
-        get_data_on_device(np.zeros(d), args.backend),
-        get_data_on_device(scatter, args.backend),
+        to_device(np.zeros(d), dev),
+        to_device(scatter, dev),
         distribution,
         seed=args.seed,
     )
@@ -139,7 +140,7 @@ if __name__ == "__main__":
     }
     for name, minimize in runs.items():
         solutions[name], histories[name] = minimize(
-            data, iter_max=args.iter_max, tol=args.tol, backend_name=args.backend
+            data, iter_max=args.iter_max, tol=args.tol
         )
 
     # The reference value is the smallest cost any of the three reached: the
@@ -198,8 +199,8 @@ if __name__ == "__main__":
     for name, history in histories.items():
         distance = float(
             manifold.dist(
-                get_data_on_device(solutions[name], args.backend),
-                get_data_on_device(solutions["point fixe"], args.backend),
+                to_device(solutions[name], dev),
+                to_device(solutions["point fixe"], dev),
             )
         )
         print(

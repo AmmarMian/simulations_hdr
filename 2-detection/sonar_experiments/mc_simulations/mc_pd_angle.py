@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 from rich.progress import BarColumn, Progress as RichProgress, TextColumn, TimeElapsedColumn
 
-from hdrlib.core.backend import get_data_on_device
+from hdrlib.core.devices import Device, to_device
 from hdrlib.core.estimation import SCMEstimator
 from hdrlib.core.mc import (
     Progress,
@@ -54,24 +54,26 @@ _CHUNK = 200
 DEFAULT_DETECTORS = ("SA-1", "SA-2", "M-NMF-G", "M-NMF-R")
 
 _FACTORIES = {
-    "SA-1":    lambda m, M, P, b: det.NMFSingleArray(m, M, P, array_idx=0, backend_name=b),
-    "SA-2":    lambda m, M, P, b: det.NMFSingleArray(m, M, P, array_idx=1, backend_name=b),
-    "M-NMF-G": lambda m, M, P, b: det.MNMFGlrt(m, M, P, b),
-    "M-NMF-R": lambda m, M, P, b: det.MNMFRao(m, M, P, b),
-    "M-NMF-I": lambda m, M, P, b: det.MNMFIndependent(m, M, P, b),
-    "MIMO-MF": lambda m, M, P, b: det.MimoMatchedFilter(m, M, P, b),
-    "M-ANMF-G-TYL": lambda m, M, P, b: det.AdaptiveSonarDetector(
-        det.MNMFGlrt(m, M, P, b), est.TwoArrayTylerEstimator(m, backend_name=b)),
-    "M-ANMF-R-TYL": lambda m, M, P, b: det.AdaptiveSonarDetector(
-        det.MNMFRao(m, M, P, b), est.TwoArrayTylerEstimator(m, backend_name=b)),
-    "M-ANMF-G-SCM": lambda m, M, P, b: det.AdaptiveSonarDetector(
-        det.MNMFGlrt(m, M, P, b), SCMEstimator(backend_name=b)),
+    "SA-1":    lambda m, M, P: det.NMFSingleArray(m, M, P, array_idx=0),
+    "SA-2":    lambda m, M, P: det.NMFSingleArray(m, M, P, array_idx=1),
+    "M-NMF-G": lambda m, M, P: det.MNMFGlrt(m, M, P),
+    "M-NMF-R": lambda m, M, P: det.MNMFRao(m, M, P),
+    "M-NMF-I": lambda m, M, P: det.MNMFIndependent(m, M, P),
+    "MIMO-MF": lambda m, M, P: det.MimoMatchedFilter(m, M, P),
+    "M-ANMF-G-TYL": lambda m, M, P: det.AdaptiveSonarDetector(
+        det.MNMFGlrt(m, M, P), est.TwoArrayTylerEstimator(m)),
+    "M-ANMF-R-TYL": lambda m, M, P: det.AdaptiveSonarDetector(
+        det.MNMFRao(m, M, P), est.TwoArrayTylerEstimator(m)),
+    "M-ANMF-G-SCM": lambda m, M, P: det.AdaptiveSonarDetector(
+        det.MNMFGlrt(m, M, P), SCMEstimator()),
 }
 
 
 def _build_detectors(m, M, P_nominal, backend_name="numpy", names=DEFAULT_DETECTORS):
     """Detectors steered to P_nominal -- never to the true direction of the cell."""
-    return {name: _FACTORIES[name](m, M, P_nominal, backend_name) for name in names}
+    dev = Device.from_str(backend_name)
+    M, P_nominal = to_device(M, dev), to_device(P_nominal, dev)
+    return {name: _FACTORIES[name](m, M, P_nominal) for name in names}
 
 
 def _cell_seeds(seed, i, j, n_ang, c):
@@ -179,6 +181,7 @@ def _run_pool_angles(theta_grid, alpha_fixed, n_trials, chunk_size, m, K, M, P_n
 
 def _run_batched_h0(n_trials, chunk_size, backend, m, K, M, P_nominal, tau_shape, tau_scale, seed,
                     names=DEFAULT_DETECTORS):
+    dev = Device.from_str(backend)
     dets = _build_detectors(m, M, P_nominal, backend, names)
     c_starts, chunk, n_chunks = chunk_trial_ranges(n_trials, chunk_size)
     all_stats: dict[str, list] = {name: [] for name in dets}
@@ -195,8 +198,8 @@ def _run_batched_h0(n_trials, chunk_size, backend, m, K, M, P_nominal, tau_shape
             n = min(chunk, n_trials - c)
             x    = sim.generate_sonar_data_h0(n, m, M, tau_shape, tau_scale, seed=seed + c)
             xsec = sim.generate_secondary_data(n, K, m, M, tau_shape, tau_scale, seed=seed + c + 10000)
-            cs = smc.run_detectors(get_data_on_device(x, backend), dets,
-                                   X_secondary=get_data_on_device(xsec, backend))
+            cs = smc.run_detectors(to_device(x, dev), dets,
+                                   X_secondary=to_device(xsec, dev))
             for name, s in cs.items():
                 all_stats[name].append(s)
             maybe_empty_cache(backend)
@@ -207,6 +210,7 @@ def _run_batched_h0(n_trials, chunk_size, backend, m, K, M, P_nominal, tau_shape
 
 def _run_batched_angles(theta_grid, alpha_fixed, n_trials, chunk_size, backend,
                         m, K, M, P_nominal, tau_shape, tau_scale, seed, thresholds):
+    dev = Device.from_str(backend)
     n_ang = len(theta_grid)
     det_names = list(thresholds.keys())
     pd_maps = {name: np.zeros((n_ang, n_ang)) for name in det_names}
@@ -233,8 +237,8 @@ def _run_batched_angles(theta_grid, alpha_fixed, n_trials, chunk_size, backend,
                     x    = sim.generate_sonar_data_h1(n, m, M, P_ij, alpha_fixed, tau_shape, tau_scale,
                                                        seed=s_x)
                     xsec = sim.generate_secondary_data(n, K, m, M, tau_shape, tau_scale, seed=s_sec)
-                    cs = smc.run_detectors(get_data_on_device(x, backend), dets,
-                                           X_secondary=get_data_on_device(xsec, backend))
+                    cs = smc.run_detectors(to_device(x, dev), dets,
+                                           X_secondary=to_device(xsec, dev))
                     for name, s in cs.items():
                         h1_stats[name].append(s)
                     maybe_empty_cache(backend)

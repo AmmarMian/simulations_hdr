@@ -13,7 +13,7 @@ from ..core.mc import add_mc_base_args  # re-export for convenience
 from ..core.devices import to_numpy
 
 if TYPE_CHECKING:
-    from ..core.backend import Array
+    from ..core.xp import Array
 
 logger = logging.getLogger(__name__)
 

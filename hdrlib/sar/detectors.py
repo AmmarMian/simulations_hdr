@@ -14,7 +14,7 @@ from ..core.estimation import TylerEstimator, StudentTEstimator
 from .estimation_kronecker import kronecker_mm_h0, kronecker_mm_h1
 
 if TYPE_CHECKING:
-    from ..core.backend import Array
+    from ..core.xp import Array
 
 logger = logging.getLogger(__name__)
 

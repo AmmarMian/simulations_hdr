@@ -1,11 +1,12 @@
 """Reference cases for ``hdrlib.core``: estimation, manifolds, elliptical,
-simulation, detection and the numerical helpers of the backend layer."""
+simulation, detection, and the helpers of ``devices`` and ``xp``."""
 
 from __future__ import annotations
 
 import numpy as np
 
-from hdrlib.core import backend as B
+from hdrlib.core import devices as D
+from hdrlib.core import xp as XP
 from hdrlib.core.devices import to_numpy
 from hdrlib.core.xp import array_namespace
 from hdrlib.core import elliptical as E
@@ -50,81 +51,68 @@ def _spv(seed, n, batch=()):
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# backend.py helpers
+# devices.py and xp.py helpers
+#
+# The values were frozen from the legacy backend.py helpers they replace. The
+# legacy cases for operations now taken straight from the standard (trace,
+# det, expand_dims, permute, concatenate, masked_set via array-api-extra,
+# to_dtype via astype) were dropped with backend.py.
 # ═════════════════════════════════════════════════════════════════════════════
 
 
-@case("core.backend.sample_standard_normal")
+@case("core.devices.standard_normal")
 def _(backend):
     return {
-        "a": B.sample_standard_normal(4, [3, 2], backend, seed=7),
-        "b": B.sample_standard_normal(5, [], backend, seed=7),
+        "a": D.standard_normal((4, 3, 2), backend, seed=7),
+        "b": D.standard_normal((5,), backend, seed=7),
     }
 
 
-@case("core.backend.sample_uniform")
+@case("core.devices.uniform")
 def _(backend):
     return {
-        "unit": B.sample_uniform(4, [3, 2], backend, seed=11),
-        "ranged": B.sample_uniform(6, [2], backend, seed=11, low=-2.0, high=3.0),
+        "unit": D.uniform((4, 3, 2), backend, seed=11),
+        "ranged": D.uniform((6, 2), backend, seed=11, low=-2.0, high=3.0),
     }
 
 
-@case("core.backend.batched_inv.complex_batched")
+@case("core.xp.batched_inv.complex_batched")
 def _(backend):
-    return {"inv": B.batched_inv(put(hpd(0, 4, (2, 3)), backend))}
+    return {"inv": XP.batched_inv(put(hpd(0, 4, (2, 3)), backend))}
 
 
-@case("core.backend.batched_inv.real_single")
+@case("core.xp.batched_inv.real_single")
 def _(backend):
-    return {"inv": B.batched_inv(put(hpd(1, 5, (), complex_=False), backend))}
+    return {"inv": XP.batched_inv(put(hpd(1, 5, (), complex_=False), backend))}
 
 
-@case("core.backend.batched_eigh.complex_batched")
+@case("core.xp.batched_eigh.complex_batched")
 def _(backend):
-    w, v = B.batched_eigh(backend, put(hpd(2, 4, (2, 3)), backend))
+    w, v = XP.batched_eigh(put(hpd(2, 4, (2, 3)), backend))
     # eigenvectors are defined up to a phase: record the invariant projector
-    proj = (v[..., :, :1] @ B.get_backend_module(backend).swapaxes(v[..., :, :1], -1, -2).conj())
-    return {"w": w, "proj0": proj}
+    return {"w": w, "proj0": v[..., :, :1] @ XP.herm(v[..., :, :1])}
 
 
-@case("core.backend.batched_eigh.real_single")
+@case("core.xp.batched_eigh.real_single")
 def _(backend):
-    w, v = B.batched_eigh(backend, put(hpd(3, 5, (), complex_=False), backend))
-    xp = B.get_backend_module(backend)
-    return {"w": w, "proj0": v[:, :1] @ xp.swapaxes(v[:, :1], -1, -2)}
+    w, v = XP.batched_eigh(put(hpd(3, 5, (), complex_=False), backend))
+    return {"w": w, "proj0": v[:, :1] @ v[:, :1].mT}
 
 
-@case("core.backend.get_diagembed")
+@case("core.xp.diag_embed")
 def _(backend):
     return {
-        "real": B.get_diagembed(backend, put(rng(4).standard_normal((2, 3, 4)), backend)),
-        "complex": B.get_diagembed(backend, put(crandn(5, (3, 4)), backend)),
-    }
-
-
-@case("core.backend.batched_trace")
-def _(backend):
-    return {
-        "complex_batched": B.batched_trace(backend, put(crandn(6, (2, 3, 4, 4)), backend)),
-        "real_single": B.batched_trace(backend, put(rng(7).standard_normal((5, 5)), backend)),
-    }
-
-
-@case("core.backend.batched_det")
-def _(backend):
-    return {
-        "complex_batched": B.batched_det(backend, put(hpd(8, 4, (2, 3)), backend)),
-        "real_single": B.batched_det(backend, put(hpd(9, 4, (), complex_=False), backend)),
+        "real": XP.diag_embed(put(rng(4).standard_normal((2, 3, 4)), backend)),
+        "complex": XP.diag_embed(put(crandn(5, (3, 4)), backend)),
     }
 
 
 def _norm_case(mode, cplx, batch):
-    @case(f"core.backend.normalize_covariance.{mode}.{'complex' if cplx else 'real'}"
+    @case(f"core.estimation.normalize_covariance.{mode}.{'complex' if cplx else 'real'}"
           f"{'_batched' if batch else '_single'}")
     def _(backend):
         S_ = hpd(10, 4, batch, cplx)
-        return {"cov": B.normalize_covariance(put(S_, backend), mode if mode != "None" else None, backend, 4)}
+        return {"cov": EST.normalize_covariance(put(S_, backend), mode if mode != "None" else None)}
 
 
 for _mode in ("None", "none", "diag", "trace", "det"):
@@ -133,88 +121,35 @@ for _mode in ("diag", "trace", "det"):
     _norm_case(_mode, False, ())
 
 
-@case("core.backend.normalize_covariance.invalid")
+@case("core.estimation.normalize_covariance.invalid")
 def _(backend):
-    return {"cov": B.normalize_covariance(put(hpd(0, 3), backend), "bogus", backend, 3)}
+    return {"cov": EST.normalize_covariance(put(hpd(0, 3), backend), "bogus")}
 
 
-@case("core.backend.to_complex")
+@case("core.xp.to_complex")
 def _(backend):
     return {
-        "real": B.to_complex(put(rng(11).standard_normal((2, 3)), backend), backend),
-        "complex": B.to_complex(put(crandn(12, (2, 3)), backend), backend),
+        "real": XP.to_complex(put(rng(11).standard_normal((2, 3)), backend)),
+        "complex": XP.to_complex(put(crandn(12, (2, 3)), backend)),
     }
 
 
-@case("core.backend.to_dtype")
-def _(backend):
-    x = put(rng(13).standard_normal((2, 3)) * 3, backend)
-    z = put(crandn(14, (2, 3)), backend)
-    f32 = np.dtype("float32")
-    return {
-        "f64_to_f32": _safe(lambda: B.to_dtype(x, f32, backend)),
-        "f32_to_f64": _safe(lambda: B.to_dtype(B.to_dtype(x, f32, backend), np.dtype("float64"), backend)),
-        "to_complex": _safe(lambda: B.to_dtype(x, np.dtype("complex64"), backend)),
-        "c_to_c64": _safe(lambda: B.to_dtype(z, np.dtype("complex64"), backend)),
-    }
-
-
-@case("core.backend.unfold2d.stride1")
+@case("core.xp.unfold2d.stride1")
 def _(backend):
     x = put(rng(15).standard_normal((3, 2, 6, 5)), backend)
-    return {"patches": B.Unfold2D(3, stride=1)(x, backend)}
+    return {"patches": XP.unfold2d(x, 3, stride=1)}
 
 
-@case("core.backend.unfold2d.stride2")
+@case("core.xp.unfold2d.stride2")
 def _(backend):
     x = put(rng(16).standard_normal((2, 3, 7, 7)), backend)
-    return {"patches": B.Unfold2D(3, stride=2)(x, backend)}
+    return {"patches": XP.unfold2d(x, 3, stride=2)}
 
 
-@case("core.backend.unfold2d.complex")
+@case("core.xp.unfold2d.complex")
 def _(backend):
     x = put(crandn(17, (2, 2, 5, 5)), backend)
-    return {"patches": B.Unfold2D(3, stride=1)(x, backend)}
-
-
-@case("core.backend.masked_set")
-def _(backend):
-    x = put(rng(18).standard_normal((4, 3)), backend)
-    mask = put(rng(19).standard_normal((4, 3)) > 0, backend)
-    nvals = int(np.sum(rng(19).standard_normal((4, 3)) > 0))
-    values = put(np.arange(nvals, dtype=np.float64) + 100.0, backend)
-    return {"x": B.masked_set(x, mask, values, backend)}
-
-
-@case("core.backend.masked_set.complex_scalar")
-def _(backend):
-    x = put(crandn(20, (3, 3)), backend)
-    mask = put(np.eye(3, dtype=bool), backend)
-    return {"x": B.masked_set(x, mask, put(np.array(2.0 + 1.0j), backend), backend)}
-
-
-@case("core.backend.expand_dims")
-def _(backend):
-    x = put(rng(21).standard_normal((2, 3)), backend)
-    return {
-        "a0": B.expand_dims(backend, x, 0),
-        "a1": B.expand_dims(backend, x, 1),
-        "am1": B.expand_dims(backend, x, -1),
-    }
-
-
-@case("core.backend.permute")
-def _(backend):
-    x = put(rng(22).standard_normal((2, 3, 4)), backend)
-    return {"p": B.permute(backend, x, (2, 0, 1)), "q": B.permute(backend, x, (0, 2, 1))}
-
-
-@case("core.backend.concatenate")
-def _(backend):
-    a = put(rng(23).standard_normal((2, 3)), backend)
-    b = put(rng(24).standard_normal((4, 3)), backend)
-    c = put(rng(25).standard_normal((2, 5)), backend)
-    return {"ax0": B.concatenate(backend, [a, b], axis=0), "ax1": B.concatenate(backend, [a, c], axis=1)}
+    return {"patches": XP.unfold2d(x, 3, stride=1)}
 
 
 # ═════════════════════════════════════════════════════════════════════════════

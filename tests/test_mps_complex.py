@@ -8,8 +8,7 @@ import numpy as np
 import pytest
 import torch
 
-from hdrlib.core.backend import get_data_on_device, to_numpy
-from hdrlib.core.devices import to_device
+from hdrlib.core.devices import to_device, to_numpy
 from hdrlib.core.xp import batched_inv
 
 from tests.conftest import CPU_BACKEND_PARAMS, jax_metal_available
@@ -36,7 +35,7 @@ def test_batched_inv_is_an_inverse(backend_name, dtype):
     if dtype == np.float32:
         S = S.real.astype(np.float32).copy()
         S += 5 * np.eye(S.shape[-1], dtype=np.float32)
-    X = get_data_on_device(S, backend_name)
+    X = to_device(S, backend_name)
     iX = to_numpy(batched_inv(X))
     assert iX.dtype == S.dtype
     eye = np.broadcast_to(np.eye(S.shape[-1]), S.shape)
@@ -55,7 +54,7 @@ def test_batched_inv_is_an_inverse(backend_name, dtype):
 def test_mps_downcasts_64bit_types(src, expected):
     x = np.ones((3, 3), dtype=src)
     for data in (x, torch.from_numpy(x)):  # from numpy and from a CPU tensor
-        t = get_data_on_device(data, "torch-mps")
+        t = to_device(data, "torch-mps")
         assert t.device.type == "mps"
         assert t.dtype == expected
 
@@ -63,7 +62,7 @@ def test_mps_downcasts_64bit_types(src, expected):
 @pytest.mark.skipif(not jax_metal_available(), reason="jax-metal not available")
 def test_jax_metal_still_rejects_complex():
     with pytest.raises(TypeError, match="does not support complex"):
-        get_data_on_device(np.ones((2, 2), dtype=np.complex64), "jax-metal")
+        to_device(np.ones((2, 2), dtype=np.complex64), "jax-metal")
 
 
 # ── SAR detectors: torch-mps against torch-cpu ────────────────────────────────

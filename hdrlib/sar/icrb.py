@@ -33,7 +33,7 @@ from ..core.manifolds import (
 from ..core.xp import array_namespace
 
 if TYPE_CHECKING:
-    from ..core.backend import Array
+    from ..core.xp import Array
 
 
 def icrb_kronecker_scaled_gaussian(

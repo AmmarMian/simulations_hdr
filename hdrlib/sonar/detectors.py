@@ -26,7 +26,7 @@ from ..core.estimation import Estimator
 from ..core.xp import array_namespace, batched_inv, einsum, herm, to_scalar
 
 if TYPE_CHECKING:
-    from ..core.backend import Array
+    from ..core.xp import Array
 
 
 # ---------------------------------------------------------------------------

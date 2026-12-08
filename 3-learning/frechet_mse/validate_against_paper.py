@@ -31,6 +31,8 @@ from pathlib import Path
 
 import numpy as np
 
+from hdrlib.core.devices import Device, to_device, to_numpy
+from hdrlib.core.xp import require_double
 from hdrlib.learning import rmt
 
 
@@ -98,6 +100,7 @@ def main() -> int:
         geometric_mean,
     )
 
+    dev = Device.from_str(args.backend)
     rng = np.random.default_rng(args.seed)
     d, n, k = args.n_features, args.n_samples, args.n_matrices
 
@@ -125,14 +128,14 @@ def main() -> int:
     # Everything the port is given has to live on the backend under test; the
     # reference stays on numpy, which is the whole point of the comparison.
     def on_device(x):
-        return rmt.get_data_on_device(np.asarray(x, dtype=float), args.backend)
+        return to_device(np.asarray(x, dtype=float), dev)
 
     # The corrected path needs float64. A backend that cannot hold it — Metal,
     # today — is not a failure of the port and is reported as such rather than
     # allowed to produce a confusing internal error deeper down.
     probe = on_device(np.eye(2))
     try:
-        rmt.require_double(probe, "validation")
+        require_double(probe, "validation")
     except TypeError as exc:
         print(f"[ skip ] backend '{args.backend}' cannot hold float64.\n        {exc}")
         return 0
@@ -140,7 +143,7 @@ def main() -> int:
     # ── layer 1: the sample covariance ────────────────────────────────────
     passed.append(report(
         "scm",
-        relative_error(rmt.to_numpy(rmt.scm(on_device(data), args.backend)),
+        relative_error(to_numpy(rmt.scm(on_device(data))),
                        SCM_estimator(data)),
         1e-12,
     ))
@@ -151,8 +154,8 @@ def main() -> int:
     passed.append(report(
         "corrected squared distance",
         relative_error(
-            rmt.to_numpy(rmt.rmt_corrected_squared_distance(
-                on_device(centre), on_device(scms), n, args.backend)),
+            to_numpy(rmt.rmt_corrected_squared_distance(
+                on_device(centre), on_device(scms), n)),
             RMT_squaredFisherDistance_deterministic_SCMs(centre, scms, n),
         ),
         1e-10,
@@ -160,8 +163,7 @@ def main() -> int:
     passed.append(report(
         "plain squared distance",
         relative_error(
-            rmt.to_numpy(rmt._plain_cost_grad(
-                rmt.get_backend_module(args.backend), args.backend,
+            to_numpy(rmt._plain_cost_grad(
                 on_device(
                     np.linalg.inv(np.linalg.cholesky(centre)) @ scms
                     @ np.linalg.inv(np.linalg.cholesky(centre)).T),
@@ -179,25 +181,23 @@ def main() -> int:
     reference_cost, reference_grad = _aux_RMT_mean_cost_grad(
         transformed, d, n, d / n, return_grad=True
     )
-    be = rmt.get_backend_module(args.backend)
     port_cost, port_grad = rmt._rmt_cost_grad(
-        be, args.backend,
         on_device(transformed),
         d, n, d / n, return_grad=True,
     )
     passed.append(report(
         "corrected cost",
-        relative_error(rmt.to_numpy(port_cost), reference_cost), 1e-10))
+        relative_error(to_numpy(port_cost), reference_cost), 1e-10))
     passed.append(report(
         "corrected gradient (canonical)",
-        relative_error(rmt.to_numpy(port_grad), reference_grad), 1e-8))
+        relative_error(to_numpy(port_grad), reference_grad), 1e-8))
 
     # ── layer 4: the shrinkage baselines ──────────────────────────────────
     passed.append(report(
         "analytical shrinkage (eigh vs eig)",
         relative_error(
-            rmt.to_numpy(rmt.analytical_shrinkage(
-                on_device(data[0]), args.backend, shrink=0)),
+            to_numpy(rmt.analytical_shrinkage(
+                on_device(data[0]), shrink=0)),
             analytical_shrinkage_estimator(data[0], shrink=0),
         ),
         1e-8,
@@ -207,8 +207,8 @@ def main() -> int:
         passed.append(report(
             "linear Ledoit-Wolf vs scikit-learn",
             relative_error(
-                rmt.to_numpy(rmt.ledoit_wolf_linear(
-                    on_device(data[0]), args.backend)),
+                to_numpy(rmt.ledoit_wolf_linear(
+                    on_device(data[0]))),
                 LedoitWolf(assume_centered=True).fit(data[0]).covariance_,
             ),
             1e-10,
@@ -216,7 +216,7 @@ def main() -> int:
         passed.append(report(
             "OAS vs scikit-learn",
             relative_error(
-                rmt.to_numpy(rmt.oas(on_device(data[0]), args.backend)),
+                to_numpy(rmt.oas(on_device(data[0]))),
                 OAS(assume_centered=True).fit(data[0]).covariance_,
             ),
             1e-10,
@@ -240,8 +240,8 @@ def main() -> int:
     passed.append(report(
         "plain Fréchet mean",
         relative_error(
-            rmt.to_numpy(rmt.frechet_mean_cholesky(
-                on_device(scms), backend=args.backend)[0]),
+            to_numpy(rmt.frechet_mean_cholesky(
+                on_device(scms))[0]),
             geometric_mean(scms),
         ),
         1e-6,
@@ -257,8 +257,8 @@ def main() -> int:
     passed.append(report(
         "RMT-corrected Fréchet mean",
         relative_error(
-            rmt.to_numpy(rmt.rmt_frechet_mean(
-                on_device(data), backend=args.backend)[0]),
+            to_numpy(rmt.rmt_frechet_mean(
+                on_device(data))[0]),
             RMT_geometric_mean(data),
         ),
         1e-3,
@@ -292,9 +292,9 @@ def main() -> int:
         errors_reference.append(
             squared_distance(centre, RMT_geometric_mean(trial_data))
         )
-        errors_port.append(squared_distance(centre, rmt.to_numpy(
+        errors_port.append(squared_distance(centre, to_numpy(
             rmt.rmt_frechet_mean(
-                on_device(trial_data), backend=args.backend)[0]
+                on_device(trial_data))[0]
         )))
 
     mse_reference = float(np.mean(errors_reference))

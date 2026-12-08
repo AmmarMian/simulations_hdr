@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 from matplot2tikz import save
 from hdrlib.core.plot_style import apply_style
 from hdrlib.core.exporter import write_prov_sidecar
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.estimation import (
     SCMEstimator,
     TylerEstimator,
@@ -33,15 +33,15 @@ from hdrlib.core.elliptical import (
 )
 
 
-def build_distributions(names, n_features, dof_student, dof_k, shape_gengauss, backend):
+def build_distributions(names, n_features, dof_student, dof_k, shape_gengauss):
     factories = {
-        "gaussian": lambda: GaussianDistribution(n_features, backend_name=backend),
+        "gaussian": lambda: GaussianDistribution(n_features),
         "student": lambda: StudentTDistribution(
-            n_features, dof=dof_student, backend_name=backend
+            n_features, dof=dof_student
         ),
-        "k": lambda: KDistribution(n_features, dof=dof_k, backend_name=backend),
+        "k": lambda: KDistribution(n_features, dof=dof_k),
         "gengauss": lambda: GeneralizedGaussianDistribution(
-            n_features, shape=shape_gengauss, backend_name=backend
+            n_features, shape=shape_gengauss
         ),
     }
     unknown = set(names) - set(factories)
@@ -144,10 +144,10 @@ if __name__ == "__main__":
 
     distributions = build_distributions(
         args.distributions, d, args.dof_student, args.dof_k, args.shape_gengauss,
-        args.backend,
     )
-    mean_device = get_data_on_device(mean, args.backend)
-    shape_device = get_data_on_device(shape_true, args.backend)
+    dev = Device.from_str(args.backend)
+    mean_device = to_device(mean, dev)
+    shape_device = to_device(shape_true, dev)
 
     samples, estimates = [], []
     for offset, distribution in enumerate(distributions):

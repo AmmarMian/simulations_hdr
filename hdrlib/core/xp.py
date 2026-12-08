@@ -32,7 +32,7 @@ See ``docs/docs/array-api.md`` for the rules this module exists to support.
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional, TypeAlias
 
 import array_api_compat as _compat
 import array_api_extra as xpx  # noqa: F401  (re-exported: xpx.at, xpx.kron, ...)
@@ -46,6 +46,10 @@ from array_api_compat import (  # noqa: F401  (re-exported)
     is_torch_namespace,
     size,
 )
+
+# The standard defines no runtime array type: any object whose library has a
+# compliant namespace is an array. This alias is for annotations only.
+Array: TypeAlias = Any
 
 __all__ = [
     "array_namespace",

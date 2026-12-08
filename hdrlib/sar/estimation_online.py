@@ -20,7 +20,7 @@ from .estimation_kronecker import (
 from ..core.manifolds import ScaledGaussianFIM, KroneckerHermitianPositiveScaledGaussian
 
 if TYPE_CHECKING:
-    from ..core.backend import Array
+    from ..core.xp import Array
 
 logger = logging.getLogger(__name__)
 

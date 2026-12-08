@@ -9,7 +9,7 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Tuple
 
 if TYPE_CHECKING:
-    from .backend import Array
+    from .xp import Array
 
 
 class Detector(ABC):

@@ -54,6 +54,6 @@ put the files in `data/hyperspectral` by hand.
 
 ## Constraints
 
-float64, so no `torch-mps` — see `hdrlib.learning.rmt.require_double`. No
+float64, so no `torch-mps` — see `hdrlib.core.xp.require_double`. No
 scikit-learn either: it is numpy-only, and the pipeline has to be able to run
 on a GPU backend.

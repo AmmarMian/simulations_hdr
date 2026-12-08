@@ -46,6 +46,7 @@ nav:
   - Getting started: getting-started.md
   - Infrastructure: infrastructure.md
   - Backends: backends.md
+  - Writing array-API code: array-api.md
   - Experiments:
       - Overview: experiments-overview.md
       - "Vol. II · Context": chapters/1-context.md
@@ -55,7 +56,9 @@ nav:
   - API:
       - Overview: api.md
       - "hdrlib.core":
-          - "backend": api/core/backend.md
+          - "xp": api/core/xp.md
+          - "devices": api/core/devices.md
+          - "tiling": api/core/tiling.md
           - "detection": api/core/detection.md
           - "estimation": api/core/estimation.md
           - "manifolds": api/core/manifolds.md
@@ -65,7 +68,6 @@ nav:
           - "mc": api/core/mc.md
           - "plot_style": api/core/plot_style.md
           - "plotly_style": api/core/plotly_style.md
-          - "hardware_ressources": api/core/hardware_ressources.md
           - "logging_config": api/core/logging_config.md
       - "hdrlib.learning":
           - "rmt": api/learning/rmt.md

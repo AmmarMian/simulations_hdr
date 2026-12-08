@@ -1,10 +1,14 @@
-"""Tests for hdrlib.core.tiling: same maps as the legacy managers, plus the new memory behaviour."""
+"""Tests for hdrlib.core.tiling: tiling never changes a map, and the memory behaviour.
+
+The maps of the real detectors through the tiling processors are frozen in the
+reference harness (``tiling.*`` cases), recorded from the legacy managers at
+stride 1.
+"""
 
 import numpy as np
 import pytest
 import torch
 
-from hdrlib.core import hardware_ressources as legacy
 from hdrlib.core.devices import to_numpy
 from hdrlib.core.tiling import (
     OnlineTiledImageProcessor,
@@ -58,32 +62,22 @@ def test_tiles_cover_each_window_once():
     assert all(r0 % 2 == 0 for r0, _ in rows)  # tiles start on the stride grid
 
 
-@pytest.mark.parametrize("vram_mb", [0.05, 0.3, 2.0, 100.0])
-def test_auto_splitting_matches_legacy_rule(vram_mb):
-    old = legacy.compute_splits_auto(400, 300, np.complex128, vram_mb, 7, 1, 4)
-    new = auto_splitting(400, 300, 3, 4, 7, 1, 16, int(vram_mb * 1024 * 1024))
-    assert new == old
+# Grids the legacy compute_splits_auto gave for a 400x300 complex128 image with
+# 4 channels, window 7, stride 1 (the 20%-of-memory rule).
+@pytest.mark.parametrize("vram_mb, grid", [
+    (0.05, (186, 187)), (0.3, (75, 77)), (2.0, (29, 30)), (100.0, (4, 5)),
+])
+def test_auto_splitting_keeps_legacy_rule(vram_mb, grid):
+    assert auto_splitting(400, 300, 3, 4, 7, 1, 16, int(vram_mb * 1024 * 1024)) == grid
 
 
 @pytest.mark.parametrize("name", ALL_BACKEND_PARAMS)
-@pytest.mark.parametrize("grid", [(1, 1), (2, 2), (3, 2)])
-def test_offline_matches_legacy(name, grid):
-    old = legacy.ImageCPURessourceManager(IMG, 5, 1, frob_map, backend=name, splitting=grid,
-                                          verbose=0).process_all_data()
-    new = TiledImageProcessor(IMG, 5, 1, frob_map, name, splitting=grid, verbose=0).run()
-    np.testing.assert_allclose(to_numpy(new), to_numpy(old), rtol=1e-6)
-    # Stride 1: splitting does not change the map.
-    whole = TiledImageProcessor(IMG, 5, 1, frob_map, name, splitting=(1, 1), verbose=0).run()
-    np.testing.assert_allclose(to_numpy(new), to_numpy(whole), rtol=1e-6)
-
-
-@pytest.mark.parametrize("name", ALL_BACKEND_PARAMS)
-def test_online_matches_legacy(name):
+@pytest.mark.parametrize("stride", [1, 2])
+def test_online_tiled_map_equals_whole_map(name, stride):
     sits = np.ascontiguousarray(np.transpose(IMG, (0, 2, 3, 1)))  # (T, H, W, C)
-    old = legacy.OnlineImageResourceManager(sits, 5, 1, OnlineSum(), backend=name, splitting=(2, 2),
-                                            verbose=0).process_all_data()
-    new = OnlineTiledImageProcessor(sits, 5, 1, OnlineSum(), name, splitting=(2, 2), verbose=0).run()
-    np.testing.assert_allclose(to_numpy(new), to_numpy(old), rtol=1e-6)
+    tiled = OnlineTiledImageProcessor(sits, 5, stride, OnlineSum(), name, splitting=(2, 2), verbose=0).run()
+    whole = OnlineTiledImageProcessor(sits, 5, stride, OnlineSum(), name, splitting=(1, 1), verbose=0).run()
+    np.testing.assert_allclose(to_numpy(tiled), to_numpy(whole), rtol=1e-6)
 
 
 def test_output_host_gives_numpy():

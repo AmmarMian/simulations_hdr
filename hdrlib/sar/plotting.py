@@ -1,7 +1,7 @@
 import numpy as np
 from matplotlib.image import AxesImage
 import matplotlib.pyplot as plt
-from ..core.backend import Array
+from ..core.xp import Array
 from ..core.devices import to_numpy
 
 

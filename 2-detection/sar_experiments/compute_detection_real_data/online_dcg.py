@@ -13,11 +13,8 @@ import matplotlib.pyplot as plt
 from time import perf_counter
 
 from hdrlib.sar.detection_online import OnlineDCGDetector
-from hdrlib.core.backend import get_data_on_device, peak_memory_bytes, reset_peak_memory
-from hdrlib.core.hardware_ressources import (
-    OnlineImageResourceManager,
-    OnlineImageGPURessourceManager,
-)
+from hdrlib.core.devices import to_numpy, peak_memory_bytes, reset_peak_memory
+from hdrlib.core.tiling import OnlineTiledImageProcessor
 from hdrlib.core.logging_config import setup_logging, log_arguments
 from utils import (
     add_common_args,
@@ -63,42 +60,31 @@ if __name__ == "__main__":
     )
 
     detector = OnlineDCGDetector(
-        backend_name=str(cfg.backend),
         iter_max=args.iter_max,
         tol=args.tol,
     )
 
-    if cfg.is_gpu:
-        resource_manager = OnlineImageGPURessourceManager(
-            sits_np,
-            window_size=args.window_size,
-            stride=1,
-            detector=detector,
-            backend=cfg.backend,
-            splitting=cfg.splitting,
-            verbose=0 if args.quiet else 1,
-        )
-    else:
-        resource_manager = OnlineImageResourceManager(
-            sits_np,
-            window_size=args.window_size,
-            stride=1,
-            detector=detector,
-            backend=cfg.backend,
-            splitting=cfg.splitting,
-            verbose=0 if args.quiet else 1,
-        )
+    resource_manager = OnlineTiledImageProcessor(
+        sits_np,
+        window_size=args.window_size,
+        stride=1,
+        detector=detector,
+        device=cfg.device,
+        splitting=cfg.splitting,
+        output="host",
+        verbose=0 if args.quiet else 1,
+    )
 
     logger.info("Starting online DCG detection processing...")
 
-    reset_peak_memory(cfg.backend)
+    reset_peak_memory(cfg.device)
     t0 = perf_counter()
-    glrt_map = resource_manager.process_all_data()
+    glrt_map = resource_manager.run()
     elapsed = perf_counter() - t0
 
     logger.info(f"Detection completed in {elapsed:.2f}s.")
 
-    glrt_map_np = get_data_on_device(glrt_map, "numpy")
+    glrt_map_np = to_numpy(glrt_map)
 
     exporter.save(
         glrt_map_np, "dcg_online", elapsed, title="Online DCG GLRT", cmap="jet"
@@ -107,7 +93,7 @@ if __name__ == "__main__":
         plot_glrt_map(glrt_map_np, "Online DCG GLRT", cmap="jet")
 
     if cfg.is_gpu and args.report_memory:
-        mem = peak_memory_bytes(cfg.backend)
+        mem = peak_memory_bytes(cfg.device)
         if mem is not None:
             print(f"PEAK_GPU_MEMORY_BYTES={mem}")
 

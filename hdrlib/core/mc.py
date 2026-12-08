@@ -50,17 +50,16 @@ def warn_gpu_not_optimized(backend: str) -> None:
 
 
 def maybe_empty_cache(backend: str) -> None:
-    """Release PyTorch's cached (but unused) GPU memory after each T-loop step.
+    """Release the allocator's cached (but unused) GPU memory after a loop step.
 
-    PyTorch's caching allocator retains freed tensors to amortise system calls.
-    Across many iterations of a T-loop each allocating hundreds of MB of
-    intermediates this cache can exhaust GPU memory even though live tensors are
-    small.  Calling this after every offline.compute() prevents that build-up.
-    No-op for non-CUDA backends.
+    Caching allocators retain freed blocks to amortise system calls. Across
+    many iterations each allocating hundreds of MB of intermediates this cache
+    can exhaust GPU memory even though live arrays are small. Calling this
+    after every step prevents that build-up. No-op on CPU backends.
     """
-    if "cuda" in backend:
-        import torch
-        torch.cuda.empty_cache()
+    from .devices import empty_cache
+
+    empty_cache(backend)
 
 
 # ---------------------------------------------------------------------------

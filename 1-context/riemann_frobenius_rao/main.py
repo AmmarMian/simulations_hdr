@@ -25,7 +25,7 @@ from rich.progress import Progress
 
 from hdrlib.core.plot_style import apply_style
 from hdrlib.core.exporter import save_tikz, write_prov_sidecar
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.estimation import SCMEstimator, minimize_tyler_fixed_point
 from hdrlib.core.elliptical import StudentTDistribution, sample_elliptical
 from hdrlib.core.manifolds import HermitianPositiveDefinite
@@ -111,13 +111,14 @@ if __name__ == "__main__":
     os.makedirs(args.storage_path, exist_ok=True)
 
     d = args.n_features
-    manifold = HermitianPositiveDefinite(d, backend_name=args.backend)
+    dev = Device.from_str(args.backend)
+    manifold = HermitianPositiveDefinite(d)
 
     rng = np.random.default_rng(args.seed)
     scatter = scatter_matrix(d, args.condition, rng)
-    scatter_device = get_data_on_device(scatter, args.backend)
-    mean_device = get_data_on_device(np.zeros(d), args.backend)
-    distribution = StudentTDistribution(d, dof=args.dof, backend_name=args.backend)
+    scatter_device = to_device(scatter, dev)
+    mean_device = to_device(np.zeros(d), dev)
+    distribution = StudentTDistribution(d, dof=args.dof)
 
     estimators = ("scm", "Tyler")
     errors = {
@@ -137,11 +138,11 @@ if __name__ == "__main__":
                     seed=args.seed + 1000 * index + trial,
                 )
                 tyler, _ = minimize_tyler_fixed_point(
-                    data, iter_max=args.iter_max, backend_name=args.backend
+                    data, iter_max=args.iter_max
                 )
                 estimates = {
                     "scm": normalize_determinant(
-                        to_numpy(SCMEstimator(backend_name=args.backend).compute(data))
+                        to_numpy(SCMEstimator().compute(data))
                     ),
                     "Tyler": normalize_determinant(to_numpy(tyler)),
                 }
@@ -151,7 +152,7 @@ if __name__ == "__main__":
                     )
                     errors[(name, "rao")][index, trial] = float(
                         manifold.dist(
-                            get_data_on_device(estimate, args.backend), scatter_device
+                            to_device(estimate, dev), scatter_device
                         )
                     )
                 progress.advance(task)

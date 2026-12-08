@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 from rich.progress import BarColumn, Progress as RichProgress, TextColumn, TimeElapsedColumn
 
-from hdrlib.core.backend import get_data_on_device
+from hdrlib.core.devices import Device, to_device
 from hdrlib.core.estimation import SCMEstimator
 from hdrlib.core.mc import (
     Progress,
@@ -46,25 +46,27 @@ _CHUNK = 200
 # ---------------------------------------------------------------------------
 
 def _build_detectors(m, M, P, backend_name="numpy"):
-    glrt  = det.MNMFGlrt(m, M, P, backend_name)
-    rao   = det.MNMFRao(m, M, P, backend_name)
-    indep = det.MNMFIndependent(m, M, P, backend_name)
-    mmf   = det.MimoMatchedFilter(m, M, P, backend_name)
+    dev = Device.from_str(backend_name)
+    M, P = to_device(M, dev), to_device(P, dev)
+    glrt  = det.MNMFGlrt(m, M, P)
+    rao   = det.MNMFRao(m, M, P)
+    indep = det.MNMFIndependent(m, M, P)
+    mmf   = det.MimoMatchedFilter(m, M, P)
 
-    tyl_est = est.TwoArrayTylerEstimator(m, backend_name=backend_name)
-    scm_est = SCMEstimator(backend_name=backend_name)
+    tyl_est = est.TwoArrayTylerEstimator(m)
+    scm_est = SCMEstimator()
 
     return {
         "M-NMF-G":       glrt,
         "M-NMF-R":       rao,
         "M-NMF-I":       indep,
         "MIMO-MF":       mmf,
-        "M-ANMF-G-TYL":  det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P, backend_name), tyl_est),
-        "M-ANMF-R-TYL":  det.AdaptiveSonarDetector(det.MNMFRao(m, M, P, backend_name),  tyl_est),
-        "M-ANMF-G-SCM":  det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P, backend_name), scm_est),
+        "M-ANMF-G-TYL":  det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P), tyl_est),
+        "M-ANMF-R-TYL":  det.AdaptiveSonarDetector(det.MNMFRao(m, M, P),  tyl_est),
+        "M-ANMF-G-SCM":  det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P), scm_est),
         # The Rao/SCM pair completes the symmetry of the two panels: each panel
         # shows the same three levels of knowledge on M (known, SCM, Tyler).
-        "M-ANMF-R-SCM":  det.AdaptiveSonarDetector(det.MNMFRao(m, M, P, backend_name),  scm_est),
+        "M-ANMF-R-SCM":  det.AdaptiveSonarDetector(det.MNMFRao(m, M, P),  scm_est),
     }
 
 
@@ -111,6 +113,7 @@ def _run_pool(n_trials, chunk_size, m, K, M, P, tau_shape, tau_scale, seed, n_wo
 # ---------------------------------------------------------------------------
 
 def _run_batched(n_trials, chunk_size, backend, m, K, M, P, tau_shape, tau_scale, seed):
+    dev = Device.from_str(backend)
     dets = _build_detectors(m, M, P, backend)
     c_starts, chunk, n_chunks = chunk_trial_ranges(n_trials, chunk_size)
     all_stats: dict[str, list] = {name: [] for name in dets}
@@ -127,8 +130,8 @@ def _run_batched(n_trials, chunk_size, backend, m, K, M, P, tau_shape, tau_scale
             n = min(chunk, n_trials - c)
             x    = sim.generate_sonar_data_h0(n, m, M, tau_shape, tau_scale, seed=seed + c)
             xsec = sim.generate_secondary_data(n, K, m, M, tau_shape, tau_scale, seed=seed + c + 10000)
-            x_dev    = get_data_on_device(x,    backend)
-            xsec_dev = get_data_on_device(xsec, backend)
+            x_dev    = to_device(x,    dev)
+            xsec_dev = to_device(xsec, dev)
             cs = smc.run_detectors(x_dev, dets, X_secondary=xsec_dev)
             for name, s in cs.items():
                 all_stats[name].append(s)

@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 from rich.progress import BarColumn, Progress, TextColumn, TimeElapsedColumn
 
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.estimation import scaled_gaussian_riemannian_gd_h0
 from hdrlib.core.mc import (
     MCResultExporter,
@@ -56,25 +56,25 @@ logger = logging.getLogger(__name__)
 
 def _fit_both(X, a, b, N, truth, cfg, backend):
     """Fit structured and unstructured models on X of shape (..., T, N, p)."""
+    dev = Device.from_str(backend)
     A_true, B_true, tau_true = truth
     p = a * b
 
     if cfg["offline"] == "gd":
         A, B, tau_k = kronecker_riemannian_gd_h0(
-            X, a, b, iter_max=cfg["gd_iter_max"], tol=cfg["gd_tol"], backend_name=backend)
+            X, a, b, iter_max=cfg["gd_iter_max"], tol=cfg["gd_tol"])
     else:
         A, B, tau_flat = kronecker_mm_h0(
-            X, a, b, tol=cfg["mm_tol"], iter_max=cfg["mm_iter_max"], backend_name=backend)
+            X, a, b, tol=cfg["mm_tol"], iter_max=cfg["mm_iter_max"])
         tau_k = tau_flat[..., None] if tau_flat.ndim == X.ndim - 2 else tau_flat
     err_k = kronecker_component_errors(
-        A, B, tau_k, A_true, B_true, tau_true, a, b, N, backend_name=backend)
+        A, B, tau_k, A_true, B_true, tau_true, a, b, N)
 
     Sigma, tau_f = scaled_gaussian_riemannian_gd_h0(
-        X, iter_max=cfg["gd_iter_max"], tol=cfg["gd_tol"], backend_name=backend)
-    Sigma_true = np.kron(A_true, B_true)
+        X, iter_max=cfg["gd_iter_max"], tol=cfg["gd_tol"])
+    Sigma_true = np.kron(to_numpy(A_true), to_numpy(B_true))
     err_f = scaled_gaussian_component_errors(
-        Sigma, tau_f, get_data_on_device(Sigma_true, backend), tau_true, p, N,
-        backend_name=backend)
+        Sigma, tau_f, to_device(Sigma_true, dev), tau_true, p, N)
 
     return err_k["total"], err_f["total"]
 
@@ -110,9 +110,10 @@ def _run_pool(datasets, N_vec, n_workers, a, b, A_true, B_true, cfg):
 
 
 def _run_batched(datasets, N_vec, backend, a, b, A_true, B_true, cfg):
+    dev = Device.from_str(backend)
     kron_err, full_err = {}, {}
-    A_t = get_data_on_device(A_true, backend)
-    B_t = get_data_on_device(B_true, backend)
+    A_t = to_device(A_true, dev)
+    B_t = to_device(B_true, dev)
     logger.info(f"Starting batched structured/unstructured comparison on {backend}...")
     with Progress(
         TextColumn("[progress.description]{task.description}"),
@@ -123,8 +124,8 @@ def _run_batched(datasets, N_vec, backend, a, b, A_true, B_true, cfg):
         task = progress.add_task("[cyan]N values...", total=len(N_vec))
         for N in N_vec:
             data, tau_true = datasets[N]
-            X = get_data_on_device(data, backend)
-            truth = (A_t, B_t, get_data_on_device(tau_true, backend))
+            X = to_device(data, dev)
+            truth = (A_t, B_t, to_device(tau_true, dev))
             e_k, e_f = _fit_both(X, a, b, N, truth, cfg, backend)
             kron_err[N] = to_numpy(e_k)
             full_err[N] = to_numpy(e_f)

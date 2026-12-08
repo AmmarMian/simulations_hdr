@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from hdrlib.core.backend import get_data_on_device
+from hdrlib.core.devices import Device, to_device
 from hdrlib.core.mc import MCResultExporter, make_mc_parser, timed_run
 from hdrlib.sonar import mc as smc
 from hdrlib.sonar import simulation as sim
@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 def _run_numpy(n_trials, K_conv, m, M, tau_shape, tau_scale, iter_max, seed):
     X_sec = sim.generate_secondary_data(n_trials, K_conv, m, M, tau_shape, tau_scale, seed=seed)
     logger.info(f"Secondary data generated: {X_sec.shape}")
-    return smc.tyler_relative_deviations(X_sec, m, iter_max=iter_max, backend_name="numpy")
+    return smc.tyler_relative_deviations(X_sec, m, iter_max=iter_max)
 
 
 # ---------------------------------------------------------------------------
@@ -40,11 +40,12 @@ def _run_numpy(n_trials, K_conv, m, M, tau_shape, tau_scale, iter_max, seed):
 # ---------------------------------------------------------------------------
 
 def _run_batched(n_trials, K_conv, m, M, tau_shape, tau_scale, iter_max, backend, seed):
+    dev = Device.from_str(backend)
     X_sec = sim.generate_secondary_data(n_trials, K_conv, m, M, tau_shape, tau_scale, seed=seed)
     logger.info(f"Secondary data generated: {X_sec.shape}; moving to {backend}...")
-    X_dev = get_data_on_device(X_sec, backend)
+    X_dev = to_device(X_sec, dev)
     return np.asarray(
-        smc.tyler_relative_deviations(X_dev, m, iter_max=iter_max, backend_name=backend)
+        smc.tyler_relative_deviations(X_dev, m, iter_max=iter_max)
     )
 
 

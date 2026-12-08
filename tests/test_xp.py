@@ -6,7 +6,8 @@ import pytest
 import torch
 
 from hdrlib.core import xp as X
-from hdrlib.core.backend import Unfold2D
+from hdrlib.core.devices import to_device, to_numpy
+from tests.conftest import ALL_BACKEND_PARAMS
 
 RNG = np.random.default_rng(0)
 
@@ -113,6 +114,19 @@ def test_batched_eigh_matches_numpy():
     np.testing.assert_allclose(w.numpy(), np.linalg.eigvalsh(A), rtol=1e-10)
 
 
+@pytest.mark.parametrize("name", ALL_BACKEND_PARAMS)
+def test_batched_eigh_chunked_matches_unchunked(name):
+    """On CUDA a small max_batch_size forces the chunked path; elsewhere it is ignored."""
+    A = crand(2, 7, 4, 4)
+    A = A @ np.conj(np.swapaxes(A, -1, -2)) + 4 * np.eye(4)
+    x = to_device(A, name)
+    w, v = X.batched_eigh(x, max_batch_size=3)
+    w_ref, _ = X.batched_eigh(x)
+    np.testing.assert_allclose(to_numpy(w), to_numpy(w_ref), rtol=1e-4)
+    recon = to_numpy(v) @ (to_numpy(w)[..., None] * np.conj(np.swapaxes(to_numpy(v), -1, -2)))
+    np.testing.assert_allclose(recon, A, rtol=1e-3, atol=1e-3)
+
+
 def test_to_complex_and_itemsize():
     assert X.to_complex(np.ones(2, dtype=np.float32)).dtype == np.complex64
     assert X.to_complex(torch.ones(2, dtype=torch.float64)).dtype == torch.complex128
@@ -127,14 +141,22 @@ def test_require_double():
         X.require_double(torch.ones(2, dtype=torch.float32), "x")
 
 
-# ── unfold2d: every path reproduces the current Unfold2D exactly ──────────────
+# ── unfold2d: every path gives the documented layout ──────────────────────────
+
+
+def _unfold_loop(img, k, stride):
+    """(T, C, H, W) -> (n_windows, T, k*k, C), windows in row-major order."""
+    T, C, H, W = img.shape
+    out = [img[:, :, i:i + k, j:j + k].reshape(T, C, k * k).transpose(0, 2, 1)
+           for i in range(0, H - k + 1, stride) for j in range(0, W - k + 1, stride)]
+    return np.stack(out)
 
 
 @pytest.mark.parametrize("stride", [1, 2, 3])
 @pytest.mark.parametrize("lib", ["numpy", "torch", "strict"])
-def test_unfold2d_matches_legacy(lib, stride):
+def test_unfold2d_matches_loop(lib, stride):
     img = crand(3, 2, 11, 9)
-    ref = Unfold2D(4, stride)(img, "numpy")
+    ref = _unfold_loop(img, 4, stride)
     conv = {"numpy": np.asarray, "torch": torch.from_numpy, "strict": xs.asarray}[lib]
     got = X.unfold2d(conv(img), 4, stride)
     np.testing.assert_array_equal(np.asarray(got) if lib != "torch" else got.numpy(), ref)

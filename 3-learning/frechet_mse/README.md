@@ -55,7 +55,7 @@ eigenvalues, and several of its terms are built so that a diagonal entry
 evaluates the finite limit of an expression that is $0/0$ elsewhere. In single
 precision those terms lose every significant digit without reporting anything:
 the descent still returns a matrix, and it is wrong.
-`hdrlib.learning.rmt.require_double` therefore refuses to start.
+`hdrlib.core.xp.require_double` therefore refuses to start.
 
 The practical consequence is that **`torch-mps` cannot run this code**, Metal
 having no float64. On Apple Silicon, use `--backend torch-cpu`.

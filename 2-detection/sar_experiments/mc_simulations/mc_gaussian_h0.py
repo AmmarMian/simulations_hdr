@@ -16,7 +16,7 @@ import numpy as np
 from rich.progress import BarColumn, Progress, TextColumn, TimeElapsedColumn
 
 
-from hdrlib.core.backend import get_data_on_device, to_numpy
+from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.simulation import T_vec_logspace, generate_gaussian_data, make_sigma_true
 from hdrlib.sar.detectors import GaussianGLRT
 from hdrlib.sar.detectors import OnlineGaussianGLRT
@@ -36,8 +36,8 @@ logger = logging.getLogger(__name__)
 
 def _worker(args):
     trial_data, T_vec = args  # trial_data: (T_max, n_samples, n_features) numpy
-    offline_det = GaussianGLRT("numpy")
-    online_det = OnlineGaussianGLRT("numpy")
+    offline_det = GaussianGLRT()
+    online_det = OnlineGaussianGLRT()
 
     offline = {T: float(to_numpy(offline_det.compute(trial_data[:T]))) for T in T_vec}
     online_raw = online_single_pass(trial_data, T_vec, online_det)
@@ -77,12 +77,13 @@ def _run_pool(data_numpy: np.ndarray, T_vec: list[int], n_workers) -> tuple:
 
 def _run_batched(data_numpy: np.ndarray, T_vec: list[int], backend: str) -> tuple:
     """Stack all trials in leading batch dim and run on device."""
-    data_device = get_data_on_device(data_numpy, backend)
+    dev = Device.from_str(backend)
+    data_device = to_device(data_numpy, dev)
     T_max = data_numpy.shape[1]
     T_set = set(T_vec)
 
-    offline_det = GaussianGLRT(backend)
-    online_det = OnlineGaussianGLRT(backend)
+    offline_det = GaussianGLRT()
+    online_det = OnlineGaussianGLRT()
 
     online_raw: dict = {}
     offline_raw: dict = {}

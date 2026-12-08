@@ -8,7 +8,7 @@ import torch
 from scipy import stats
 
 from hdrlib.core.detection import Detector
-from hdrlib.core.backend import Array
+from hdrlib.core.xp import Array
 
 
 class DummyDetector(Detector):

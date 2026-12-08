@@ -1,33 +1,33 @@
 # Backend-agnostic code
 
 Every estimator and detector in `hdrlib` is written once and runs on NumPy, PyTorch, CuPy
-or JAX, on CPU, CUDA, MPS or Metal, without a line of the algorithm changing. This page
-explains how that is arranged, the handful of patterns it rests on, and what it buys —
-because the arrangement is not free, and it is worth being explicit about what it costs.
+or JAX, on CPU, CUDA or Apple silicon, without a line of the algorithm changing. This page
+explains how that is arranged, what it rests on, and what it costs. The day-to-day rules
+for writing such code are on [Writing array-API code](array-api.md).
 
 ## The problem
 
-The [scalability](getting-started.md) concern is easy to state and awkward to satisfy: the
-same covariance estimator should run on a laptop with nothing but NumPy, on a workstation
-with an NVIDIA card, and on an Apple Silicon machine — and it should be the *same*
-estimator in each case, or the results are not comparable.
+The same covariance estimator should run on a laptop with nothing but NumPy, on a
+workstation with an NVIDIA card, and on an Apple Silicon machine, and it should be the
+*same* estimator in each case, or the results are not comparable.
 
-There are two obvious answers and both are bad. Hard-coding NumPy gives up the GPU
-entirely. Writing the estimator once per library gives you four implementations that drift
-apart, four sets of bugs, and benchmark numbers that compare implementations rather than
-hardware. What is needed is a single implementation whose *compute library is a runtime
-value*.
+Hard-coding NumPy gives up the GPU. Writing the estimator once per library gives four
+implementations that drift apart, and benchmarks that compare implementations rather than
+hardware. What is needed is one implementation whose compute library is decided by the
+data it is given.
 
 ## The arrangement
 
-The rule the whole of `hdrlib.core.backend` exists to enforce: **an algorithm never imports
-a compute library.** It receives a backend and asks for the module it should call. The
-import happens in exactly one place, and it happens late.
+`hdrlib` follows the [Python Array API standard](https://data-apis.org/array-api/latest/),
+a common specification that NumPy, PyTorch, CuPy and JAX implement (directly or through
+[`array-api-compat`](https://data-apis.org/array-api-compat/)). The rule that follows from
+it: **an algorithm never imports a compute library, and never chooses a device.** It asks
+its input which library it belongs to, and computes with that.
 
 <figure class="infra-figure">
 <div class="infra-scroll">
-<svg viewBox="0 0 880 620" width="880" role="img"
-     aria-label="Dispatch diagram: a backend command-line flag is parsed into a Backend dataclass of library and device, which resolves to one of four compute modules; the algorithm code is written once against whichever module it is handed, with adapter functions covering the places the libraries diverge, and to_numpy converting results back at the boundary.">
+<svg viewBox="0 0 880 560" width="880" role="img"
+     aria-label="Data flow: a backend command-line flag is parsed into a Device at the edge of the program; the inputs are placed on it once; the algorithm, written once, takes its array namespace from the data it receives; results come back to the host with to_numpy at the edge. Only devices, tiling and the experiment scripts choose where data lives.">
   <defs>
     <marker id="be-arrow" viewBox="0 0 10 10" refX="9" refY="5"
             markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -37,209 +37,193 @@ import happens in exactly one place, and it happens late.
 
   <g font-family="var(--font-ui)" font-size="13">
 
-    <!-- 1. the flag -->
-    <rect x="315" y="8" width="250" height="48" rx="8" fill="var(--card)" stroke="var(--line2)"/>
-    <text x="440" y="30" text-anchor="middle" fill="var(--ink)"
-          font-family="var(--font-mono)" font-size="12.5">--backend torch-cuda</text>
-    <text x="440" y="47" text-anchor="middle" fill="var(--muted)" font-size="11.5">a runtime value, not an import</text>
+    <!-- the edge (top) -->
+    <rect x="20" y="8" width="840" height="150" rx="10" fill="none" stroke="var(--line2)" stroke-dasharray="4 4"/>
+    <text x="36" y="28" fill="var(--faint)" font-size="11">THE EDGE · experiment scripts, hdrlib.core.devices, hdrlib.core.tiling</text>
 
-    <path d="M 440 56 L 440 92" stroke="var(--line2)" fill="none" marker-end="url(#be-arrow)"/>
-    <text x="452" y="79" fill="var(--muted)" font-family="var(--font-mono)" font-size="11">Backend.from_str</text>
+    <rect x="60" y="44" width="230" height="48" rx="8" fill="var(--card)" stroke="var(--line2)"/>
+    <text x="175" y="66" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="12.5">--backend torch-cuda</text>
+    <text x="175" y="83" text-anchor="middle" fill="var(--muted)" font-size="11.5">a runtime value</text>
 
-    <!-- 2. the descriptor -->
-    <rect x="295" y="92" width="290" height="52" rx="8"
-          fill="var(--accent-bg)" stroke="var(--accent-line)"/>
-    <text x="440" y="114" text-anchor="middle" fill="var(--ink)"
-          font-family="var(--font-mono)" font-size="12.5">Backend(lib, device)</text>
-    <text x="440" y="132" text-anchor="middle" fill="var(--body)" font-size="11.5">library and device, decoupled</text>
+    <path d="M 290 68 L 340 68" stroke="var(--line2)" fill="none" marker-end="url(#be-arrow)"/>
 
-    <path d="M 440 144 L 440 180" stroke="var(--line2)" fill="none" marker-end="url(#be-arrow)"/>
-    <text x="452" y="167" fill="var(--muted)" font-family="var(--font-mono)" font-size="11">get_backend_module</text>
+    <rect x="340" y="44" width="200" height="48" rx="8" fill="var(--accent-bg)" stroke="var(--accent-line)"/>
+    <text x="440" y="66" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="12.5">Device(lib, device)</text>
+    <text x="440" y="83" text-anchor="middle" fill="var(--body)" font-size="11.5">Device.from_str</text>
 
-    <!-- 3. the four modules -->
-    <rect x="20" y="180" width="180" height="46" rx="8" fill="var(--card)" stroke="var(--line2)"/>
-    <text x="110" y="202" text-anchor="middle" fill="var(--ink)"
-          font-family="var(--font-mono)" font-size="12">numpy</text>
-    <text x="110" y="218" text-anchor="middle" fill="var(--muted)" font-size="11">cpu</text>
+    <path d="M 540 68 L 590 68" stroke="var(--line2)" fill="none" marker-end="url(#be-arrow)"/>
 
-    <rect x="240" y="180" width="180" height="46" rx="8" fill="var(--card)" stroke="var(--line2)"/>
-    <text x="330" y="202" text-anchor="middle" fill="var(--ink)"
-          font-family="var(--font-mono)" font-size="12">torch</text>
-    <text x="330" y="218" text-anchor="middle" fill="var(--muted)" font-size="11">cpu · cuda · mps</text>
+    <rect x="590" y="44" width="230" height="48" rx="8" fill="var(--card)" stroke="var(--line2)"/>
+    <text x="705" y="66" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="12.5">to_device(X, dev)</text>
+    <text x="705" y="83" text-anchor="middle" fill="var(--muted)" font-size="11.5">inputs placed once</text>
 
-    <rect x="460" y="180" width="180" height="46" rx="8" fill="var(--card)" stroke="var(--line2)"/>
-    <text x="550" y="202" text-anchor="middle" fill="var(--ink)"
-          font-family="var(--font-mono)" font-size="12">cupy</text>
-    <text x="550" y="218" text-anchor="middle" fill="var(--muted)" font-size="11">cuda</text>
+    <text x="440" y="128" text-anchor="middle" fill="var(--muted)" font-size="11.5">images too large for the device go through TiledImageProcessor instead:</text>
+    <text x="440" y="145" text-anchor="middle" fill="var(--muted)" font-family="var(--font-mono)" font-size="11">tile → to_device → unfold2d → fn(windows) → stitch</text>
 
-    <rect x="680" y="180" width="180" height="46" rx="8" fill="var(--card)" stroke="var(--line2)"/>
-    <text x="770" y="202" text-anchor="middle" fill="var(--ink)"
-          font-family="var(--font-mono)" font-size="12">jax.numpy</text>
-    <text x="770" y="218" text-anchor="middle" fill="var(--muted)" font-size="11">cpu · cuda · metal</text>
+    <path d="M 705 92 L 705 200 L 440 200 L 440 222" stroke="var(--line2)" fill="none" marker-end="url(#be-arrow)"/>
 
-    <!-- converge -->
-    <path d="M 110 226 L 110 258 L 440 258 L 440 292" stroke="var(--line2)" fill="none" marker-end="url(#be-arrow)"/>
-    <path d="M 330 226 L 330 258" stroke="var(--line2)" fill="none"/>
-    <path d="M 550 226 L 550 258" stroke="var(--line2)" fill="none"/>
-    <path d="M 770 226 L 770 258 L 440 258" stroke="var(--line2)" fill="none"/>
+    <!-- the algorithm -->
+    <rect x="130" y="222" width="620" height="128" rx="8" fill="var(--accent-bg)" stroke="var(--accent-line)"/>
+    <text x="440" y="248" text-anchor="middle" fill="var(--ink)" font-size="13.5">the algorithm, written once</text>
+    <text x="440" y="270" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="12">xp = array_namespace(X)</text>
+    <text x="440" y="290" text-anchor="middle" fill="var(--body)" font-size="11.5">computes with xp, on the device X lives on; refuses mixed libraries or devices</text>
+    <line x1="180" y1="304" x2="700" y2="304" stroke="var(--accent-line)"/>
+    <text x="440" y="323" text-anchor="middle" fill="var(--muted)" font-size="11.5">where the standard has a gap, hdrlib.core.xp fills it once:</text>
+    <text x="440" y="340" text-anchor="middle" fill="var(--muted)" font-family="var(--font-mono)" font-size="11">einsum · batched_eigh · batched_inv · unfold2d · require_double</text>
 
-    <!-- 4. the algorithm -->
-    <rect x="130" y="292" width="620" height="104" rx="8"
-          fill="var(--accent-bg)" stroke="var(--accent-line)"/>
-    <text x="440" y="318" text-anchor="middle" fill="var(--ink)" font-size="13.5">the algorithm, written once</text>
-    <text x="440" y="340" text-anchor="middle" fill="var(--body)" font-size="11.5">estimators · detectors · simulators — calling only the module it was handed</text>
-    <line x1="180" y1="354" x2="700" y2="354" stroke="var(--accent-line)"/>
-    <text x="440" y="373" text-anchor="middle" fill="var(--muted)" font-size="11.5">where the libraries genuinely diverge, an adapter absorbs it:</text>
-    <text x="440" y="389" text-anchor="middle" fill="var(--muted)"
-          font-family="var(--font-mono)" font-size="11">expand_dims · batched_eigh · Unfold2D · sample_standard_normal</text>
+    <path d="M 440 350 L 440 392" stroke="var(--line2)" fill="none" marker-end="url(#be-arrow)"/>
+    <text x="452" y="376" fill="var(--muted)" font-family="var(--font-mono)" font-size="11">result on the same device</text>
 
-    <path d="M 440 396 L 440 440" stroke="var(--line2)" fill="none" marker-end="url(#be-arrow)"/>
-    <text x="452" y="423" fill="var(--muted)" font-family="var(--font-mono)" font-size="11">to_numpy</text>
+    <!-- back to the edge -->
+    <rect x="255" y="392" width="370" height="52" rx="8" fill="var(--card-2)" stroke="var(--line2)"/>
+    <text x="440" y="414" text-anchor="middle" fill="var(--ink)" font-size="12.5">to_numpy, at the edge only</text>
+    <text x="440" y="432" text-anchor="middle" fill="var(--muted)" font-size="11.5">plots · .npz exports · assertions</text>
 
-    <!-- 5. the boundary -->
-    <rect x="255" y="440" width="370" height="52" rx="8" fill="var(--card-2)" stroke="var(--line2)"/>
-    <text x="440" y="462" text-anchor="middle" fill="var(--ink)" font-size="12.5">host arrays, at the boundary only</text>
-    <text x="440" y="480" text-anchor="middle" fill="var(--muted)" font-size="11.5">plots · .npz exports · assertions</text>
-
-    <!-- aside: the failure mode -->
-    <rect x="130" y="530" width="620" height="66" rx="8"
-          fill="none" stroke="var(--line2)" stroke-dasharray="4 4"/>
-    <text x="440" y="553" text-anchor="middle" fill="var(--muted)" font-size="11.5">A missing optional library is not an error until it is asked for:</text>
-    <text x="440" y="572" text-anchor="middle" fill="var(--muted)"
-          font-family="var(--font-mono)" font-size="11">get_backend_module("cupy") → ImportError: … install it with: uv sync --extra cupy</text>
-    <text x="440" y="588" text-anchor="middle" fill="var(--faint)" font-size="11">so a laptop with only NumPy installs and runs cleanly</text>
+    <!-- aside -->
+    <rect x="130" y="476" width="620" height="66" rx="8" fill="none" stroke="var(--line2)" stroke-dasharray="4 4"/>
+    <text x="440" y="499" text-anchor="middle" fill="var(--muted)" font-size="11.5">Every test also runs on array-api-strict, an implementation that rejects anything</text>
+    <text x="440" y="516" text-anchor="middle" fill="var(--muted)" font-size="11.5">outside the standard: library-specific code cannot creep back in unnoticed.</text>
+    <text x="440" y="532" text-anchor="middle" fill="var(--faint)" font-size="11">uv run python -m tests.reference.harness check --backend array-api-strict</text>
 
   </g>
 </svg>
 </div>
-<figcaption>The backend is resolved once, at the top; everything below it is written a single time.</figcaption>
+<figcaption>The device is chosen once, at the edge; everything inside is written a single time and follows the data.</figcaption>
 </figure>
 
 ## The patterns
 
-### A backend is a value, not an import
-
-`Backend` is a frozen dataclass holding two independent things — which library, and which
-device — because they genuinely are independent: torch runs on three devices, JAX on three,
-CuPy only on CUDA. Validation happens once, in `__post_init__`, so an impossible
-combination such as `cupy` on `cpu` fails at construction with a message naming the valid
-choices, rather than deep inside a linear-algebra call.
+### The namespace comes from the data
 
 ```python
-from hdrlib.core.backend import Backend, get_backend_module
+from hdrlib.core.xp import array_namespace
 
-b = Backend.from_str("torch-cuda")   # Backend(lib="torch", device="cuda")
-bm = get_backend_module(b)           # the torch module itself
-b.is_gpu, str(b)                     # True, "torch-cuda"
+def scm(X):
+    xp = array_namespace(X)
+    return X.mT @ xp.conj(X) / X.shape[-2]
 ```
 
-The string round-trip matters more than it looks: it is what lets a backend travel from a
-`--backend` flag, through a qanat run record, into a results sidecar, and back out again
-when a figure is redrawn.
+That is the complete NumPy, torch, CuPy and JAX implementation. There is no `backend`
+argument: an estimator object is not tied to a device, and the same `TylerEstimator()` can
+be called on a NumPy array and then on a CUDA tensor. Passing arrays from two libraries, or
+from two devices, raises a `TypeError` instead of converting behind the caller's back.
 
-### The algorithm calls a module it was handed
+### A device is a value, at the edge
 
-Given `bm`, the estimator is written the way it would have been written against NumPy:
+Something still has to decide where data goes: the experiment script, from its `--backend`
+flag. `Device` holds two independent things, which library and which device, and
+validates the pair once:
 
 ```python
-mean = self.backend_module.sum(X, axis=-2) / n_samples
-X = X - expand_dims(self.backend_name, mean, axis=-2)
-return (1 / X.shape[-2]) * self.backend_module.swapaxes(X, -1, -2).conj() @ X
+from hdrlib.core.devices import Device, to_device, to_numpy
+
+dev = Device.from_str("torch-cuda")      # Device(lib="torch", device="cuda")
+X = to_device(X_numpy, dev)              # placed once
+C = TylerEstimator().compute(X)          # runs on the GPU because X is there
+np.savez("out.npz", C=to_numpy(C))       # back to the host, at the edge
 ```
 
-That is the whole sample-covariance estimator, and it is also the complete torch, CuPy and
-JAX implementation. Note what is *not* there: no `if torch`, no device juggling, no
-`.cpu()`.
+The string round-trips (`str(dev) == "torch-cuda"`), which is what lets a device travel
+from a flag, through a qanat run record, into a results sidecar and back.
 
-### Adapters absorb the divergences
+Functions that create data from nothing (samplers, a manifold's `rand`) have no input to
+take a device from; they take `device=`, like `xp.ones`, and draw from seeded streams that
+give the same numbers on every run.
 
-The line above uses `expand_dims` rather than a `keepdims=` argument, because that keyword
-is spelled differently across these libraries. This is the general shape of the fix: where
-the APIs disagree, a small function in `backend.py` takes the backend and papers over the
-difference, so that the disagreement is stated once instead of at every call site. The same
-applies to `permute`, `concatenate`, `masked_set`, `batched_trace` and friends.
+### The gaps of the standard are filled once
 
-### Capability dispatch, where the hardware disagrees
+The standard is deliberately small. Where `hdrlib` needs more, `hdrlib.core.xp` provides
+one implementation with a native fast path and a fallback written in standard operations:
 
-Some divergences are not cosmetic. `batched_eigh` computes one mathematical thing —
-eigendecomposition of a stack of SPD matrices — across three different realities:
+* **`einsum`**, which the covariance algebra uses everywhere, is native on NumPy, torch,
+  CuPy and JAX, after promoting the operands to a common dtype (the libraries disagree on
+  mixed real/complex inputs). Elsewhere a fallback built from broadcasting, products and
+  sums takes over.
+* **`batched_eigh`** maps `jax.vmap` over batch dimensions on JAX and chunks stacks larger
+  than 16 000 matrices on CUDA, to stay inside cuSOLVER's limits.
+* **`batched_inv`** computes `solve(X, I)` on MPS, where torch still has no complex `inv`;
+  the SAR estimators, which invert a covariance at every iteration, never find out.
+* **`unfold2d`** extracts sliding windows from an image time series: `torch.nn.Unfold` on
+  torch, strided views on NumPy and CuPy, strided slices elsewhere.
 
-* **JAX** maps `jax.vmap` over the batch dimensions;
-* **CUDA**, torch or CuPy, chunks batches beyond 16 000 matrices to stay inside cuSOLVER's limits;
-* **everything else**, MPS included, calls `linalg.eigh` directly.
+## GPU memory: the layer nobody else provides
 
-A caller writes `batched_eigh(backend, X)` and receives eigenvalues and eigenvectors. Which
-of those paths ran is the adapter's problem, not the estimator's.
+The standard says how to compute; it says nothing about running out of memory. A detector
+working on sliding windows needs, for an `H x W` image, `(H-k+1)(W-k+1)` windows of
+`k² x C` pixels per date: one or two orders of magnitude more memory than the image. A SAR
+scene does not fit on any GPU that way.
 
-`batched_inv` is the same idea for a smaller gap. Since torch 2.15, MPS runs complex64
-`solve`, `slogdet`, `cholesky` and `eigh`, but still not complex `inv`; there the adapter
-computes `solve(X, I)` instead, and the SAR estimators, which invert a covariance at every
-iteration, never find out.
-
-### Strategy objects, where the divergence is structural
-
-When the difference is large enough that a single function would be unreadable, it becomes
-an object with one method per backend family. `Unfold2D` extracts sliding windows from an
-image time series, and the three libraries do not even agree on the concept:
+`hdrlib.core.tiling` handles it explicitly:
 
 ```python
-def __call__(self, data, backend):
-    b = _normalize_backend(backend)
-    if b.is_torch:
-        return self._call_torch(data)          # torch.nn.Unfold, GPU-native
-    if b.is_jax:
-        return self._call_jax(data, b)         # host fallback, then device_put
-    return self._call_numpy_like(data, get_backend_module(backend))
+from hdrlib.core.tiling import TiledImageProcessor
+
+detector = GaussianGLRT()
+proc = TiledImageProcessor(image, window_size=7, stride=1, fn=detector.compute,
+                           device=dev, splitting="auto", output="host")
+detection_map = proc.run()
 ```
 
-NumPy and CuPy share a branch because CuPy deliberately mirrors the NumPy API — which is
-worth exploiting wherever it holds.
+* **Tiles are sized from the device's free memory**, queried per library
+  (`free_memory_bytes`: CUDA and CuPy driver info, Metal's recommended working set on MPS,
+  the JAX allocator's limit), and optionally from the detector's own cost per window
+  (`bytes_per_window`), since the per-window covariances, not the windows, are usually the
+  largest allocation.
+* **Tiles are cut in the grid of window positions**, so every window of the image is a
+  window of exactly one tile, and the stitched map equals the map of the whole image at
+  any stride. Tests check this for every grid.
+* **Peak memory is one tile.** Each tile's temporaries are released, and the allocator's
+  cache emptied, before the next tile is placed.
+* **Out-of-memory is recovered.** An OOM on a tile refines the grid (twice as many tiles)
+  and starts over, up to `max_retries` times. Tiles are deterministic, so the result is the
+  same as if the right grid had been chosen first.
+* **`output="host"`** stitches on the CPU, for maps too large to keep on the GPU.
 
-### Convert at the boundary, not in the middle
+`OnlineTiledImageProcessor` does the same for online detectors, which keep a state per
+pixel across dates: each tile's detector is initialised on the first two dates and updated
+date by date, on the device, before the next tile.
 
-`to_numpy` exists so that exactly one function knows how to get a host array out of any of
-the four libraries. Everything that leaves the compute path — a plot, an `.npz` export, a
-test assertion — goes through it, and nothing inside the compute path does.
+The tiling processors are an edge, like the scripts: they choose where each tile goes. The
+detector they call does not; it receives windows already on the device and must return its
+map on that same device. A detector that returns, say, a NumPy map for torch windows is
+refused with a `TypeError`, not silently converted.
 
 ## Why bother
 
-**One implementation is one thing to trust.** There is a single sample-covariance
-estimator, so it is verified once. More usefully, the test suite parametrises over backends
-— `ALL_BACKEND_PARAMS` in `tests/conftest.py` — so the same test runs on each, and where it
-matters it asserts they agree: `test_torch_backend_agrees_with_numpy`, in
-`tests/test_riemannian_minimisers.py`, is exactly that check for the manifold minimisers.
-Cross-backend equality is a test rather than a hope, and a backend-specific bug surfaces as
-a disagreement instead of as a wrong figure nobody notices.
+**One implementation is one thing to trust.** The test suite runs every public function on
+every available backend, and a reference harness (`tests/reference/`) freezes their outputs
+per backend: a change that moves a number is a test failure, not a figure nobody notices
+has changed. A backend-specific bug surfaces as a disagreement.
 
-**Benchmarks compare hardware, not implementations.** When a GPU timing is set against a
-CPU timing, the code being timed is identical. That is the only way the comparison means
-anything.
+**Benchmarks compare hardware, not implementations.** A GPU timing set against a CPU timing
+times identical code.
 
-**The parallelisation strategy becomes a choice.** The Monte-Carlo harness reads the
-backend and picks its approach accordingly: NumPy fans trials out across a
-`multiprocessing.Pool`, one worker per trial, while every array backend stacks the trials
-into a leading batch dimension and runs them as one call. Same experiment, same estimator,
-two entirely different ways of going fast — selected by a string on the command line.
+**The parallelisation strategy becomes a choice.** The Monte-Carlo harness fans NumPy trials
+out over a `multiprocessing.Pool`, and stacks trials into a batch dimension on array
+backends. Same experiment, same estimator, selected by a string on the command line.
 
 **A laptop stays a first-class target.** CuPy and JAX are optional extras, imported only
-when requested, and a missing one raises an `ImportError` naming the exact `uv sync
---extra` that fixes it. The base install has no GPU dependency and every experiment runs.
+when requested. The base install has no GPU dependency and every experiment runs.
+
+**It is not a private convention.** The code follows a published standard that the
+libraries themselves implement and test against, so a student picking up `hdrlib` learns
+something that transfers, and a library that adopts the standard later (or a new one)
+works without changes to `hdrlib`.
 
 ## What it costs
 
-It would be dishonest to present this as free.
+The standard is smaller than any one library. Some things have to be spelled its way
+(`X.mT`, `xp.permute_dims`, `xpx.at(x)[mask].set(v)` instead of in-place assignment), and
+`array-api-strict` in the tests enforces it.
 
-The adapters are real code with real maintenance, and each is a small admission that the
-abstraction leaks: MPS has no complex `inv` and no 64-bit floats at all, so SAR data runs
-there in complex64; JAX-on-Metal rejects complex dtypes outright — which matters a great
-deal for SAR data — and has no `eigh` either; and JAX has no native sliding-window primitive, so `Unfold2D`
-computes on the host and copies back. None of these are hidden; they are documented in the
-docstring of the adapter that handles them, which is the right place for them, but they do
-not disappear.
+The hardware still leaks through. MPS has no 64-bit floats, so SAR data runs there in
+complex64; computations that are wrong in single precision (random-matrix corrections,
+k-means on Fisher distances) refuse it with `require_double` rather than return a wrong
+answer. JAX on Metal rejects complex dtypes outright. JAX disables 64-bit by default. None
+of this is hidden; each is documented where it is handled.
 
-The discipline also has to be maintained. One `np.` slipped into an estimator works
-perfectly on the numpy backend and fails, or silently falls back to the CPU, on the others.
-That is the standing cost of the arrangement, and running the test suite across backends is
-what keeps it visible.
+And the discipline has to be kept: a single `np.` inside an estimator works on NumPy and
+fails elsewhere. Running the tests on `array-api-strict` is what keeps that visible.
 
-The full API is documented under [`hdrlib.core.backend`](api/core/backend.md).
+The API is documented under [`hdrlib.core.xp`](api/core/xp.md),
+[`hdrlib.core.devices`](api/core/devices.md) and [`hdrlib.core.tiling`](api/core/tiling.md).

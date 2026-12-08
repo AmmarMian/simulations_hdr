@@ -87,7 +87,7 @@ def main():
              "in seconds. Results are NOT publication grade.")
     args = parser.parse_args()
 
-    init_logging(args)
+    init_logging(args.backend)
     if args.debug:
         args.n_trials, args.T_list = 60, "3,10"
         logger.warning("--debug: 60 trials, T in {3, 10}. Pipeline check only.")

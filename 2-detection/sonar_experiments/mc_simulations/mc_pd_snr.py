@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 from rich.progress import BarColumn, Progress as RichProgress, TextColumn, TimeElapsedColumn
 
-from hdrlib.core.backend import get_data_on_device
+from hdrlib.core.devices import Device, to_device
 from hdrlib.core.estimation import SCMEstimator
 from hdrlib.core.mc import (
     Progress,
@@ -50,15 +50,17 @@ _CHUNK = 200
 # ---------------------------------------------------------------------------
 
 def _build_detectors(m, M, P, backend_name="numpy"):
-    glrt  = det.MNMFGlrt(m, M, P, backend_name)
-    rao   = det.MNMFRao(m, M, P, backend_name)
-    indep = det.MNMFIndependent(m, M, P, backend_name)
-    sa1   = det.NMFSingleArray(m, M, P, array_idx=0, backend_name=backend_name)
-    sa2   = det.NMFSingleArray(m, M, P, array_idx=1, backend_name=backend_name)
-    mmf   = det.MimoMatchedFilter(m, M, P, backend_name)
+    dev = Device.from_str(backend_name)
+    M, P = to_device(M, dev), to_device(P, dev)
+    glrt  = det.MNMFGlrt(m, M, P)
+    rao   = det.MNMFRao(m, M, P)
+    indep = det.MNMFIndependent(m, M, P)
+    sa1   = det.NMFSingleArray(m, M, P, array_idx=0)
+    sa2   = det.NMFSingleArray(m, M, P, array_idx=1)
+    mmf   = det.MimoMatchedFilter(m, M, P)
 
-    tyl_est = est.TwoArrayTylerEstimator(m, backend_name=backend_name)
-    scm_est = SCMEstimator(backend_name=backend_name)
+    tyl_est = est.TwoArrayTylerEstimator(m)
+    scm_est = SCMEstimator()
 
     return {
         "M-NMF-G":       glrt,
@@ -67,10 +69,10 @@ def _build_detectors(m, M, P, backend_name="numpy"):
         "SA-1":          sa1,
         "SA-2":          sa2,
         "MIMO-MF":       mmf,
-        "M-ANMF-G-TYL":  det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P, backend_name), tyl_est),
-        "M-ANMF-R-TYL":  det.AdaptiveSonarDetector(det.MNMFRao(m, M, P, backend_name),  tyl_est),
-        "M-ANMF-G-SCM":  det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P, backend_name), scm_est),
-        "M-ANMF-R-SCM":  det.AdaptiveSonarDetector(det.MNMFRao(m, M, P, backend_name),  scm_est),
+        "M-ANMF-G-TYL":  det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P), tyl_est),
+        "M-ANMF-R-TYL":  det.AdaptiveSonarDetector(det.MNMFRao(m, M, P),  tyl_est),
+        "M-ANMF-G-SCM":  det.AdaptiveSonarDetector(det.MNMFGlrt(m, M, P), scm_est),
+        "M-ANMF-R-SCM":  det.AdaptiveSonarDetector(det.MNMFRao(m, M, P),  scm_est),
     }
 
 
@@ -164,6 +166,7 @@ def _run_pool_h1(snr_db, alphas, n_trials_h1, chunk_size, m, K, M, P,
 # ---------------------------------------------------------------------------
 
 def _run_batched_h0(n_trials, chunk_size, backend, m, K, M, P, tau_shape, tau_scale, seed):
+    dev = Device.from_str(backend)
     dets = _build_detectors(m, M, P, backend)
     c_starts, chunk, n_chunks = chunk_trial_ranges(n_trials, chunk_size)
     all_stats: dict[str, list] = {name: [] for name in dets}
@@ -180,8 +183,8 @@ def _run_batched_h0(n_trials, chunk_size, backend, m, K, M, P, tau_shape, tau_sc
             n = min(chunk, n_trials - c)
             x    = sim.generate_sonar_data_h0(n, m, M, tau_shape, tau_scale, seed=seed + c)
             xsec = sim.generate_secondary_data(n, K, m, M, tau_shape, tau_scale, seed=seed + c + 10000)
-            cs = smc.run_detectors(get_data_on_device(x, backend), dets,
-                                   X_secondary=get_data_on_device(xsec, backend))
+            cs = smc.run_detectors(to_device(x, dev), dets,
+                                   X_secondary=to_device(xsec, dev))
             for name, s in cs.items():
                 all_stats[name].append(s)
             maybe_empty_cache(backend)
@@ -192,6 +195,7 @@ def _run_batched_h0(n_trials, chunk_size, backend, m, K, M, P, tau_shape, tau_sc
 
 def _run_batched_h1(snr_db, alphas, n_trials_h1, chunk_size, backend,
                     m, K, M, P, tau_shape, tau_scale, seed, thresholds):
+    dev = Device.from_str(backend)
     dets = _build_detectors(m, M, P, backend)
     n_snr = len(snr_db)
     det_names = list(thresholds.keys())
@@ -214,8 +218,8 @@ def _run_batched_h1(snr_db, alphas, n_trials_h1, chunk_size, backend,
                                                    seed=seed + c + i * 100000)
                 xsec = sim.generate_secondary_data(n, K, m, M, tau_shape, tau_scale,
                                                    seed=seed + 10000 + c + i * 100000)
-                cs = smc.run_detectors(get_data_on_device(x, backend), dets,
-                                       X_secondary=get_data_on_device(xsec, backend))
+                cs = smc.run_detectors(to_device(x, dev), dets,
+                                       X_secondary=to_device(xsec, dev))
                 for name, s in cs.items():
                     stats_h1[name].append(s)
                 maybe_empty_cache(backend)

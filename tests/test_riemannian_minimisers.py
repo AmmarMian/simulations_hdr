@@ -14,7 +14,7 @@ from hdrlib.core.estimation import (
     minimize_tyler_euclidean,
     frechet_mean_affine_invariant,
 )
-from hdrlib.core.backend import to_numpy
+from hdrlib.core.devices import to_numpy
 from hdrlib.core.manifolds import HermitianPositiveDefinite
 
 

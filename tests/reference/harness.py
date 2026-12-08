@@ -26,7 +26,7 @@ Writing a case
     @case("estimation.scm")
     def _(backend):
         X = rng(0).standard_normal((4, 30, 5))
-        return {"cov": SCMEstimator(backend_name=backend).fit(put(X, backend))}
+        return {"cov": SCMEstimator().compute(put(X, backend))}
 
 * Return a dict of arrays (any backend, any shape) or of Python scalars.
   Nested dicts/tuples are flattened to ``a/b/0`` keys.
@@ -141,23 +141,6 @@ def put(x, backend: str):
 # Backends with no references of their own, checked against another's.
 # array-api-strict computes in float64 like numpy, so numpy's references apply.
 REFERENCE_FOR = {"array-api-strict": "numpy"}
-
-# Case-name prefixes whose code has been migrated to the standard, and which
-# must therefore also pass on array-api-strict against numpy's references.
-# Each migration step adds its prefixes here; at the end it covers everything.
-STRICT_READY: tuple[str, ...] = (
-    "core.manifolds",
-    "core.elliptical",
-    "core.estimation",
-    "core.simulation",
-    "core.detection",
-    "sar.",
-    "sonar.",
-    "learning.",
-    "tiling.",
-    "smoke.scm",
-)
-
 
 def available_backends() -> list[str]:
     out = ["numpy", "torch-cpu"]

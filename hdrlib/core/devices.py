@@ -249,8 +249,8 @@ def to_device(x, dev: DeviceLike):
 
 # ── Random numbers ────────────────────────────────────────────────────────────
 # Each library's own generator, so data can be drawn on the device without a
-# host round trip. The streams are those of hdrlib.core.backend.sample_* and
-# must stay so: the reference outputs depend on them.
+# host round trip. The streams are those of the former backend.sample_* and
+# must stay so: the reference outputs (core.devices.*) freeze them.
 
 
 def standard_normal(shape, dev: DeviceLike, seed: Optional[int] = None):

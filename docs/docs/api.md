@@ -15,14 +15,33 @@
   </div>
   <div class="api-index">
 
-  <a class="api-card" href="core/backend/">
+  <a class="api-card" href="core/xp/">
     <div class="api-card-head">
-      <span class="api-mod">core.backend</span>
+      <span class="api-mod">core.xp</span>
       <span class="api-badge">utility</span>
     </div>
     <div class="api-card-body">
-      <p class="api-desc">Hardware-agnostic dispatch layer. Detects and normalises NumPy,
-      CuPy, JAX, and PyTorch backends from a string or enum, and moves data between devices.</p>
+      <p class="api-desc">The array namespace: <code>array_namespace</code> from the data (Array API standard), plus what the standard lacks — <code>einsum</code> with a standard fallback, <code>batched_eigh</code>, <code>batched_inv</code>, <code>unfold2d</code>.</p>
+    </div>
+  </a>
+
+  <a class="api-card" href="core/devices/">
+    <div class="api-card-head">
+      <span class="api-mod">core.devices</span>
+      <span class="api-badge">utility</span>
+    </div>
+    <div class="api-card-body">
+      <p class="api-desc">Where data lives: <code>Device</code> from a <code>--backend</code> string, <code>to_device</code>, <code>to_numpy</code>, seeded RNG streams, free and peak memory per device.</p>
+    </div>
+  </a>
+
+  <a class="api-card" href="core/tiling/">
+    <div class="api-card-head">
+      <span class="api-mod">core.tiling</span>
+      <span class="api-badge">utility</span>
+    </div>
+    <div class="api-card-body">
+      <p class="api-desc">GPU memory management for images: <code>TiledImageProcessor</code> and <code>OnlineTiledImageProcessor</code> size tiles to the free memory, retry on out-of-memory with a finer grid, and stitch the maps.</p>
     </div>
   </a>
 
@@ -33,7 +52,7 @@
     </div>
     <div class="api-card-body">
       <p class="api-desc">Fixed-point M-estimators: Tyler, Huber, Student-t, SCM, and
-      natural-gradient scaled-Gaussian. Backend-agnostic; supports batched inputs.</p>
+      natural-gradient scaled-Gaussian. Run wherever their input lives; batched.</p>
     </div>
   </a>
 

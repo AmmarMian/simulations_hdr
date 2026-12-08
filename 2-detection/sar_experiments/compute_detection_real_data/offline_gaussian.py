@@ -19,8 +19,8 @@ from utils import (
     DetectionMapExporter,
     plot_glrt_map,
 )
-from hdrlib.core.backend import get_data_on_device, reset_peak_memory, peak_memory_bytes
-from hdrlib.core.hardware_ressources import ImageCPURessourceManager, ImageGPURessourceManager
+from hdrlib.core.devices import to_numpy, reset_peak_memory, peak_memory_bytes
+from hdrlib.core.tiling import TiledImageProcessor
 from hdrlib.core.logging_config import setup_logging, log_arguments
 
 
@@ -46,30 +46,31 @@ if __name__ == "__main__":
 
     logger.info("Starting Gaussian GLRT detection...")
 
-    manager = (ImageGPURessourceManager if cfg.is_gpu else ImageCPURessourceManager)(
-        image_data=sits_data,
+    processor = TiledImageProcessor(
+        sits_data,
         window_size=args.window_size,
         stride=1,
-        process_one_split=GaussianGLRT(cfg.backend).compute,
+        fn=GaussianGLRT().compute,
+        device=cfg.device,
         splitting=cfg.splitting,
-        backend=cfg.backend,
+        output="host",
         verbose=0 if args.quiet else 1,
     )
 
-    reset_peak_memory(cfg.backend)
+    reset_peak_memory(cfg.device)
     t0 = perf_counter()
-    results = manager.process_all_data()
+    results = processor.run()
     elapsed = perf_counter() - t0
 
     logger.info(f"Detection completed in {elapsed:.2f}s.")
 
-    results_np = get_data_on_device(results, "numpy")
+    results_np = to_numpy(results)
     exporter.save(results_np, f"gaussian_{args.backend}", elapsed, title="Gaussian GLRT")
     if args.show_interactive:
         plot_glrt_map(results_np, "Gaussian GLRT")
 
     if args.report_memory and cfg.is_gpu:
-        mem = peak_memory_bytes(cfg.backend)
+        mem = peak_memory_bytes(cfg.device)
         if mem is not None:
             print(f"PEAK_GPU_MEMORY_BYTES={mem}")
 

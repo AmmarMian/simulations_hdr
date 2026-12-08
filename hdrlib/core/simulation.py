@@ -3,7 +3,7 @@
 #
 # Data is always generated in numpy so generation is decoupled from the
 # compute backend.  Callers move the result to the desired device afterwards
-# via get_data_on_device().
+# with hdrlib.core.devices.to_device().
 
 from __future__ import annotations
 

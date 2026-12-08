@@ -39,7 +39,7 @@ from rich.progress import (
 )
 
 if TYPE_CHECKING:
-    from .backend import Array
+    from .xp import Array
 
 logger = logging.getLogger(__name__)
 

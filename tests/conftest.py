@@ -6,7 +6,7 @@ import pytest
 import numpy as np
 import torch
 
-from hdrlib.core.backend import to_numpy  # noqa: E402
+from hdrlib.core.devices import to_numpy  # noqa: E402
 
 
 # ── Backend availability predicates ───────────────────────────────────────────
