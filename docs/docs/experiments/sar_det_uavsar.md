@@ -28,6 +28,13 @@ bash 2-detection/sar_experiments/compute_detection_real_data/uavsar_maps.sh
   <span class="mn-date">8727b4a · 2026-12-09</span>
 </span>
 <span class="marginnote">
+  <span class="mn-label">Run · serie-uavsar</span>
+  <code>--scene SDelta_28518_02 seg. 1</code><br>
+  <code>--dates 12/68</code><br>
+  <code>--norm centile 99, gamma 0,7</code><br>
+  <span class="mn-date">8727b4a · 2026-12-09</span>
+</span>
+<span class="marginnote">
   <span class="mn-label">Run · enligne-uavsar</span>
   <code>--window-size 7</code><br>
   <code>--wavelet</code><br>
@@ -35,16 +42,9 @@ bash 2-detection/sar_experiments/compute_detection_real_data/uavsar_maps.sh
   <code>--wavelet-L 2</code><br>
   <code>--iter-max 10</code><br>
   <code>--scene SDelta_28518_02 seg. 1, l.150-350 c.300-500</code><br>
-  <code>--dates 68 x 1, 5 (palindrome)</code><br>
+  <code>--dates 68 x 1, 5, 10 (palindrome)</code><br>
   <code>--iter-max-h1 30</code><br>
   <code>--backend torch-cuda</code><br>
-  <span class="mn-date">8727b4a · 2026-12-09</span>
-</span>
-<span class="marginnote">
-  <span class="mn-label">Run · serie-uavsar</span>
-  <code>--scene SDelta_28518_02 seg. 1</code><br>
-  <code>--dates 12/68</code><br>
-  <code>--norm centile 99, gamma 0,7</code><br>
   <span class="mn-date">8727b4a · 2026-12-09</span>
 </span>
 
@@ -131,6 +131,14 @@ bash 2-detection/sar_experiments/compute_detection_real_data/uavsar_maps.sh
 commit 8727b4a · 2026-12-09</div>
 </details>
 <details class="exp-params" open>
+<summary>parameters · serie-uavsar</summary>
+<div class="exp-log-text">--scene SDelta_28518_02 seg. 1
+--dates 12/68
+--norm centile 99, gamma 0,7
+
+commit 8727b4a · 2026-12-09</div>
+</details>
+<details class="exp-params" open>
 <summary>parameters · enligne-uavsar</summary>
 <div class="exp-log-text">--window-size 7
 --wavelet
@@ -138,17 +146,9 @@ commit 8727b4a · 2026-12-09</div>
 --wavelet-L 2
 --iter-max 10
 --scene SDelta_28518_02 seg. 1, l.150-350 c.300-500
---dates 68 x 1, 5 (palindrome)
+--dates 68 x 1, 5, 10 (palindrome)
 --iter-max-h1 30
 --backend torch-cuda
-
-commit 8727b4a · 2026-12-09</div>
-</details>
-<details class="exp-params" open>
-<summary>parameters · serie-uavsar</summary>
-<div class="exp-log-text">--scene SDelta_28518_02 seg. 1
---dates 12/68
---norm centile 99, gamma 0,7
 
 commit 8727b4a · 2026-12-09</div>
 </details>
@@ -167,6 +167,14 @@ commit 8727b4a · 2026-12-09</div>
 commit 8727b4a · 2026-12-09</div>
 </details>
 <details class="exp-params" open>
+<summary>parameters · serie-uavsar</summary>
+<div class="exp-log-text">--scene SDelta_28518_02 seg. 1
+--dates 12/68
+--norm centile 99, gamma 0,7
+
+commit 8727b4a · 2026-12-09</div>
+</details>
+<details class="exp-params" open>
 <summary>parameters · enligne-uavsar</summary>
 <div class="exp-log-text">--window-size 7
 --wavelet
@@ -174,17 +182,9 @@ commit 8727b4a · 2026-12-09</div>
 --wavelet-L 2
 --iter-max 10
 --scene SDelta_28518_02 seg. 1, l.150-350 c.300-500
---dates 68 x 1, 5 (palindrome)
+--dates 68 x 1, 5, 10 (palindrome)
 --iter-max-h1 30
 --backend torch-cuda
-
-commit 8727b4a · 2026-12-09</div>
-</details>
-<details class="exp-params" open>
-<summary>parameters · serie-uavsar</summary>
-<div class="exp-log-text">--scene SDelta_28518_02 seg. 1
---dates 12/68
---norm centile 99, gamma 0,7
 
 commit 8727b4a · 2026-12-09</div>
 </details>

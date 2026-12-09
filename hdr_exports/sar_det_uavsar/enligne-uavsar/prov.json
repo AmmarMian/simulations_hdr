@@ -8,7 +8,7 @@
     "wavelet_L": 2,
     "iter_max": 10,
     "scene": "SDelta_28518_02 seg. 1, l.150-350 c.300-500",
-    "dates": "68 x 1, 5 (palindrome)",
+    "dates": "68 x 1, 5, 10 (palindrome)",
     "iter_max_h1": 30,
     "backend": "torch-cuda"
   },
@@ -21,7 +21,6 @@
     "run_date": "2026-12-09",
     "run_month": "2026-12",
     "seed": "deterministic",
-    "embed_npy": false,
-    "registered_at": "2026-12-09T17:00:00Z"
+    "embed_npy": false
   }
 }
