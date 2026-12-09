@@ -57,8 +57,7 @@ from hdrlib.learning.hyperspectral import (
 )
 
 
-METHODS = ("SCM", "LW", "LW-NL", "RMT")
-SCORES = ("OA", "AA", "kappa")
+from mdm_figure import METHODS, draw
 
 
 def _list(text, kind=str):
@@ -151,45 +150,6 @@ def run_scene(scene, args, progress, results, maps):
     maps[f"{scene}|truth"] = truth.astype(np.uint8)
 
 
-def draw(results, args):
-    """OA, AA and kappa against n: one row per scene, one column per score."""
-    scenes = args.scenes
-    figure, axes = plt.subplots(
-        len(scenes), len(SCORES), figsize=(7.0, 2.3 * len(scenes)),
-        squeeze=False,
-    )
-    styles = {"method": "-", "mean": "--"}
-    colours = dict(zip(METHODS, plt.rcParams["axes.prop_cycle"].by_key()["color"]))
-    for row, scene in enumerate(scenes):
-        for column, score in enumerate(SCORES):
-            axis = axes[row, column]
-            for method in args.methods:
-                for protocol in args.protocols:
-                    points = sorted(
-                        (r["n_train"], r[score]) for r in results
-                        if r["scene"] == scene and r["method"] == method
-                        and r["protocol"] == protocol
-                    )
-                    if not points:
-                        continue
-                    x, y = zip(*points)
-                    # Only the first panel is labelled: matplot2tikz emits one
-                    # legend entry per labelled artist and per axis.
-                    label = (f"{method} ({protocol})"
-                             if row == 0 and column == 0 else None)
-                    axis.plot(x, y, styles[protocol], marker="o", markersize=3,
-                              color=colours.get(method), label=label)
-            axis.set_xlabel(r"pixels d'apprentissage par classe $n$")
-            axis.set_title(f"{scene} — {score}", fontsize=8)
-            axis.grid(True, alpha=0.3)
-    axes[0, 0].legend(
-        loc="upper left", bbox_to_anchor=(0.0, -0.35),
-        ncol=4, frameon=False, fontsize=7,
-    )
-    figure.tight_layout()
-    return figure
-
-
 def main():
     parser = make_mc_parser(
         "Minimum-distance-to-mean classification of the WHU-Hi scenes on their "
@@ -238,7 +198,7 @@ def main():
         for scene in args.scenes:
             run_scene(scene, args, progress, results, maps)
 
-    figure = draw(results, args)
+    figure = draw(results, args.scenes, args.methods, args.protocols)
     if args.export:
         np.savez_compressed(
             os.path.join(args.storage_path, "maps.npz"),

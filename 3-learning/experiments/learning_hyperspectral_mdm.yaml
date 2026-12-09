@@ -14,6 +14,11 @@ params:
   n_features: 5
   window_size: 5
 actions:
+  - plot:
+      name: plot
+      executable: 3-learning/hyperspectral-rmt/action_plot_mdm.py
+      executable_command: uv run python
+      description: Redraw the MDM figure (mdm.pdf, mdm.tex) from scores.json
   - register:
       name: register
       executable: register_latex.py
