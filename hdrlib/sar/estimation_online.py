@@ -338,6 +338,7 @@ class OnlineKroneckerEstimator:
         max_exp_tau: float = 3.0,
         step_rule: str = "armijo",
         init_mode: str = "mm",
+        fixed_texture: bool = False,
     ):
         if step_rule not in ("armijo", "fixed"):
             raise ValueError(f"step_rule must be 'armijo' or 'fixed', got {step_rule!r}")
@@ -348,6 +349,10 @@ class OnlineKroneckerEstimator:
         self.n_samples = n_samples
         self.step_rule = step_rule
         self.init_mode = init_mode
+        # Diagnostic only: hold every texture at 1 and move (A, B) alone. Under
+        # Gaussian data this is the true texture, so it isolates what the free
+        # texture estimate costs the recursive estimator at small T.
+        self.fixed_texture = fixed_texture
         if alpha_0 is None:
             alpha_0 = 1.0 if step_rule == "fixed" else 0.1
         self.alpha_0 = alpha_0
@@ -403,6 +408,8 @@ class OnlineKroneckerEstimator:
                     tol=self.tol, iter_max=self.iter_max,
                 )
                 self.tau = tau_flat[..., None]  # (..., N, 1)
+                if self.fixed_texture:
+                    self.tau = xp.ones_like(self.tau)
                 self._t = 1
                 return self.A, self.B, self.tau
 
@@ -411,6 +418,8 @@ class OnlineKroneckerEstimator:
             self._manifold,
             self.a, self.b,
         )
+        if self.fixed_texture:
+            r_tau = xp.zeros_like(r_tau)
         alpha_t = self.alpha_0 / self._t
         if self.step_rule == "fixed":
             tau_v = self.tau[..., 0]

@@ -84,6 +84,7 @@ def _build_detectors(a, b, cfg):
             h0_alpha_0=cfg["alpha_0"], iter_max=cfg["iter_max"], tol=cfg["tol"])),
         "K-SG-O": ("online", OnlineKroneckerDetector(
             a, b, h0_step_rule=cfg["step_rule"], h0_init_mode=cfg["init_mode"],
+            h0_fixed_texture=cfg.get("h0_fixed_texture", False),
             h0_alpha_0=cfg["alpha_0"], iter_max=cfg["iter_max"], tol=cfg["tol"])),
     }
     if cfg["with_gaussian"]:
@@ -201,6 +202,10 @@ def main():
         help="Step of the recursive estimators (default 'fixed', the schedule of eq. 19).")
     parser.add_argument("--init-mode", type=str, default="mm", choices=["mm", "identity"],
         help="Initialisation of the recursive Kronecker estimator (default 'mm').")
+    parser.add_argument("--h0-fixed-texture", action="store_true",
+        help="Diagnostic: the recursive Kronecker estimator holds every H0 texture "
+             "at 1 instead of estimating it. Only meaningful with --texture gaussian, "
+             "where 1 is the true texture.")
     parser.add_argument("--alpha-0", type=float, default=1.0, help="Initial step (default 1.0).")
     parser.add_argument("--iter-max", type=int, default=30, help="Max fixed-point / MM iterations.")
     parser.add_argument("--tol", type=float, default=1e-4, help="Convergence tolerance.")
@@ -241,6 +246,7 @@ def main():
                       if args.detectors else None),
         "step_rule": args.step_rule,
         "init_mode": args.init_mode,
+        "h0_fixed_texture": args.h0_fixed_texture,
         "alpha_0": args.alpha_0,
         "iter_max": args.iter_max,
         "tol": args.tol,

@@ -384,11 +384,13 @@ class OnlineKroneckerDetector(OnlineDetector):
         tol: float = 1e-4,
         h0_step_rule: str = "armijo",
         h0_init_mode: str = "mm",
+        h0_fixed_texture: bool = False,
     ):
         self.a = a
         self.b = b
         self.h0_step_rule = h0_step_rule
         self.h0_init_mode = h0_init_mode
+        self.h0_fixed_texture = h0_fixed_texture
         self.h0_alpha_0 = h0_alpha_0
         self.h0_max_backtracks = h0_max_backtracks
         self.iter_max = iter_max
@@ -416,6 +418,7 @@ class OnlineKroneckerDetector(OnlineDetector):
             alpha_0=self.h0_alpha_0,
             step_rule=self.h0_step_rule,
             init_mode=self.h0_init_mode,
+            fixed_texture=self.h0_fixed_texture,
             armijo_max_backtracks=self.h0_max_backtracks,
             iter_max=self.iter_max,
             tol=self.tol,
