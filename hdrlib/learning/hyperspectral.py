@@ -75,6 +75,25 @@ SCENES = {
     },
 }
 
+# WHU-Hi (Wuhan University, RSIDEA; Zhong et al., Remote Sens. Environ. 2020):
+# three UAV scenes at 0.04-0.46 m, 270-274 bands, with ground truth on most of
+# the image, which is what makes them more reliable than Indian Pines for
+# scoring a segmentation. The data are shared on request and may not be
+# redistributed, so there is no URL: unzip the "Tiff_format" archive into
+# <data_path>/whuhi/. The TIFFs are band-first, (bands, rows, columns).
+_WHUHI = "whuhi/Tiff_format/WHU-Hi-{0}/WHU-Hi-{0}"
+for _key, _name, _n in (("longkou", "LongKou", 9), ("hanchuan", "HanChuan", 16),
+                        ("honghu", "HongHu", 22)):
+    SCENES[f"whuhi-{_key}"] = {
+        "urls": {},
+        "format": "tiff",
+        "cube": (_WHUHI.format(_name) + ".tif", None),
+        "labels": (_WHUHI.format(_name) + "_gt.tif", None),
+        # Official per-class training/test masks, Train{n}.tif / Test{n}.tif.
+        "splits": "whuhi/Tiff_format/WHU-Hi-{0}/Training samples and test samples".format(_name),
+        "n_classes": _n,
+    }
+
 
 def download_scene(name: str, data_path: Union[str, Path], raw: bool = False) -> Path:
     """Fetch a scene's ``.mat`` files if they are not there already.
@@ -99,6 +118,15 @@ def download_scene(name: str, data_path: Union[str, Path], raw: bool = False) ->
     scene = SCENES[name]
     data_path = Path(data_path).expanduser()
     data_path.mkdir(parents=True, exist_ok=True)
+    if scene.get("format") == "tiff":
+        missing = [f for f, _ in (scene["cube"], scene["labels"])
+                   if not (data_path / f).exists()]
+        if missing:
+            raise FileNotFoundError(
+                f"{name} is not downloadable (shared on request, no "
+                f"redistribution). Unzip the WHU-Hi Tiff_format archive into "
+                f"{data_path / 'whuhi'}; missing: {missing}")
+        return data_path
 
     wanted = {scene["cube"][0], scene["labels"][0]}
     if raw:
@@ -142,6 +170,12 @@ def read_scene(
 
     scene = SCENES[name]
     data_path = Path(data_path).expanduser()
+    if scene.get("format") == "tiff":
+        import tifffile  # local: only the WHU-Hi scenes need it
+        cube = tifffile.imread(data_path / scene["cube"][0])
+        cube = np.ascontiguousarray(np.moveaxis(cube, 0, -1), dtype=np.float64)
+        labels = tifffile.imread(data_path / scene["labels"][0]).astype(np.int64)
+        return cube, labels, scene["n_classes"]
     cube_file, cube_key = scene["cube"] if corrected else scene["cube_raw"]
     labels_file, labels_key = scene["labels"]
 

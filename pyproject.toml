@@ -25,6 +25,7 @@ dependencies = [
     # 2.15 is the first release with complex64 linalg on MPS (slogdet, solve,
     # cholesky, eigh, norm); linalg.inv is still missing and backend.batched_inv
     # covers it.
+    "tifffile>=2026.11.26",
     "torch>=2.15.0",
 ]
 

@@ -88,7 +88,7 @@ def main():
     add_mc_base_args(parser)
     parser.add_argument(
         "--scene", type=str, default="salinas",
-        help="Scene to segment: indianpines or salinas.",
+        help="Scene to segment: indianpines, salinas, whuhi-longkou, whuhi-hanchuan or whuhi-honghu.",
     )
     parser.add_argument(
         "--data_path", type=str, default="data/hyperspectral",
