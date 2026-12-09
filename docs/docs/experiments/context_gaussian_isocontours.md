@@ -19,7 +19,7 @@ uv run python 1-context/probability_densities/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · gaussisocontours</span>
   <code>--n_samples 50</code><br>
   <code>--rho 0.8</code><br>
   <code>--condition 50.0</code><br>
@@ -276,7 +276,7 @@ uv run python 1-context/probability_densities/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_gaussian_isocontours.json" data-title="context_gaussian_isocontours"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · gaussisocontours</summary>
 <div class="exp-log-text">--n_samples 50
 --rho 0.8
 --condition 50.0

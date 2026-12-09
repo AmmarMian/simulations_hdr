@@ -19,7 +19,7 @@ uv run python 1-context/complex_circularity/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · circularity</span>
   <code>--rho 0.0 0.5 0.5 0.9</code><br>
   <code>--phase 0.0 0.0 0.3333 0.3333</code><br>
   <code>--gamma 1.0</code><br>
@@ -352,7 +352,7 @@ uv run python 1-context/complex_circularity/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_complex_circularity.json" data-title="context_complex_circularity"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · circularity</summary>
 <div class="exp-log-text">--rho 0.0 0.5 0.5 0.9
 --phase 0.0 0.0 0.3333 0.3333
 --gamma 1.0

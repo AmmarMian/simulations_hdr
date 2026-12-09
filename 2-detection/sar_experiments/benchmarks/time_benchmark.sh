@@ -6,11 +6,12 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DATA="${SCRIPT_DIR}/../../data/SAR/Scene_1.npy"
+# Scene 1 (2360x600, 4 dates) ; SAR_BENCH_DATA pour un recadrage (run du 2026-12-09 : 1200 premieres lignes, scene1_crop1200.npy).
+DATA="${SAR_BENCH_DATA:-${SCRIPT_DIR}/../../data/SAR/scene1.npy}"
 WINDOW_SIZE=7
 RESULTS_DIR="${SCRIPT_DIR}/benchmark_results"
 RUNS=10
-WARMUP=2
+WARMUP=5
 
 # Parse --storage_path / --storage-path from CLI args (qanat passes this).
 while [[ $# -gt 0 ]]; do
@@ -45,35 +46,35 @@ run_benchmark() {
 
 # ---- CPU benchmarks ----------------------------------------------------------
 run_benchmark "cpu_gaussian_no_wavelet" \
-  "uv run ${SCRIPT_GAUSSIAN} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cpu --quiet"
+  "uv run ${SCRIPT_GAUSSIAN} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cpu --no-export --quiet"
 
 run_benchmark "cpu_gaussian_wavelet" \
-  "uv run ${SCRIPT_GAUSSIAN} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cpu --wavelet --quiet"
+  "uv run ${SCRIPT_GAUSSIAN} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cpu --wavelet --no-export --quiet"
 
 run_benchmark "cpu_dcg_no_wavelet" \
-  "uv run ${SCRIPT_DCG} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cpu --iteration-chunk 512 --quiet"
+  "uv run ${SCRIPT_DCG} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cpu --iteration-chunk 512 --no-export --quiet"
 
 run_benchmark "cpu_dcg_wavelet" \
-  "uv run ${SCRIPT_DCG} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cpu --wavelet --iteration-chunk 512 --quiet"
+  "uv run ${SCRIPT_DCG} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cpu --wavelet --iteration-chunk 512 --no-export --quiet"
 
 run_benchmark "cpu_kronecker_wavelet" \
-  "uv run ${SCRIPT_KRONECKER} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cpu --wavelet --quiet"
+  "uv run ${SCRIPT_KRONECKER} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cpu --wavelet --no-export --quiet"
 
 # ---- GPU benchmarks ----------------------------------------------------------
 run_benchmark "gpu_gaussian_no_wavelet" \
-  "uv run ${SCRIPT_GAUSSIAN} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cuda --splitting (1,1) --quiet"
+  "uv run ${SCRIPT_GAUSSIAN} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cuda --splitting '(1,1)' --no-export --quiet"
 
 run_benchmark "gpu_gaussian_wavelet" \
-  "uv run ${SCRIPT_GAUSSIAN} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cuda --wavelet --splitting (1,1) --quiet"
+  "uv run ${SCRIPT_GAUSSIAN} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cuda --wavelet --splitting '(1,1)' --no-export --quiet"
 
 run_benchmark "gpu_dcg_no_wavelet" \
-  "uv run ${SCRIPT_DCG} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cuda --splitting (3,3) --iteration-chunk 512 --quiet"
+  "uv run ${SCRIPT_DCG} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cuda --splitting '(3,3)' --iteration-chunk 512 --no-export --quiet"
 
 run_benchmark "gpu_dcg_wavelet" \
-  "uv run ${SCRIPT_DCG} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cuda --wavelet --splitting (6,6) --iteration-chunk 512 --quiet"
+  "uv run ${SCRIPT_DCG} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cuda --wavelet --splitting '(6,6)' --iteration-chunk 512 --no-export --quiet"
 
 run_benchmark "gpu_kronecker_wavelet" \
-  "uv run ${SCRIPT_KRONECKER} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cuda --wavelet --splitting (6,6) --quiet"
+  "uv run ${SCRIPT_KRONECKER} --data-path ${DATA} --window-size ${WINDOW_SIZE} --backend torch-cuda --wavelet --splitting '(6,6)' --no-export --quiet"
 
 echo ""
 echo "All benchmarks done. Aggregating results and generating chart..."

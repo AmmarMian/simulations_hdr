@@ -1,0 +1,4 @@
+rep T det rho
+1 68 dcg 0.898
+1 68 kronecker 0.946
+5 340 kronecker 0.973

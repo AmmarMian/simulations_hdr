@@ -8,7 +8,7 @@
 
 # sar_bench_time
 
-Time benchmark for offline Gaussian and DCG GLRT detectors (CPU + GPU)
+Time benchmark for offline Gaussian, DCG and Kronecker GLRT detectors (CPU + GPU), hyperfine 10 runs after 5 warm-up
 
 **Tags:** `benchmark`  `time`  `SAR`
 
@@ -18,11 +18,24 @@ Time benchmark for offline Gaussian and DCG GLRT detectors (CPU + GPU)
 bash 2-detection/sar_experiments/benchmarks/time_benchmark.sh
 ```
 
+<span class="marginnote">
+  <span class="mn-label">Run · benchmark-sar</span>
+  <code>--scene scene1 1200x600</code><br>
+  <code>--dates 4</code><br>
+  <code>--window 7x7</code><br>
+  <code>--runs 10</code><br>
+  <code>--warmup 5</code><br>
+  <code>--cpu 28 coeurs (torch-cpu)</code><br>
+  <code>--gpu RTX 4000 Ada (torch-cuda)</code><br>
+  <span class="mn-date">8727b4a · 2026-12-09</span>
+</span>
+
+
 <div class="src-bar">
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/2-detection/sar_experiments/benchmarks/time_benchmark.sh" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">174 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">175 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">2-detection/sar_experiments/benchmarks/time_benchmark.sh</p>
 <div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env bash</span>
@@ -33,11 +46,12 @@ bash 2-detection/sar_experiments/benchmarks/time_benchmark.sh
 <span class="nb">set</span> <span class="o">-</span><span class="n">euo</span> <span class="n">pipefail</span>
 
 <span class="n">SCRIPT_DIR</span><span class="o">=</span><span class="s2">&quot;$(cd &quot;</span><span class="err">$</span><span class="p">(</span><span class="n">dirname</span> <span class="s2">&quot;$</span><span class="si">{BASH_SOURCE[0]}</span><span class="s2">&quot;</span><span class="p">)</span><span class="s2">&quot; &amp;&amp; pwd)&quot;</span>
-<span class="n">DATA</span><span class="o">=</span><span class="s2">&quot;$</span><span class="si">{SCRIPT_DIR}</span><span class="s2">/../../data/SAR/Scene_1.npy&quot;</span>
+<span class="c1"># Scene 1 (2360x600, 4 dates) ; SAR_BENCH_DATA pour un recadrage (run du 2026-12-09 : 1200 premieres lignes, scene1_crop1200.npy).</span>
+<span class="n">DATA</span><span class="o">=</span><span class="s2">&quot;${SAR_BENCH_DATA:-$</span><span class="si">{SCRIPT_DIR}</span><span class="s2">/../../data/SAR/scene1.npy}&quot;</span>
 <span class="n">WINDOW_SIZE</span><span class="o">=</span><span class="mi">7</span>
 <span class="n">RESULTS_DIR</span><span class="o">=</span><span class="s2">&quot;$</span><span class="si">{SCRIPT_DIR}</span><span class="s2">/benchmark_results&quot;</span>
 <span class="n">RUNS</span><span class="o">=</span><span class="mi">10</span>
-<span class="n">WARMUP</span><span class="o">=</span><span class="mi">2</span>
+<span class="n">WARMUP</span><span class="o">=</span><span class="mi">5</span>
 
 <span class="c1"># Parse --storage_path / --storage-path from CLI args (qanat passes this).</span>
 <span class="k">while</span> <span class="p">[[</span> <span class="err">$</span><span class="c1"># -gt 0 ]]; do</span>
@@ -72,35 +86,35 @@ bash 2-detection/sar_experiments/benchmarks/time_benchmark.sh
 
 <span class="c1"># ---- CPU benchmarks ----------------------------------------------------------</span>
 <span class="n">run_benchmark</span> <span class="s2">&quot;cpu_gaussian_no_wavelet&quot;</span> \
-  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_GAUSSIAN}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cpu --quiet&quot;</span>
+  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_GAUSSIAN}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cpu --no-export --quiet&quot;</span>
 
 <span class="n">run_benchmark</span> <span class="s2">&quot;cpu_gaussian_wavelet&quot;</span> \
-  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_GAUSSIAN}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cpu --wavelet --quiet&quot;</span>
+  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_GAUSSIAN}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cpu --wavelet --no-export --quiet&quot;</span>
 
 <span class="n">run_benchmark</span> <span class="s2">&quot;cpu_dcg_no_wavelet&quot;</span> \
-  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_DCG}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cpu --iteration-chunk 512 --quiet&quot;</span>
+  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_DCG}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cpu --iteration-chunk 512 --no-export --quiet&quot;</span>
 
 <span class="n">run_benchmark</span> <span class="s2">&quot;cpu_dcg_wavelet&quot;</span> \
-  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_DCG}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cpu --wavelet --iteration-chunk 512 --quiet&quot;</span>
+  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_DCG}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cpu --wavelet --iteration-chunk 512 --no-export --quiet&quot;</span>
 
 <span class="n">run_benchmark</span> <span class="s2">&quot;cpu_kronecker_wavelet&quot;</span> \
-  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_KRONECKER}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cpu --wavelet --quiet&quot;</span>
+  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_KRONECKER}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cpu --wavelet --no-export --quiet&quot;</span>
 
 <span class="c1"># ---- GPU benchmarks ----------------------------------------------------------</span>
 <span class="n">run_benchmark</span> <span class="s2">&quot;gpu_gaussian_no_wavelet&quot;</span> \
-  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_GAUSSIAN}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cuda --splitting (1,1) --quiet&quot;</span>
+  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_GAUSSIAN}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cuda --splitting &#39;(1,1)&#39; --no-export --quiet&quot;</span>
 
 <span class="n">run_benchmark</span> <span class="s2">&quot;gpu_gaussian_wavelet&quot;</span> \
-  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_GAUSSIAN}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cuda --wavelet --splitting (1,1) --quiet&quot;</span>
+  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_GAUSSIAN}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cuda --wavelet --splitting &#39;(1,1)&#39; --no-export --quiet&quot;</span>
 
 <span class="n">run_benchmark</span> <span class="s2">&quot;gpu_dcg_no_wavelet&quot;</span> \
-  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_DCG}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cuda --splitting (3,3) --iteration-chunk 512 --quiet&quot;</span>
+  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_DCG}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cuda --splitting &#39;(3,3)&#39; --iteration-chunk 512 --no-export --quiet&quot;</span>
 
 <span class="n">run_benchmark</span> <span class="s2">&quot;gpu_dcg_wavelet&quot;</span> \
-  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_DCG}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cuda --wavelet --splitting (6,6) --iteration-chunk 512 --quiet&quot;</span>
+  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_DCG}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cuda --wavelet --splitting &#39;(6,6)&#39; --iteration-chunk 512 --no-export --quiet&quot;</span>
 
 <span class="n">run_benchmark</span> <span class="s2">&quot;gpu_kronecker_wavelet&quot;</span> \
-  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_KRONECKER}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cuda --wavelet --splitting (6,6) --quiet&quot;</span>
+  <span class="s2">&quot;uv run $</span><span class="si">{SCRIPT_KRONECKER}</span><span class="s2"> --data-path $</span><span class="si">{DATA}</span><span class="s2"> --window-size $</span><span class="si">{WINDOW_SIZE}</span><span class="s2"> --backend torch-cuda --wavelet --splitting &#39;(6,6)&#39; --no-export --quiet&quot;</span>
 
 <span class="n">echo</span> <span class="s2">&quot;&quot;</span>
 <span class="n">echo</span> <span class="s2">&quot;All benchmarks done. Aggregating results and generating chart...&quot;</span>

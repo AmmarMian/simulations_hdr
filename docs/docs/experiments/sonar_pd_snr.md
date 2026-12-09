@@ -19,7 +19,29 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pd_snr.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · pd-rsb-k</span>
+  <code>--n-trials 10000</code><br>
+  <code>--seed 42</code><br>
+  <code>--backend numpy</code><br>
+  <code>--m 64</code><br>
+  <code>--beta 0.0003</code><br>
+  <code>--rho1 0.4</code><br>
+  <code>--rho2 0.9</code><br>
+  <code>--theta1 45.0</code><br>
+  <code>--theta2 45.0</code><br>
+  <code>--k-dist k</code><br>
+  <code>--nu 0.5</code><br>
+  <code>--snr-min -25.0</code><br>
+  <code>--snr-max 5.0</code><br>
+  <code>--n-snr 56</code><br>
+  <code>--pfa 0.01</code><br>
+  <code>--n-trials-h0 10000</code><br>
+  <code>--n-trials-h1 2000</code><br>
+  <code>--chunk-size 200</code><br>
+  <span class="mn-date">a5d445d · 2026-12-07</span>
+</span>
+<span class="marginnote">
+  <span class="mn-label">Run · pd-rsb</span>
   <code>--n-trials 10000</code><br>
   <code>--seed 42</code><br>
   <code>--backend numpy</code><br>

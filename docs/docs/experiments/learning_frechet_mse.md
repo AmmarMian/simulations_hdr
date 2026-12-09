@@ -19,7 +19,7 @@ uv run python 3-learning/frechet_mse/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · mse</span>
   <code>--n-trials 100</code><br>
   <code>--seed 42</code><br>
   <code>--backend numpy</code><br>
@@ -529,7 +529,7 @@ uv run python 3-learning/frechet_mse/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/learning_frechet_mse.json" data-title="learning_frechet_mse"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · mse</summary>
 <div class="exp-log-text">--n-trials 100
 --seed 42
 --backend numpy

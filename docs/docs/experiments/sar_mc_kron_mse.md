@@ -19,7 +19,7 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_kron_mse_icrb.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · mse-icrb</span>
   <code>--n-trials 1000</code><br>
   <code>--seed 42</code><br>
   <code>--backend numpy</code><br>

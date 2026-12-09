@@ -284,14 +284,18 @@ DATA_DIR       = REPO_ROOT / "docs" / "docs" / "assets" / "data"
 
 @lru_cache(maxsize=1)
 def _provenance_by_experiment() -> dict:
-    """Map experiment name -> the run metadata recorded when a figure was staged.
+    """Map experiment name -> every run recorded when one of its figures was staged.
 
     register_latex.py already writes hdr_exports/<exp>/<fig>/prov.json for every
     figure staged for the dissertation, holding the git sha, the run date and
     the arguments the run was given. Unlike results/, hdr_exports/ is committed,
     so this is the one record of a run that is present in a fresh checkout.
+
+    An experiment often feeds several figures from different runs (Gaussian and
+    K clutter, offline and online maps...): each one is listed, keyed by the
+    figure id the dissertation cites, newest first.
     """
-    found = {}
+    found: dict[str, list] = {}
     for path in sorted(REPO_ROOT.glob("hdr_exports/*/*/prov.json")):
         try:
             data = json.loads(path.read_text())
@@ -299,27 +303,22 @@ def _provenance_by_experiment() -> dict:
             continue
         hdr = data.get("hdr", {})
         name = hdr.get("exp") or path.parent.parent.name
-        # Several figures of one experiment share a run; the newest wins so the
-        # panel does not depend on directory order.
-        stamp = hdr.get("registered_at", "")
-        if name not in found or stamp > found[name][0]:
-            found[name] = (stamp, {
-                "args": data.get("args", {}),
-                "git_sha": hdr.get("sha_short") or data.get("git_sha", ""),
-                "run_date": hdr.get("run_date", ""),
-            })
-    return {name: payload for name, (_, payload) in found.items()}
+        found.setdefault(name, []).append((hdr.get("registered_at", ""), {
+            "fig": hdr.get("id") or path.parent.name,
+            "args": data.get("args", {}),
+            "git_sha": hdr.get("sha_short") or data.get("git_sha", ""),
+            "run_date": hdr.get("run_date", ""),
+        }))
+    return {name: [r for _, r in sorted(recs, key=lambda x: x[0], reverse=True)]
+            for name, recs in found.items()}
 
 
-def _recorded_flags(name: str, params: list[dict]) -> tuple[list[str], str]:
-    """The run's arguments as command-line flags, and its "sha · date" stamp.
+def _recorded_flags(record: dict, params: list[dict]) -> tuple[list[str], str]:
+    """One run's arguments as command-line flags, and its "sha · date" stamp.
 
     Rendered from the recorded arguments rather than from the signature: a
     default is what the script would do, not what this figure was made with.
     """
-    record = _provenance_by_experiment().get(name)
-    if not record:
-        return [], ""
     flags = {}
     for arg in params:
         dest = arg.get("dest") or arg["names"][0].lstrip("-").replace("-", "_")
@@ -343,37 +342,47 @@ def _recorded_flags(name: str, params: list[dict]) -> tuple[list[str], str]:
     return shown_flags, stamp
 
 
+def _records(name: str) -> list[dict]:
+    return _provenance_by_experiment().get(name, [])
+
+
 def _render_parameters(name: str, params: list[dict]) -> str:
-    """Margin note beside the Run section: the run's command line, commit, date."""
-    shown, stamp = _recorded_flags(name, params)
-    if not shown:
-        return ""
-    rows = "".join(f'  <code>{html.escape(f)}</code><br>\n' for f in shown)
-    return (
-        '<span class="marginnote">\n'
-        '  <span class="mn-label">Run</span>\n'
-        f'{rows}'
-        + (f'  <span class="mn-date">{html.escape(stamp)}</span>\n' if stamp else "")
-        + '</span>\n'
-    )
+    """Margin note beside the Run section: each run's command line, commit, date."""
+    blocks = []
+    for record in _records(name):
+        shown, stamp = _recorded_flags(record, params)
+        if not shown:
+            continue
+        rows = "".join(f'  <code>{html.escape(f)}</code><br>\n' for f in shown)
+        blocks.append(
+            '<span class="marginnote">\n'
+            f'  <span class="mn-label">Run · {html.escape(record["fig"])}</span>\n'
+            f'{rows}'
+            + (f'  <span class="mn-date">{html.escape(stamp)}</span>\n' if stamp else "")
+            + '</span>\n'
+        )
+    return "".join(blocks)
 
 
 def _params_block(name: str, params: list[dict]) -> str:
-    """The same record inside each result card, so the parameters a figure was
+    """The same records inside each result card, so the parameters a figure was
     made with sit next to the figure on every screen width (the margin note is
     hidden on narrow ones)."""
-    shown, stamp = _recorded_flags(name, params)
-    if not shown:
-        return ""
-    body = html.escape("\n".join(shown))
-    if stamp:
-        body += "\n\n" + html.escape(f"commit {stamp}")
-    return (
-        '<details class="exp-params" open>\n'
-        '<summary>parameters</summary>\n'
-        f'<div class="exp-log-text">{body}</div>\n'
-        '</details>\n'
-    )
+    blocks = []
+    for record in _records(name):
+        shown, stamp = _recorded_flags(record, params)
+        if not shown:
+            continue
+        body = html.escape("\n".join(shown))
+        if stamp:
+            body += "\n\n" + html.escape(f"commit {stamp}")
+        blocks.append(
+            '<details class="exp-params" open>\n'
+            f'<summary>parameters · {html.escape(record["fig"])}</summary>\n'
+            f'<div class="exp-log-text">{body}</div>\n'
+            '</details>\n'
+        )
+    return "".join(blocks)
 
 
 LOG_MAX_CHARS = 20000

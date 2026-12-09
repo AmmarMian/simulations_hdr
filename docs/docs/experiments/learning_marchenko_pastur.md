@@ -19,7 +19,7 @@ uv run python 3-learning/marchenko_pastur/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · marchenko</span>
   <code>--n-trials 400</code><br>
   <code>--seed 42</code><br>
   <code>--backend numpy</code><br>
@@ -327,7 +327,7 @@ uv run python 3-learning/marchenko_pastur/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/learning_marchenko_pastur.json" data-title="learning_marchenko_pastur"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · marchenko</summary>
 <div class="exp-log-text">--n-trials 400
 --seed 42
 --backend numpy

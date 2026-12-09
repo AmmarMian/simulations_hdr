@@ -19,7 +19,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pd_angle.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · pd-angle</span>
   <code>--n-trials 1000</code><br>
   <code>--seed 42</code><br>
   <code>--backend numpy</code><br>

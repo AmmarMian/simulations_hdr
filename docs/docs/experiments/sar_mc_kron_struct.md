@@ -19,7 +19,7 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_kron_structure_vs_n.
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · structure-vs-n</span>
   <code>--n-trials 1000</code><br>
   <code>--seed 42</code><br>
   <code>--backend numpy</code><br>

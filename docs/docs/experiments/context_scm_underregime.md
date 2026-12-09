@@ -19,7 +19,7 @@ uv run python 1-context/scm_underregime/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · scmcond</span>
   <code>--N 30</code><br>
   <code>--n_trials 10000</code><br>
   <code>--seed 42</code><br>
@@ -250,7 +250,7 @@ uv run python 1-context/scm_underregime/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_scm_underregime.json" data-title="context_scm_underregime"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · scmcond</summary>
 <div class="exp-log-text">--N 30
 --n_trials 10000
 --seed 42

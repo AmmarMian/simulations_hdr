@@ -610,3 +610,60 @@ if not args.no_save:
                   axis_width=r"\\textwidth", axis_height="5cm")
 plt.show()
 """)
+
+_MC_FLS_PD_SNR_TEMPLATE = Template("""\
+#!/usr/bin/env python
+# Auto-generated — edit freely to restyle.
+# One panel per number N of secondary data, stacked. A detector whose
+# estimator is undefined at that N is stored as NaN and simply not drawn.
+from pathlib import Path
+import argparse
+import numpy as np
+import matplotlib.pyplot as plt
+
+$style_dict
+parser = argparse.ArgumentParser()
+parser.add_argument("--tikz", action="store_true")
+parser.add_argument("--no-save", action="store_true")
+args = parser.parse_args()
+
+# Dark theme on screen only, never on the path that writes the .tex.
+if not args.tikz:
+    import matplotlib as _mpl
+    _mpl.rcParams.update(_DARK_STYLE)
+
+here = Path(__file__).parent
+stem = $stem_repr
+title = $title_repr
+data = np.load(here / (stem + ".npz"), allow_pickle=True)
+snr_db = data["snr_db"]
+Ns = data["n_secondary"].tolist()[::-1]          # large N on top
+names = data["detector_names"].tolist()
+_STYLE = {"NMF-P5":      dict(color="#6b7280", linestyle=(0, (1, 1))),
+          "ANMF-P5-KT":  dict(color="#e0a050", linestyle="-"),
+          "ANMF-P5-TYL": dict(color="#e06b6b", linestyle="--"),
+          "ANMF-P1-TYL": dict(color="#5ca8d3", linestyle="-.")}
+
+fig, axes = plt.subplots(len(Ns), 1, figsize=(8, 4 * len(Ns)), squeeze=False)
+for ax, N in zip(axes[:, 0], Ns):
+    for name in names:
+        pd = data[f"pd_{name}_N{N}"]
+        if np.all(np.isnan(pd)):
+            continue
+        # label= on the last panel only: matplot2tikz gathers that axis' labels.
+        ax.plot(snr_db, pd, label=name if N == Ns[-1] else None, **_STYLE.get(name, {}))
+    ax.set_title(f"N = {N}")
+    ax.set_xlabel("SNR (dB)"); ax.set_ylabel("PD"); ax.set_ylim(-0.02, 1.02)
+axes[-1, 0].legend(loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=2, frameon=False)
+if not args.tikz:
+    fig.suptitle(title)
+fig.tight_layout()
+if not args.no_save:
+    out = here / (stem + "_pd_snr.pdf")
+    fig.savefig(out); print(f"Saved {out}")
+    if args.tikz:
+        from hdrlib.core.exporter import save_tikz
+        save_tikz(str(here / (stem + "_pd_snr.tex")),
+                  axis_width=r"\\textwidth", axis_height="5cm", vertical_sep="2cm")
+plt.show()
+""")

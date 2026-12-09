@@ -1,0 +1,26 @@
+{
+  "git_sha": "8727b4a*",
+  "script": "2-detection/sar_experiments/benchmarks/time_benchmark.sh",
+  "args": {
+    "scene": "scene1 1200x600",
+    "dates": 4,
+    "window": "7x7",
+    "runs": 10,
+    "warmup": 5,
+    "cpu": "28 coeurs (torch-cpu)",
+    "gpu": "RTX 4000 Ada (torch-cuda)"
+  },
+  "title": "Temps de calcul, détection de changements SAR",
+  "hdr": {
+    "id": "benchmark-sar",
+    "exp": "sar_bench_time",
+    "run_id": "20261209",
+    "commit_sha": "8727b4a*",
+    "sha_short": "8727b4a",
+    "run_date": "2026-12-09",
+    "run_month": "2026-12",
+    "seed": "deterministic",
+    "embed_npy": false,
+    "registered_at": "2026-12-09T17:00:00Z"
+  }
+}

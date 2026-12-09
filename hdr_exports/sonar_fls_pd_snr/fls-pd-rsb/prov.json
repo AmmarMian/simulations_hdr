@@ -1,0 +1,51 @@
+{
+  "git_sha": "8727b4a*",
+  "script": "/home/ammarmian/runs/simulations_hdr_fls/2-detection/sonar_experiments/mc_simulations/mc_fls_pd_snr.py",
+  "args": {
+    "n_trials": 10000,
+    "seed": 42,
+    "backend": "numpy",
+    "n_workers": null,
+    "export": true,
+    "export_path": "results/sonar_fls_pd_snr/run_20261209",
+    "show_interactive": false,
+    "m": 64,
+    "P": 5,
+    "rho_a": 0.1,
+    "rho_b": 0.6,
+    "b_phase_sign": -1,
+    "theta": 28.9,
+    "d_over_lambda": 0.55,
+    "n_secondary": [
+      128,
+      640
+    ],
+    "clutter": "k",
+    "nu": 0.5,
+    "snr_min": -40.0,
+    "snr_max": 0.0,
+    "n_snr": 41,
+    "pfa": 0.01,
+    "n_trials_h0": 10000,
+    "n_trials_h1": 2000,
+    "batch": 1,
+    "tol": 0.0001,
+    "iter_max": 100,
+    "inner_iter": 5,
+    "debug": false
+  },
+  "elapsed_s": 1831.782,
+  "title": "PD vs SNR \u2014 FLS multi-pings (m=64, P=5, k, PFA=0.01)",
+  "hdr": {
+    "id": "fls-pd-rsb",
+    "exp": "sonar_fls_pd_snr",
+    "run_id": "20261209",
+    "commit_sha": "73c2baa*",
+    "sha_short": "73c2baa",
+    "run_date": "2026-12-09",
+    "run_month": "2026-12",
+    "seed": "42",
+    "embed_npy": false,
+    "registered_at": "2026-12-09T12:30:55Z"
+  }
+}

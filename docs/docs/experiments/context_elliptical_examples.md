@@ -19,7 +19,7 @@ uv run python 1-context/elliptical_examples/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · ellipticaltails</span>
   <code>--distributions gaussian student k gengauss</code><br>
   <code>--n_samples 50</code><br>
   <code>--rho 0.8</code><br>
@@ -330,7 +330,7 @@ uv run python 1-context/elliptical_examples/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_elliptical_examples.json" data-title="context_elliptical_examples"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · ellipticaltails</summary>
 <div class="exp-log-text">--distributions gaussian student k gengauss
 --n_samples 50
 --rho 0.8

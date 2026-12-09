@@ -1,0 +1,21 @@
+{
+  "git_sha": "8727b4a",
+  "script": "scripts/sar_its.py",
+  "args": {
+    "scene": "SDelta_28518_02 seg. 1",
+    "dates": "12/68",
+    "norm": "centile 99, gamma 0,7"
+  },
+  "hdr": {
+    "id": "serie-uavsar",
+    "exp": "sar_det_uavsar",
+    "run_id": "20261209",
+    "commit_sha": "8727b4a",
+    "sha_short": "8727b4a",
+    "run_date": "2026-12-09",
+    "run_month": "2026-12",
+    "seed": "deterministic",
+    "embed_npy": false,
+    "registered_at": "2026-12-09T17:00:00Z"
+  }
+}

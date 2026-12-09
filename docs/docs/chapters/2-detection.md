@@ -86,7 +86,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-name">sar_bench_time</div>
 
 </div>
-<div class="exp-desc">Time benchmark for offline Gaussian and DCG GLRT detectors (CPU + GPU)</div>
+<div class="exp-desc">Time benchmark for offline Gaussian, DCG and Kronecker GLRT detectors (CPU + GPU), hyperfine 10 runs after 5 warm-up</div>
 <div class="exp-tags"><span class="exp-tag">benchmark</span><span class="exp-tag">time</span><span class="exp-tag">SAR</span></div>
 <div class="exp-run"><code>bash 2-detection/sar_experiments/benchmarks/time_benchmark.sh</code></div>
 <a class="exp-details-link" href="../../experiments/sar_bench_time/">Parameters &amp; details →</a>
@@ -162,6 +162,17 @@ themselves are covered by the ordinary test suite.
 <div class="exp-run"><code>uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py</code></div>
 <a class="exp-details-link" href="../../experiments/sar_det_on_kron/">Parameters &amp; details →</a>
 </div>
+
+<div class="exp-card">
+<div class="exp-card-head">
+<div class="exp-name">sar_det_uavsar</div>
+
+</div>
+<div class="exp-desc">Change-detection maps on the UAVSAR SDelta_28518_02 series — offline Gaussian vs robust GLRT on the full scene, and offline vs online (unstructured and Kronecker) on a 200x200 zone with the series replayed up to T=680</div>
+<div class="exp-tags"><span class="exp-tag">detection</span><span class="exp-tag">online</span><span class="exp-tag">kronecker</span><span class="exp-tag">real-data</span><span class="exp-tag">SAR</span></div>
+<div class="exp-run"><code>bash 2-detection/sar_experiments/compute_detection_real_data/uavsar_maps.sh</code></div>
+<a class="exp-details-link" href="../../experiments/sar_det_uavsar/">Parameters &amp; details →</a>
+</div>
 </div>
 </div>
 
@@ -217,6 +228,17 @@ themselves are covered by the ordinary test suite.
 <div class="exp-group">
 <h3 class="exp-group-heading">Sonar · Detection</h3>
 <div class="exp-grid">
+<div class="exp-card">
+<div class="exp-card-head">
+<div class="exp-name">sonar_fls_pd_snr</div>
+
+</div>
+<div class="exp-desc">MC detection probability vs SNR, multi-ping FLS (JOE26) — single-ping ANMF, multi-ping ANMF with unstructured Tyler and with the Kronecker+Toeplitz estimator, at several numbers of secondary data</div>
+<div class="exp-tags"><span class="exp-tag">sonar</span><span class="exp-tag">detection</span><span class="exp-tag">monte-carlo</span><span class="exp-tag">pd-snr</span><span class="exp-tag">kronecker</span></div>
+<div class="exp-run"><code>uv run python 2-detection/sonar_experiments/mc_simulations/mc_fls_pd_snr.py</code></div>
+<a class="exp-details-link" href="../../experiments/sonar_fls_pd_snr/">Parameters &amp; details →</a>
+</div>
+
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sonar_pd_angle</div>

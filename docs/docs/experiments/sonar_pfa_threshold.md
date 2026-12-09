@@ -19,7 +19,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pfa_threshold.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · seuil-pfa</span>
   <code>--n-trials 200</code><br>
   <code>--seed 42</code><br>
   <code>--backend numpy</code><br>

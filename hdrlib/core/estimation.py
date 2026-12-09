@@ -130,7 +130,10 @@ class SCMEstimator(Estimator):
             n_samples = X.shape[-2]
             mean = xp.sum(X, axis=-2, keepdims=True) / n_samples
             X = X - mean
-        return (1 / X.shape[-2]) * herm(X) @ X
+        # Rows are samples x_n^T, so sum_n x_n x_n^H is X^T conj(X). The former
+        # herm(X) @ X gave its conjugate -- harmless while the true covariance is
+        # real (the two-array sonar runs), wrong as soon as it is complex.
+        return (1 / X.shape[-2]) * X.mT @ xp.conj(X)
 
 
 # -----------------------------------------------------------------------
@@ -276,7 +279,10 @@ def _compute_covariance_update(
             "    temp shape: %s, any NaN: %s", temp.shape, xp.any(xp.isnan(temp))
         )
 
-    quadratic = einsum("...ij,...ji->...i", herm(temp), temp)
+    # x_n^H Sigma^{-1} x_n = ||Sigma^{-1/2} x_n||^2, column n of temp. Written as
+    # an elementwise sum: numpy's einsum "...ij,...ji->...i" on these transposed
+    # operands takes a slow path (6.5 s per call at p = 320, N = 640).
+    quadratic = xp.sum(xp.conj(temp) * temp, axis=-2)
     if log_debug:
         logger.debug(
             "    quadratic shape: %s, any NaN: %s",

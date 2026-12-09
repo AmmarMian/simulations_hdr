@@ -1,0 +1,12 @@
+name: sar_det_uavsar
+description: Change-detection maps on the UAVSAR SDelta_28518_02 series — offline Gaussian vs robust GLRT on the full scene, and offline vs online (unstructured and Kronecker) on a 200x200 zone with the series replayed up to T=680
+path: 2-detection/sar_experiments/compute_detection_real_data
+executable: 2-detection/sar_experiments/compute_detection_real_data/uavsar_maps.sh
+executable_command: bash
+tags:
+  - detection
+  - online
+  - kronecker
+  - real-data
+  - SAR
+group: "SAR · Real Data"

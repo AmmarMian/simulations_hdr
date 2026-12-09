@@ -19,7 +19,7 @@ uv run python 1-context/riemann_frobenius_rao/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · erreurrao</span>
   <code>--n_features 7</code><br>
   <code>--n_samples 9 10 12 14 18 25 40 70 120 200</code><br>
   <code>--n_trials 500</code><br>
@@ -358,7 +358,7 @@ uv run python 1-context/riemann_frobenius_rao/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_frobenius_rao.json" data-title="context_riemann_frobenius_rao"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · erreurrao</summary>
 <div class="exp-log-text">--n_features 7
 --n_samples 9 10 12 14 18 25 40 70 120 200
 --n_trials 500

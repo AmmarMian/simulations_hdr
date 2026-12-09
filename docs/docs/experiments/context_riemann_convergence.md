@@ -19,7 +19,7 @@ uv run python 1-context/riemann_convergence/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · convergence</span>
   <code>--n_features 10</code><br>
   <code>--n_samples 100</code><br>
   <code>--dof 3.0</code><br>
@@ -382,7 +382,7 @@ uv run python 1-context/riemann_convergence/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_convergence.json" data-title="context_riemann_convergence"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · convergence</summary>
 <div class="exp-log-text">--n_features 10
 --n_samples 100
 --dof 3.0

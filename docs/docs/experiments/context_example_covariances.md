@@ -19,7 +19,7 @@ uv run python 1-context/examples_covariances/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · covmatexamples</span>
   <code>--seed 42</code><br>
   <span class="mn-date">9bcab17 · 2026-07-02</span>
 </span>
@@ -144,7 +144,7 @@ uv run python 1-context/examples_covariances/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_example_covariances.json" data-title="context_example_covariances"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · covmatexamples</summary>
 <div class="exp-log-text">--seed 42
 
 commit 9bcab17 · 2026-07-02</div>

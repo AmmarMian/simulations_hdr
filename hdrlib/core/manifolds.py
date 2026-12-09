@@ -37,8 +37,14 @@ def _is_complex(X) -> bool:
 
 
 def _conjugate_by(Q, d):
-    """``Q diag(d) Q^H`` for eigenvectors ``Q`` and eigenvalue-like ``d``."""
-    return einsum("...ab,...bc,...cd->...ad", Q, diag_embed(d), herm(Q))
+    """``Q diag(d) Q^H`` for eigenvectors ``Q`` and eigenvalue-like ``d``.
+
+    Scaling the columns of Q, then one product: O(n^3). The former three-operand
+    einsum through diag_embed(d) ran without a contraction order, in O(n^4)
+    (12 s per call at n = 320, which made Tyler at that size take minutes).
+    """
+    xp = array_namespace(Q)
+    return (Q * xp.astype(d, Q.dtype)[..., None, :]) @ herm(Q)
 
 
 # ============================================================================

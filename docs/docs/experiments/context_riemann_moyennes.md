@@ -19,7 +19,7 @@ uv run python 1-context/riemann_moyennes/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · moyennes</span>
   <code>--n_matrices 15</code><br>
   <code>--dispersion 0.9</code><br>
   <code>--condition 4.0</code><br>
@@ -449,7 +449,7 @@ uv run python 1-context/riemann_moyennes/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_moyennes.json" data-title="context_riemann_moyennes"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · moyennes</summary>
 <div class="exp-log-text">--n_matrices 15
 --dispersion 0.9
 --condition 4.0

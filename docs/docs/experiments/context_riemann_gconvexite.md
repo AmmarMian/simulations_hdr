@@ -19,7 +19,7 @@ uv run python 1-context/riemann_gconvexite/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run</span>
+  <span class="mn-label">Run · gconvexite</span>
   <code>--n_features 3</code><br>
   <code>--n_samples 10</code><br>
   <code>--dof 3.0</code><br>
@@ -341,7 +341,7 @@ uv run python 1-context/riemann_gconvexite/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_gconvexite.json" data-title="context_riemann_gconvexite"></div>
 <details class="exp-params" open>
-<summary>parameters</summary>
+<summary>parameters · gconvexite</summary>
 <div class="exp-log-text">--n_features 3
 --n_samples 10
 --dof 3.0

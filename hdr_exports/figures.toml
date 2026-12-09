@@ -163,6 +163,14 @@ run_date  = "2026-08-25"
 seed      = "42"
 embed_npy = false
 
+[figures.fls-pd-rsb]
+exp       = "sonar_fls_pd_snr"
+run_id    = 20261209
+sha       = "73c2baa"
+run_date  = "2026-12-09"
+seed      = "42"
+embed_npy = false
+
 [figures.pd-angle]
 exp       = "sonar_pd_angle"
 run_id    = 20261207
@@ -174,6 +182,14 @@ embed_npy = false
 [figures.pd-rsb]
 exp       = "sonar_pd_snr"
 run_id    = 20261207
+sha       = "a5d445d"
+run_date  = "2026-12-07"
+seed      = "42"
+embed_npy = false
+
+[figures.pd-rsb-k]
+exp       = "sonar_pd_snr"
+run_id    = 20261207_k
 sha       = "a5d445d"
 run_date  = "2026-12-07"
 seed      = "42"
