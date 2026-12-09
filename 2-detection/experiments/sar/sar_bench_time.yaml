@@ -8,3 +8,9 @@ tags:
   - time
   - SAR
 group: "SAR · Benchmarks"
+actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 2-detection/sar_experiments/benchmarks/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the timing dot plot as Plotly JSON for the docs

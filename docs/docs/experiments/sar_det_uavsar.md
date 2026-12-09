@@ -116,6 +116,80 @@ bash 2-detection/sar_experiments/compute_detection_real_data/uavsar_maps.sh
 </div>
 </details>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sar_det_uavsar.cartes.json" data-title="sar_det_uavsar — cartes"></div>
+<details class="exp-params" open>
+<summary>parameters · cartes-uavsar</summary>
+<div class="exp-log-text">--window-size 7
+--iter-max 10
+--scene SDelta_28518_02 seg. 1, 500x800
+--dates 68
+--backend torch-cuda
+
+commit 8727b4a · 2026-12-09</div>
+</details>
+<details class="exp-params" open>
+<summary>parameters · enligne-uavsar</summary>
+<div class="exp-log-text">--window-size 7
+--wavelet
+--wavelet-R 2
+--wavelet-L 2
+--iter-max 10
+--scene SDelta_28518_02 seg. 1, l.150-350 c.300-500
+--dates 68 x 1, 5 (palindrome)
+--iter-max-h1 30
+--backend torch-cuda
+
+commit 8727b4a · 2026-12-09</div>
+</details>
+<details class="exp-params" open>
+<summary>parameters · serie-uavsar</summary>
+<div class="exp-log-text">--scene SDelta_28518_02 seg. 1
+--dates 12/68
+--norm centile 99, gamma 0,7
+
+commit 8727b4a · 2026-12-09</div>
+</details>
+</div>
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sar_det_uavsar.enligne.json" data-title="sar_det_uavsar — enligne"></div>
+<details class="exp-params" open>
+<summary>parameters · cartes-uavsar</summary>
+<div class="exp-log-text">--window-size 7
+--iter-max 10
+--scene SDelta_28518_02 seg. 1, 500x800
+--dates 68
+--backend torch-cuda
+
+commit 8727b4a · 2026-12-09</div>
+</details>
+<details class="exp-params" open>
+<summary>parameters · enligne-uavsar</summary>
+<div class="exp-log-text">--window-size 7
+--wavelet
+--wavelet-R 2
+--wavelet-L 2
+--iter-max 10
+--scene SDelta_28518_02 seg. 1, l.150-350 c.300-500
+--dates 68 x 1, 5 (palindrome)
+--iter-max-h1 30
+--backend torch-cuda
+
+commit 8727b4a · 2026-12-09</div>
+</details>
+<details class="exp-params" open>
+<summary>parameters · serie-uavsar</summary>
+<div class="exp-log-text">--scene SDelta_28518_02 seg. 1
+--dates 12/68
+--norm centile 99, gamma 0,7
+
+commit 8727b4a · 2026-12-09</div>
+</details>
+</div>
+
 ## Config
 
 `2-detection/experiments/sar/sar_det_uavsar.yaml`

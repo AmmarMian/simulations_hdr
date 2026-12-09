@@ -25,4 +25,9 @@ actions:
       executable: register_latex.py
       executable_command: uv run python
       description: Copy a chosen figure + provenance into the HDR LaTeX repo
+  - add_to_docs:
+      name: add_to_docs
+      executable: 2-detection/sonar_experiments/mc_simulations/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the run as Plotly JSON for the docs
 group: "Sonar · Convergence"

@@ -1,185 +1,111 @@
 #!/usr/bin/env python
-"""Qanat action: export power-curve results as a styled Plotly JSON for the docs.
+"""Qanat action: export a SAR Monte Carlo run as Plotly JSON for the docs.
 
-Which run is used is controlled by the experiment YAML:
+One action serves the SAR Monte Carlo experiments; the run's .npz says which:
 
-  docs_figure: results/sar_mc_gauss_h1/run_8   # ← pin a specific run
+  sar_mc_power        P_D vs number of dates T, one curve per detector
+                      (keys T, pfa, detectors, <det>_power)
+  sar_mc_kron_mse     squared Riemannian error of each component vs T, offline,
+                      online and the intrinsic Cramér-Rao bound (A_*, B_*, tau_*)
+  sar_mc_kron_struct  total error vs N, Kronecker vs unstructured, with bounds
+                      (kron_mean, full_mean, *_icrb)
 
-If docs_figure is set, that run is always used regardless of --storage_path.
-If absent, the run passed via --storage_path is used (i.e. whichever run
-triggered the action).
+Output: docs/docs/assets/data/{name}[.{label}].json (+ .source.txt)
 
-Output: docs/docs/assets/data/{name}.json
-A sidecar docs/docs/assets/data/{name}.source.txt records the run used.
-
-The docs generator embeds the figure automatically in the experiment page.
+Run:
+    uv run qanat experiment action sar_mc_power add_to_docs <run_id> --label k
 """
 
 from __future__ import annotations
 
-import argparse
 import sys
-from pathlib import Path
 
 import numpy as np
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
-try:
-    import plotly.graph_objects as go
-except ImportError:
-    sys.exit("plotly not found — run: uv add plotly --dev")
-
-from hdrlib.core.plotly_style import (
-    BG, GRID, AXIS_LINE, MUTED, INK2, ANNO,
-    FONT_SANS, FONT_MONO, C_OFF, C_ON, hex_to_rgba,
+from hdrlib.core.docs_figures import (
+    MUTED, PALETTE, axis, docs_parser, export, line, resolve_run, style,
 )
 
-# ── CLI ───────────────────────────────────────────────────────────────────────
-parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--storage_path", required=True,
-    help="Run directory injected by qanat.")
-parser.add_argument("--name", default=None,
-    help="Experiment name (used as output filename). "
-         "Defaults to the grandparent directory name of storage_path.")
-parser.add_argument("--label", default=None,
-    help="Label for this run (e.g. 'n1000'). "
-         "Output: {name}.{label}.json. Without a label: {name}.json.")
-args = parser.parse_args()
+args = docs_parser(__doc__).parse_args()
+run_dir, name = resolve_run(args)
 
-repo_root = Path(__file__).resolve().parents[3]
-storage   = Path(args.storage_path)
-
-# Derive experiment name: results/sar_mc_gauss_h1/run_3 → sar_mc_gauss_h1
-name    = args.name  or storage.parent.name
-label   = args.label
-run_dir = storage
-
-# ── Find NPZ ─────────────────────────────────────────────────────────────────
-candidates = sorted(run_dir.glob("*.npz"),
-                    key=lambda p: p.stat().st_mtime, reverse=True)
-npz_path = next(
-    (p for p in candidates
-     if set(np.load(p).keys()) >= {"T", "power_online", "power_offline", "pfa"}),
-    None,
-)
+npz_path = next((p for p in sorted(run_dir.glob("*.npz"))), None)
 if npz_path is None:
-    print(f"No power-curve NPZ found under {run_dir}")
+    print(f"No .npz found under {run_dir}")
+    sys.exit(0)
+d = np.load(npz_path)
+keys = set(d.files)
+
+BOUND = dict(color=MUTED, dash="dot", width=1.6)
+
+if "detectors" in keys and "pfa" in keys:
+    T = d["T"]
+    fig = go.Figure()
+    for det in (str(x) for x in d["detectors"]):
+        online = det.endswith("-O")
+        base = det[:-2] if online else det
+        color = PALETTE[0] if base.startswith("K-") else PALETTE[1]
+        fig.add_trace(line(T, d[f"{det}_power"], det, color,
+                           dash="dash" if online else "solid", markers=True,
+                           hover_x="T"))
+    pfa = float(d["pfa"])
+    fig.add_hline(y=pfa, line=BOUND,
+                  annotation_text=f"<i>P</i><sub>fa</sub> = {pfa:g}",
+                  annotation_position="bottom right")
+    style(fig, xaxis=axis("number of dates <i>T</i>", log=True),
+          yaxis=axis("<i>P</i><sub>D</sub>", range=[-.02, 1.04]))
+
+elif "A_icrb" in keys:
+    T = d["T"]
+    comps = [("A", "δ²(Â, A)"), ("B", "δ²(B̂, B)"), ("tau", "δ²(τ̂, τ)")]
+    fig = make_subplots(rows=1, cols=3, shared_yaxes=True,
+                        subplot_titles=[t for _, t in comps],
+                        horizontal_spacing=.04)
+    for j, (c, _) in enumerate(comps):
+        show = j == 0
+        fig.add_trace(go.Scatter(x=T, y=d[f"{c}_icrb"], name="ICRB bound",
+                                 mode="lines", line=BOUND, legendgroup="b",
+                                 showlegend=show), row=1, col=j + 1)
+        fig.add_trace(line(T, d[f"{c}_offline"], "offline", PALETTE[0], dash="dash",
+                           hover_x="T", legendgroup="off", showlegend=show,
+                           error_y=dict(array=d[f"{c}_offline_se"].tolist(),
+                                        visible=True, thickness=1, width=0)),
+                      row=1, col=j + 1)
+        fig.add_trace(line(T, d[f"{c}_online"], "online (stochastic gradient)",
+                           PALETTE[1], hover_x="T", legendgroup="on",
+                           showlegend=show,
+                           error_y=dict(array=d[f"{c}_online_se"].tolist(),
+                                        visible=True, thickness=1, width=0)),
+                      row=1, col=j + 1)
+        fig.update_xaxes(axis("<i>T</i>", log=True), row=1, col=j + 1)
+    fig.update_yaxes(axis("squared Riemannian error", log=True,
+                          exponentformat="power"), row=1, col=1)
+    fig.update_yaxes(type="log")
+    style(fig, height=430)
+
+elif "kron_icrb" in keys:
+    N = d["N"]
+    fig = go.Figure()
+    fig.add_trace(line(N, d["full_mean"], "unstructured", PALETTE[0], dash="dash",
+                       markers=True, hover_x="N",
+                       error_y=dict(array=d["full_se"].tolist(), visible=True,
+                                    thickness=1, width=0)))
+    fig.add_trace(line(N, d["kron_mean"], "Kronecker", PALETTE[1], markers=True,
+                       hover_x="N",
+                       error_y=dict(array=d["kron_se"].tolist(), visible=True,
+                                    thickness=1, width=0)))
+    fig.add_trace(go.Scatter(x=N, y=d["full_icrb"], name="bound, unstructured",
+                             mode="lines", line=BOUND))
+    fig.add_trace(go.Scatter(x=N, y=d["kron_icrb"], name="bound, Kronecker",
+                             mode="lines", line=dict(BOUND, dash="dashdot")))
+    style(fig, xaxis=axis("number of samples <i>N</i>", log=True),
+          yaxis=axis("total squared Riemannian error", log=True,
+                     exponentformat="power"))
+
+else:
+    print(f"{npz_path.name}: no SAR Monte Carlo layout recognised")
     sys.exit(0)
 
-d      = np.load(npz_path)
-T      = d["T"].astype(int)
-p_on   = d["power_online"]
-p_off  = d["power_offline"]
-pfa    = float(d["pfa"])
-n_tri  = int(d["n_trials"]) if "n_trials" in d else None
-
-print(f"Loaded {npz_path.name}  (T: {T[0]}…{T[-1]}, PFA={pfa:.0e})")
-
-# ── Design tokens (from shared/plotly_style.py) ───────────────────────────────
-
-# ── Figure ────────────────────────────────────────────────────────────────────
-fig = go.Figure()
-
-TICK_FONT  = dict(family=FONT_MONO, size=12, color=MUTED)
-TITLE_FONT = dict(family=FONT_SANS, size=13, color=INK2)
-
-def _line(x, y, name, color, dash="solid", width=2.2):
-    return go.Scatter(
-        x=x, y=y,
-        mode="lines",
-        name=name,
-        line=dict(color=color, width=width, dash=dash),
-        hovertemplate=(
-            f"<b>{name}</b><br>"
-            "T = %{x}<br>"
-            "P<sub>D</sub> = %{y:.3f}"
-            "<extra></extra>"
-        ),
-    )
-
-fig.add_trace(_line(T, p_off, "Offline GLRT", C_OFF))
-fig.add_trace(_line(T, p_on,  "Online GLRT",  C_ON, dash="dash", width=1.9))
-
-# SE bands
-if n_tri is not None:
-    se_off = np.sqrt(np.clip(p_off * (1 - p_off), 0, None) / n_tri)
-    se_on  = np.sqrt(np.clip(p_on  * (1 - p_on),  0, None) / n_tri)
-    for arr, se, color in [(p_off, se_off, C_OFF), (p_on, se_on, C_ON)]:
-        fig.add_trace(go.Scatter(
-            x=np.concatenate([T, T[::-1]]).tolist(),
-            y=np.concatenate([
-                np.clip(arr + se, 0, 1),
-                np.clip(arr[::-1] - se[::-1], 0, 1),
-            ]).tolist(),
-            fill="toself",
-            fillcolor=hex_to_rgba(color, 0.12),
-            line=dict(width=0),
-            showlegend=False,
-            hoverinfo="skip",
-        ))
-
-# PFA reference
-pfa_exp = int(round(np.log10(pfa)))
-fig.add_hline(
-    y=pfa,
-    line=dict(color=MUTED, width=1.2, dash="dash"),
-    annotation_text=f"<i>P</i><sub>FA</sub> = 10<sup>{pfa_exp}</sup>",
-    annotation_position="right",
-    annotation=dict(
-        font=dict(family=FONT_MONO, size=11, color=ANNO),
-        showarrow=False, xanchor="left", yanchor="middle", xshift=6,
-    ),
-)
-
-# ── Layout ────────────────────────────────────────────────────────────────────
-fig.update_layout(
-    paper_bgcolor=BG,
-    plot_bgcolor=BG,
-    margin=dict(t=20, r=110, b=60, l=66),
-    dragmode="pan",
-    showlegend=True,
-    legend=dict(
-        x=0.04, y=0.97,
-        xanchor="left", yanchor="top",
-        bgcolor="rgba(0,0,0,0)",
-        borderwidth=0,
-        font=dict(family=FONT_SANS, size=13, color=INK2),
-        itemsizing="constant",
-    ),
-    font=dict(family=FONT_SANS, size=13, color=INK2),
-    xaxis=dict(
-        title=dict(text="Number of time steps <i>T</i>", font=TITLE_FONT, standoff=14),
-        type="log",
-        tickformat="d",
-        tickfont=TICK_FONT,
-        ticks="outside", ticklen=5, tickwidth=1, tickcolor=AXIS_LINE,
-        linecolor=AXIS_LINE, linewidth=1,
-        showline=True, mirror=False,
-        showgrid=False, zeroline=False,
-    ),
-    yaxis=dict(
-        title=dict(text="Detection probability <i>P</i><sub>D</sub>", font=TITLE_FONT, standoff=14),
-        range=[-0.03, 1.06],
-        tickformat=".1f",
-        tickvals=[0, 0.2, 0.4, 0.6, 0.8, 1.0],
-        tickfont=TICK_FONT,
-        ticks="outside", ticklen=5, tickwidth=1, tickcolor=AXIS_LINE,
-        linecolor=AXIS_LINE, linewidth=1,
-        showline=True, mirror=False,
-        showgrid=True, gridcolor=GRID, gridwidth=1,
-        zeroline=False,
-    ),
-)
-
-# ── Export ────────────────────────────────────────────────────────────────────
-stem = f"{name}.{label}" if label else name
-out  = repo_root / "docs" / "docs" / "assets" / "data" / f"{stem}.json"
-out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(fig.to_json())
-# Sidecar records which run produced this figure
-npz_abs = npz_path.resolve()
-(out.parent / f"{stem}.source.txt").write_text(f"{npz_abs}\n")
-print(f"Written {out.relative_to(repo_root)}")
-try:
-    print(f"Source:  {npz_abs.relative_to(repo_root)}")
-except ValueError:
-    print(f"Source:  {npz_abs}")
+export(fig, name, args.label, source=npz_path)

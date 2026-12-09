@@ -166,7 +166,7 @@ embed_npy = false
 [figures.fls-pd-rsb]
 exp       = "sonar_fls_pd_snr"
 run_id    = 20261209
-sha       = "73c2baa"
+sha       = "8727b4a"
 run_date  = "2026-12-09"
 seed      = "42"
 embed_npy = false

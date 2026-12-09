@@ -10,3 +10,9 @@ tags:
   - real-data
   - SAR
 group: "SAR · Real Data"
+actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 2-detection/sar_experiments/compute_detection_real_data/action_add_to_docs_uavsar.py
+      executable_command: uv run python
+      description: Export the offline and online maps as Plotly JSON for the docs

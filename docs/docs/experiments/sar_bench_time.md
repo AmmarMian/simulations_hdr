@@ -218,6 +218,24 @@ bash 2-detection/sar_experiments/benchmarks/time_benchmark.sh
 </div>
 </details>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sar_bench_time.json" data-title="sar_bench_time"></div>
+<details class="exp-params" open>
+<summary>parameters · benchmark-sar</summary>
+<div class="exp-log-text">--scene scene1 1200x600
+--dates 4
+--window 7x7
+--runs 10
+--warmup 5
+--cpu 28 coeurs (torch-cpu)
+--gpu RTX 4000 Ada (torch-cuda)
+
+commit 8727b4a · 2026-12-09</div>
+</details>
+</div>
+
 ## Config
 
 `2-detection/experiments/sar/sar_bench_time.yaml`

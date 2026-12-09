@@ -43,7 +43,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_fls_pd_snr.py
   <code>--tol 0.0001</code><br>
   <code>--iter-max 100</code><br>
   <code>--inner-iter 5</code><br>
-  <span class="mn-date">73c2baa · 2026-12-09</span>
+  <span class="mn-date">8727b4a · 2026-12-09</span>
 </span>
 
 
@@ -442,6 +442,40 @@ converged one, 20x below its error to the truth; the H0 quantile moves by 2e-4).
 </div>
 <p class="param-help">Display figures interactively at the end of the simulation.</p>
 </div>
+</div>
+
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sonar_fls_pd_snr.json" data-title="sonar_fls_pd_snr"></div>
+<details class="exp-params" open>
+<summary>parameters · fls-pd-rsb</summary>
+<div class="exp-log-text">--n-trials 10000
+--seed 42
+--backend numpy
+--m 64
+--P 5
+--rho-a 0.1
+--rho-b 0.6
+--b-phase-sign -1
+--theta 28.9
+--d-over-lambda 0.55
+--n-secondary 128 640
+--k-dist k
+--nu 0.5
+--snr-min -40.0
+--snr-max 0.0
+--n-snr 41
+--pfa 0.01
+--n-trials-h0 10000
+--n-trials-h1 2000
+--batch 1
+--tol 0.0001
+--iter-max 100
+--inner-iter 5
+
+commit 8727b4a · 2026-12-09</div>
+</details>
 </div>
 
 ## Config

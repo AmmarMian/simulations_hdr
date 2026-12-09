@@ -1,0 +1,1 @@
+/Users/ammarmian/Research/HDR/simulations_hdr/results/sar_mc_power/run_35/mc_power_gaussian_a3_b4_T49_n1000.npz

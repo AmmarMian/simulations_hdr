@@ -314,6 +314,52 @@ uv run python 2-detection/sonar_experiments/mc_simulations/tyler_convergence.py
 </div>
 </div>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sonar_tyler_conv.json" data-title="sonar_tyler_conv"></div>
+<details class="exp-params" open>
+<summary>parameters · convergence-tyler</summary>
+<div class="exp-log-text">--n-trials 1000
+--seed 42
+--backend numpy
+--m 64
+--beta 0.0003
+--rho1 0.4
+--rho2 0.9
+--theta1 45.0
+--theta2 45.0
+--k-dist gaussian
+--nu 0.5
+--snr-min -25.0
+--snr-max 5.0
+--n-snr 150
+--pfa 0.01
+--iter-max 500
+
+commit 9512517 · 2026-08-25</div>
+</details>
+<details class="exp-log">
+<summary>stderr</summary>
+<div class="exp-log-text">INFO 2TYL convergence: m=64, K_conv=256, clutter=gaussian, n_trials=1000, iter_max=500, backend=numpy
+INFO Secondary data generated: (1000, 256, 128)
+/Users/ammarmian/Research/HDR/simulations_hdr/.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: divide by zero encountered in slogdet
+  sign, logdet = _umath_linalg.slogdet(a, signature=signature)
+/Users/ammarmian/Research/HDR/simulations_hdr/.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: overflow encountered in slogdet
+  sign, logdet = _umath_linalg.slogdet(a, signature=signature)
+/Users/ammarmian/Research/HDR/simulations_hdr/.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: invalid value encountered in slogdet
+  sign, logdet = _umath_linalg.slogdet(a, signature=signature)
+INFO Done in 484.2s
+INFO Exported to /Users/ammarmian/Research/HDR/simulations_hdr/results/sonar_tyler_conv/run_38/
+INFO   sonar_tyler_conv_m64_K256_gaussian_n1000.npz      — stats arrays
+INFO   sonar_tyler_conv_m64_K256_gaussian_n1000.json     — provenance sidecar
+INFO   sonar_tyler_conv_m64_K256_gaussian_n1000_plot.py  — standalone plot script
+INFO   tol=1e-03: converged at iteration 9
+INFO   tol=1e-06: converged at iteration 20
+</div>
+</details>
+</div>
+
 ## Config
 
 `2-detection/experiments/sonar/sonar_tyler_conv.yaml`

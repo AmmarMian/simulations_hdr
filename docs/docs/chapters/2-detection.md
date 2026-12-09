@@ -84,7 +84,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sar_bench_time</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">Time benchmark for offline Gaussian, DCG and Kronecker GLRT detectors (CPU + GPU), hyperfine 10 runs after 5 warm-up</div>
 <div class="exp-tags"><span class="exp-tag">benchmark</span><span class="exp-tag">time</span><span class="exp-tag">SAR</span></div>
@@ -166,7 +166,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sar_det_uavsar</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">Change-detection maps on the UAVSAR SDelta_28518_02 series — offline Gaussian vs robust GLRT on the full scene, and offline vs online (unstructured and Kronecker) on a 200x200 zone with the series replayed up to T=680</div>
 <div class="exp-tags"><span class="exp-tag">detection</span><span class="exp-tag">online</span><span class="exp-tag">kronecker</span><span class="exp-tag">real-data</span><span class="exp-tag">SAR</span></div>
@@ -182,7 +182,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sar_mc_kron_mse</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">Mean squared error of the Kronecker estimators, offline and recursive, against the intrinsic Cramer-Rao bounds</div>
 <div class="exp-tags"><span class="exp-tag">detection</span><span class="exp-tag">kronecker</span><span class="exp-tag">estimation</span><span class="exp-tag">icrb</span><span class="exp-tag">monte-carlo</span></div>
@@ -193,7 +193,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sar_mc_kron_struct</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">What assuming a Kronecker structure buys: estimation error against the window size</div>
 <div class="exp-tags"><span class="exp-tag">detection</span><span class="exp-tag">kronecker</span><span class="exp-tag">estimation</span><span class="exp-tag">structure</span><span class="exp-tag">monte-carlo</span></div>
@@ -204,7 +204,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sar_mc_power</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">Detection power against the number of dates, for the four change detectors, offline and online</div>
 <div class="exp-tags"><span class="exp-tag">detection</span><span class="exp-tag">kronecker</span><span class="exp-tag">puissance</span><span class="exp-tag">H1</span><span class="exp-tag">monte-carlo</span></div>
@@ -231,7 +231,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sonar_fls_pd_snr</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">MC detection probability vs SNR, multi-ping FLS (JOE26) — single-ping ANMF, multi-ping ANMF with unstructured Tyler and with the Kronecker+Toeplitz estimator, at several numbers of secondary data</div>
 <div class="exp-tags"><span class="exp-tag">sonar</span><span class="exp-tag">detection</span><span class="exp-tag">monte-carlo</span><span class="exp-tag">pd-snr</span><span class="exp-tag">kronecker</span></div>
@@ -242,7 +242,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sonar_pd_angle</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">MC PD vs (theta1, theta2) angle map for sonar two-array detectors at fixed SNR</div>
 <div class="exp-tags"><span class="exp-tag">sonar</span><span class="exp-tag">detection</span><span class="exp-tag">monte-carlo</span><span class="exp-tag">angle-map</span></div>
@@ -253,7 +253,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sonar_pd_snr</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">MC detection probability vs SNR for sonar two-array detectors (M-NMF-G/R/I, adaptive 2TYL/SCM variants)</div>
 <div class="exp-tags"><span class="exp-tag">sonar</span><span class="exp-tag">detection</span><span class="exp-tag">monte-carlo</span><span class="exp-tag">pd-snr</span></div>
@@ -264,7 +264,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sonar_pfa_threshold</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">MC empirical PFA vs threshold for sonar two-array detectors — matrix-CFAR verification</div>
 <div class="exp-tags"><span class="exp-tag">sonar</span><span class="exp-tag">detection</span><span class="exp-tag">monte-carlo</span><span class="exp-tag">pfa-cfar</span></div>
@@ -280,7 +280,7 @@ themselves are covered by the ordinary test suite.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">sonar_tyler_conv</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">2TYL fixed-point convergence — relative Frobenius deviation vs iteration</div>
 <div class="exp-tags"><span class="exp-tag">sonar</span><span class="exp-tag">estimation</span><span class="exp-tag">monte-carlo</span><span class="exp-tag">convergence</span></div>

@@ -403,6 +403,35 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pfa_threshold.py
 </div>
 </div>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sonar_pfa_threshold.json" data-title="sonar_pfa_threshold"></div>
+<details class="exp-params" open>
+<summary>parameters · seuil-pfa</summary>
+<div class="exp-log-text">--n-trials 200
+--seed 42
+--backend numpy
+--m 64
+--beta 0.0003
+--rho1 0.4
+--rho2 0.9
+--theta1 45.0
+--theta2 45.0
+--k-dist gaussian
+--nu 0.5
+--snr-min -25.0
+--snr-max 5.0
+--n-snr 150
+--pfa 0.01
+--debug
+--n-thresh 60
+--chunk-size 200
+
+commit 2052344 · 2026-08-25</div>
+</details>
+</div>
+
 ## Config
 
 `2-detection/experiments/sonar/sonar_pfa_threshold.yaml`

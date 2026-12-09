@@ -542,6 +542,108 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pd_snr.py
 </div>
 </div>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sonar_pd_snr.gaussien.json" data-title="sonar_pd_snr — gaussien"></div>
+<details class="exp-params" open>
+<summary>parameters · pd-rsb-k</summary>
+<div class="exp-log-text">--n-trials 10000
+--seed 42
+--backend numpy
+--m 64
+--beta 0.0003
+--rho1 0.4
+--rho2 0.9
+--theta1 45.0
+--theta2 45.0
+--k-dist k
+--nu 0.5
+--snr-min -25.0
+--snr-max 5.0
+--n-snr 56
+--pfa 0.01
+--n-trials-h0 10000
+--n-trials-h1 2000
+--chunk-size 200
+
+commit a5d445d · 2026-12-07</div>
+</details>
+<details class="exp-params" open>
+<summary>parameters · pd-rsb</summary>
+<div class="exp-log-text">--n-trials 10000
+--seed 42
+--backend numpy
+--m 64
+--beta 0.0003
+--rho1 0.4
+--rho2 0.9
+--theta1 45.0
+--theta2 45.0
+--k-dist gaussian
+--nu 0.5
+--snr-min -25.0
+--snr-max 5.0
+--n-snr 56
+--pfa 0.01
+--n-trials-h0 10000
+--n-trials-h1 2000
+--chunk-size 200
+
+commit a5d445d · 2026-12-07</div>
+</details>
+</div>
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sonar_pd_snr.k.json" data-title="sonar_pd_snr — k"></div>
+<details class="exp-params" open>
+<summary>parameters · pd-rsb-k</summary>
+<div class="exp-log-text">--n-trials 10000
+--seed 42
+--backend numpy
+--m 64
+--beta 0.0003
+--rho1 0.4
+--rho2 0.9
+--theta1 45.0
+--theta2 45.0
+--k-dist k
+--nu 0.5
+--snr-min -25.0
+--snr-max 5.0
+--n-snr 56
+--pfa 0.01
+--n-trials-h0 10000
+--n-trials-h1 2000
+--chunk-size 200
+
+commit a5d445d · 2026-12-07</div>
+</details>
+<details class="exp-params" open>
+<summary>parameters · pd-rsb</summary>
+<div class="exp-log-text">--n-trials 10000
+--seed 42
+--backend numpy
+--m 64
+--beta 0.0003
+--rho1 0.4
+--rho2 0.9
+--theta1 45.0
+--theta2 45.0
+--k-dist gaussian
+--nu 0.5
+--snr-min -25.0
+--snr-max 5.0
+--n-snr 56
+--pfa 0.01
+--n-trials-h0 10000
+--n-trials-h1 2000
+--chunk-size 200
+
+commit a5d445d · 2026-12-07</div>
+</details>
+</div>
+
 ## Config
 
 `2-detection/experiments/sonar/sonar_pd_snr.yaml`
