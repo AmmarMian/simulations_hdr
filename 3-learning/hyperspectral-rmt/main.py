@@ -41,15 +41,10 @@ from hdrlib.learning.clustering import (
     mean_iou,
     riemannian_kmeans,
 )
-from hdrlib.core.devices import Device, to_device
 from hdrlib.core.exporter import write_prov_sidecar
 from hdrlib.learning.hyperspectral import (
-    crop_labels,
     download_scene,
-    pca_image,
-    read_scene,
-    remove_global_mean,
-    sliding_window_vectorize,
+    prepare_scene,
     unvectorize_labels,
 )
 from hdrlib.core.mc import Progress, add_mc_base_args, make_mc_parser
@@ -57,27 +52,6 @@ from hdrlib.core.plot_style import apply_style
 
 
 METHODS = ("SCM", "LW", "LW-NL", "RMT")
-
-
-def prepare(scene, data_path, n_features, window_size, stride, backend):
-    """Scene -> one block of neighbouring samples per pixel, plus its truth."""
-    cube, labels, n_classes = read_scene(scene, data_path)
-    # scipy hands back a numpy array whatever the backend is; every step below
-    # calls into the backend module, so the cube has to cross to the device
-    # here. Without this, --backend torch-cuda dies in remove_global_mean on
-    # torch.mean(<numpy.ndarray>). The labels stay on the host: they are only
-    # ever indexed and scored there.
-    cube = to_device(cube, Device.from_str(backend))
-    centred = remove_global_mean(cube)
-    # Global scale normalisation. The affine-invariant distance is unchanged by
-    # a common positive factor, so this is statistically free; it is not free
-    # numerically, since raw radiance puts the eigenvalues around 1e8 and the
-    # descents lose most of their precision before they start.
-    centred = centred / centred.std()
-    reduced = pca_image(centred, n_features)
-    windows = sliding_window_vectorize(reduced, window_size, stride)
-    truth = crop_labels(labels, window_size, stride)
-    return windows, truth, labels.shape, n_classes
 
 
 def main():
@@ -157,7 +131,7 @@ def main():
     os.makedirs(args.storage_path, exist_ok=True)
 
     download_scene(args.scene, args.data_path)
-    windows, truth, image_shape, n_classes = prepare(
+    windows, truth, image_shape, n_classes = prepare_scene(
         args.scene, args.data_path, args.n_features, args.window_size,
         args.stride, args.backend,
     )

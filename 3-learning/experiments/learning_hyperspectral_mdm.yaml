@@ -1,0 +1,22 @@
+name: learning_hyperspectral_mdm
+description: Minimum distance to the class mean on the official WHU-Hi splits — SCM, Ledoit-Wolf, non-linear shrinkage and the RMT-corrected Fréchet means, OA/AA/kappa against the number of training pixels per class
+path: 3-learning/hyperspectral-rmt
+executable: 3-learning/hyperspectral-rmt/mdm.py
+executable_command: uv run python
+tags:
+  - learning
+  - random-matrix-theory
+  - classification
+  - hyperspectral
+params:
+  scenes: whuhi-longkou,whuhi-hanchuan,whuhi-honghu
+  n_train: 25,50,100,150,200,250,300
+  n_features: 5
+  window_size: 5
+actions:
+  - register:
+      name: register
+      executable: register_latex.py
+      executable_command: uv run python
+      description: Stage a chosen figure to hdr_exports/ for the LaTeX dissertation
+group: "Learning · Random matrix theory"

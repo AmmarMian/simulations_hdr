@@ -34,6 +34,8 @@ __all__ = [
     "sliding_window_vectorize",
     "unvectorize_labels",
     "covariance_per_pixel",
+    "read_split",
+    "prepare_scene",
 ]
 
 
@@ -184,6 +186,31 @@ def read_scene(
     return cube, labels, scene["n_classes"]
 
 
+def read_split(
+    name: str, data_path: Union[str, Path], n_train: int
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Read an official training/test split as ``(train, test)`` label maps.
+
+    Only the WHU-Hi scenes have one. ``Train{n}.tif`` holds ``n`` pixels per
+    class and ``Test{n}.tif`` every other labelled pixel. Both are class maps,
+    not binary masks: a pixel carries its class number, numbered as in the
+    ``_gt`` file, and 0 elsewhere. On the three scenes, for every ``n``, the
+    two maps are disjoint, agree with the ground truth wherever they are
+    non-zero, and together cover exactly its labelled pixels.
+
+    Returns two ``(n_rows, n_columns)`` int64 arrays.
+    """
+    scene = SCENES[name]
+    if "splits" not in scene:
+        raise KeyError(f"{name} has no official training/test split")
+    import tifffile  # local: only the WHU-Hi scenes need it
+
+    folder = Path(data_path).expanduser() / scene["splits"]
+    train = tifffile.imread(folder / f"Train{n_train}.tif").astype(np.int64)
+    test = tifffile.imread(folder / f"Test{n_train}.tif").astype(np.int64)
+    return train, test
+
+
 def remove_global_mean(cube):
     """Subtract the mean spectrum of the whole image.
 
@@ -314,3 +341,34 @@ def covariance_per_pixel(windows):
     xp = array_namespace(windows)
     centred = windows - xp.mean(windows, axis=-2, keepdims=True)
     return centred.mT @ centred / windows.shape[-2]
+
+
+def prepare_scene(name, data_path, n_features, window_size, stride, backend):
+    """Scene -> one block of neighbouring samples per pixel, plus its truth.
+
+    Shared by the unsupervised K-means and the supervised minimum-distance
+    classifier, so that the two see exactly the same covariances. The PCA is
+    fitted on the whole scene and uses no label.
+
+    Returns ``(windows, truth, image_shape, n_classes)``, ``truth`` being the
+    ground truth cropped to the pixels a window is centred on.
+    """
+    from ..core.devices import Device, to_device
+
+    cube, labels, n_classes = read_scene(name, data_path)
+    # The readers hand back a numpy array whatever the backend is; every step
+    # below calls into the backend module, so the cube has to cross to the
+    # device here. Without this, --backend torch-cuda dies in remove_global_mean
+    # on torch.mean(<numpy.ndarray>). The labels stay on the host: they are only
+    # ever indexed and scored there.
+    cube = to_device(cube, Device.from_str(backend))
+    centred = remove_global_mean(cube)
+    # Global scale normalisation. The affine-invariant distance is unchanged by
+    # a common positive factor, so this is statistically free; it is not free
+    # numerically, since raw radiance puts the eigenvalues around 1e8 and the
+    # descents lose most of their precision before they start.
+    centred = centred / centred.std()
+    reduced = pca_image(centred, n_features)
+    windows = sliding_window_vectorize(reduced, window_size, stride)
+    truth = crop_labels(labels, window_size, stride)
+    return windows, truth, labels.shape, n_classes
