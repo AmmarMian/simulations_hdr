@@ -7,6 +7,9 @@ Reads <dir>/<scene>_<condition>/summary.json, condition in
     R-rmt      published chain of the corrected mean (RMT; not centred)
 and writes, in <dir>:
     cells.dat  scene condition method acc_mean acc_std miou_mean miou_std n
+    plot.dat   the same means in numeric form for a dot plot: scene index
+               (alphabetical, from 1), row (condition, 1 to 4, plus a small
+               offset per method), method index (SCM, LW, LW-NL, RMT = 1..4)
     tests.dat  one row per hypothesis and scene: mean and std of the paired
                differences (seed by seed), number of seeds where it is > 0,
                and the p-value of a Wilcoxon signed-rank test.
@@ -41,6 +44,18 @@ with open(root / "cells.dat", "w") as f:
     for (scene, cond, m), v in sorted(acc.items()):
         a, u = list(v.values()), list(miou[(scene, cond, m)].values())
         f.write(f"{scene}\t{cond}\t{m}\t{st.mean(a):.4f}\t{sd(a):.4f}\t{st.mean(u):.4f}\t{sd(u):.4f}\t{len(a)}\n")
+
+
+CONDS = ["P-raw", "P-centred", "R-base", "R-rmt"]
+METHODS = ["SCM", "LW", "LW-NL", "RMT"]
+OFFSET = {"SCM": -0.27, "LW": -0.09, "LW-NL": 0.09, "RMT": 0.27}
+scenes = sorted({k[0] for k in acc})
+with open(root / "plot.dat", "w") as f:
+    f.write("scene\trow\tmethod\tacc_mean\tacc_std\n")
+    for (scene, cond, m), v in sorted(acc.items()):
+        a = list(v.values())
+        f.write(f"{scenes.index(scene) + 1}\t{CONDS.index(cond) + 1 + OFFSET[m]:.2f}\t"
+                f"{METHODS.index(m) + 1}\t{st.mean(a):.4f}\t{sd(a):.4f}\n")
 
 
 def test(name, scene, x, y, alternative, label):
