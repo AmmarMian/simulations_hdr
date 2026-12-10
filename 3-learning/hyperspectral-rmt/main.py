@@ -54,6 +54,42 @@ from hdrlib.core.plot_style import apply_style
 METHODS = ("SCM", "LW", "LW-NL", "RMT")
 
 
+_CELL_CONTEXT = None
+
+
+def _fit_cell(context, seed, method):
+    """One K-means fit and its scores: the unit of work, serial or parallel."""
+    windows, truth, image_shape, n_classes, args = context
+    start = time.perf_counter()
+    labels, inertia, histories = riemannian_kmeans(
+        windows, n_classes, method=method, n_init=args.n_init,
+        max_iter=args.max_iter, mean_iterations=args.mean_iterations,
+        revive_empty=args.revive_empty,
+        seed=seed, verbose=True,
+    )
+    segmented = unvectorize_labels(
+        labels, *image_shape, args.window_size, args.stride
+    )
+    matched = match_labels(segmented, truth)
+    accuracy = clustering_accuracy(matched, truth)
+    ious, miou = mean_iou(matched, truth)
+    miou_reference = reference_mean_iou(matched, truth)
+    elapsed = time.perf_counter() - start
+    row = {
+        "seed": seed, "method": method,
+        "accuracy": accuracy, "mIoU": miou,
+        "mIoU_reference": miou_reference,
+        "inertia": inertia, "seconds": elapsed,
+        "worst_moved": max(h["moved"] for h in histories),
+    }
+    return row, matched, histories
+
+
+def _fit_cell_star(cell):
+    return _fit_cell(_CELL_CONTEXT, *cell)
+
+
+
 def main():
     parser = make_mc_parser(
         "Riemannian K-means segmentation of a hyperspectral scene, with and "
@@ -152,51 +188,60 @@ def main():
         description="Estimators x seeds", unit="fits",
     )
     maps, scores, per_seed = {}, {}, []
-    for seed in seeds:
-      for method in args.methods:
-        start = time.perf_counter()
-        labels, inertia, histories = riemannian_kmeans(
-            windows, n_classes, method=method, n_init=args.n_init,
-            max_iter=args.max_iter, mean_iterations=args.mean_iterations,
-            revive_empty=args.revive_empty,
-            seed=seed, verbose=True,
-        )
-        segmented = unvectorize_labels(
-            labels, *image_shape, args.window_size, args.stride
-        )
-        matched = match_labels(segmented, truth)
-        accuracy = clustering_accuracy(matched, truth)
-        ious, miou = mean_iou(matched, truth)
-        miou_reference = reference_mean_iou(matched, truth)
-        elapsed = time.perf_counter() - start
+    cells = [(seed, method) for seed in seeds for method in args.methods]
+    workers = args.n_workers or 1
+    if workers > 1 and args.backend != "numpy":
+        logging.warning("--n-workers ignored on %s: worker processes are "
+                        "forked, which a GPU context does not survive",
+                        args.backend)
+        workers = 1
+    if workers > 1:
+        # Every (seed, method) cell is independent and seeded on its own, so
+        # running them in forked processes changes the order of completion and
+        # nothing else. The windows are handed over by fork, not pickled. The
+        # corrected method is about three times slower than the others: its
+        # cells go first, so that the pool does not end on a lone RMT fit.
+        import multiprocessing
+        global _CELL_CONTEXT
+        _CELL_CONTEXT = (windows, truth, image_shape, n_classes, args)
+        cells.sort(key=lambda cell: cell[1] != "RMT")
+        pool = multiprocessing.get_context("fork").Pool(min(workers, len(cells)))
+        outcomes = pool.imap_unordered(_fit_cell_star, cells)
+    else:
+        context = (windows, truth, image_shape, n_classes, args)
+        outcomes = (_fit_cell(context, seed, method) for seed, method in cells)
 
-        per_seed.append({
-            "seed": seed, "method": method,
-            "accuracy": accuracy, "mIoU": miou,
-            "mIoU_reference": miou_reference,
-            "inertia": inertia, "seconds": elapsed,
-            "worst_moved": max(h["moved"] for h in histories),
-        })
+    for row, matched, histories in outcomes:
+        seed, method = row["seed"], row["method"]
+        per_seed.append(row)
         # The maps and the figure show the first seed; the table below is what
         # carries the comparison when there is more than one.
         if seed == seeds[0]:
             maps[method] = matched
             scores[method] = {
-                "accuracy": accuracy, "mIoU": miou,
-                "mIoU_reference": miou_reference,
-                "inertia": inertia, "seconds": elapsed,
+                "accuracy": row["accuracy"], "mIoU": row["mIoU"],
+                "mIoU_reference": row["mIoU_reference"],
+                "inertia": row["inertia"], "seconds": row["seconds"],
                 "restarts": histories,
-                "worst_moved": max(h["moved"] for h in histories),
+                "worst_moved": row["worst_moved"],
             }
-        # Written after every method so a run killed part way still leaves a
+        # Written after every cell so a run killed part way still leaves a
         # readable table of what it did finish.
         with open(os.path.join(args.storage_path, "seeds.json"), "w") as handle:
             json.dump(per_seed, handle, indent=2)
         progress.step()
-        print(f"{method:6s} acc={accuracy:.3f}  mIoU={miou:.3f}  "
-              f"({elapsed:.0f}s, worst restart left "
-              f"{scores[method]['worst_moved']:.2%} moving)", flush=True)
-
+        print(f"seed {seed} {method:6s} acc={row['accuracy']:.3f}  "
+              f"mIoU={row['mIoU']:.3f}  ({row['seconds']:.0f}s, worst restart "
+              f"left {row['worst_moved']:.2%} moving)", flush=True)
+    if workers > 1:
+        pool.close()
+        pool.join()
+    # Completion order is not the cell order in parallel; sort so that the
+    # files read the same whichever path produced them.
+    order = {method: k for k, method in enumerate(args.methods)}
+    per_seed.sort(key=lambda r: (seeds.index(r["seed"]), order[r["method"]]))
+    with open(os.path.join(args.storage_path, "seeds.json"), "w") as handle:
+        json.dump(per_seed, handle, indent=2)
 
     if len(seeds) > 1:
         # Mean and spread over the seeds, and how often each method actually
