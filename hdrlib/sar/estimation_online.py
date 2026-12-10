@@ -398,11 +398,23 @@ class OnlineKroneckerEstimator:
             else:
                 # Warm-start: run Kronecker MM on this batch (T=1)
                 X_t = X[..., None, :, :]  # (..., 1, N, p) — add T dimension
-                self.A, self.B, tau_flat = kronecker_mm_h0(
+                A, B, tau_flat = kronecker_mm_h0(
                     X_t, self.a, self.b,
                     tol=self.tol, iter_max=self.iter_max,
                 )
-                self.tau = tau_flat[..., None]  # (..., N, 1)
+                # The MM fixes the scale through tau, not through det(A) and
+                # det(B) (about 0.35 each on the Toeplitz factors of the Monte
+                # Carlo). The gradient steps live on unit-determinant matrices:
+                # the first retraction put A and B back on det = 1, which scaled
+                # A (x) B up by ~1.9 without dividing tau, so the texture started
+                # off by that factor and dragged K-SG-O below the false alarm
+                # rate for T = 5 to 14 in Gaussian clutter. Move the scale into
+                # tau here, leaving tau * (A (x) B) unchanged.
+                s_a = xp.abs(xp.linalg.det(A)) ** (1.0 / self.a)
+                s_b = xp.abs(xp.linalg.det(B)) ** (1.0 / self.b)
+                self.A = A / s_a[..., None, None]
+                self.B = B / s_b[..., None, None]
+                self.tau = (tau_flat * (s_a * s_b)[..., None])[..., None]  # (..., N, 1)
                 self._t = 1
                 return self.A, self.B, self.tau
 

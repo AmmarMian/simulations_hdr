@@ -73,3 +73,27 @@ def test_kronecker_riemannian_gd_h0(backend_name):
     _whole_vs_halves(
         lambda Xd: kronecker_riemannian_gd_h0(Xd, 2, 3, iter_max=50),
         X, backend_name)
+
+
+def test_online_kronecker_warm_start_is_unit_determinant():
+    """The MM warm start is moved onto det(A) = det(B) = 1 with tau rescaled,
+    so the covariance tau * (A (x) B) is the MM one and the first gradient
+    step does not rescale it behind tau's back."""
+    import numpy as np
+    from hdrlib.sar.estimation_kronecker import kronecker_mm_h0
+    from hdrlib.sar.estimation_online import OnlineKroneckerEstimator
+    a, b, N = 3, 4, 13
+    rng = np.random.default_rng(0)
+    r = 0.3 + 0.7j
+    C = np.array([[r ** (j - i) if j >= i else np.conj(r) ** (i - j) for j in range(a * b)]
+                  for i in range(a * b)])
+    X = (rng.standard_normal((5, N, a * b)) + 1j * rng.standard_normal((5, N, a * b))) \
+        @ np.linalg.cholesky(C).T
+    est = OnlineKroneckerEstimator(a, b, N, step_rule="fixed")
+    A, B, tau = est.update(X)
+    np.testing.assert_allclose(np.abs(np.linalg.det(A)), 1, rtol=1e-10)
+    np.testing.assert_allclose(np.abs(np.linalg.det(B)), 1, rtol=1e-10)
+    A0, B0, t0 = kronecker_mm_h0(X[:, None], a, b)
+    lhs = np.kron(A[0], B[0]) * tau[0, 0, 0]
+    rhs = np.kron(A0[0], B0[0]) * t0[0, 0]
+    np.testing.assert_allclose(lhs, rhs, rtol=1e-8, atol=1e-10)
