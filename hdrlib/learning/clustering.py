@@ -232,6 +232,7 @@ def riemannian_kmeans(
     tol: float = 1e-3,
     mean_iterations: int = 50,
     revive_empty: bool = True,
+    init: str = "labels",
     seed: int = 42,
     verbose: bool = False,
 ) -> Tuple[np.ndarray, float, list]:
@@ -295,6 +296,14 @@ def riemannian_kmeans(
         one point. That has its own cost: the corrected mean of a single matrix
         whitens to the identity, whose eigenvalues are all equal, and that is a
         pole of the corrected gradient.
+    init : {"labels", "points"}
+        How a restart begins. ``"labels"`` draws a random partition and starts
+        from the means of its groups, which all sit near the global mean.
+        ``"points"`` takes the covariances of ``n_clusters`` pixels drawn at
+        random (with replacement) as the first centroids, which is what
+        pyriemann's ``Kmeans`` does and therefore what the baselines of the
+        published table went through; the corrected method there started from
+        random labels. Kept to measure what that difference alone is worth.
     seed : int
     verbose : bool
 
@@ -327,13 +336,22 @@ def riemannian_kmeans(
     best_labels, best_inertia = None, np.inf
     histories = []
     for restart in range(n_init):
-        labels = _random_labels(rng, n_points, n_clusters)
         # Which labels still have members. It stays the full range while empty
         # clusters are revived, and can only shrink when they are not.
         classes = np.arange(n_clusters)
-        centres = centroid_fn(
-            windows, covariances, labels, classes, n_samples, mean_iterations
-        )
+        if init == "labels":
+            labels = _random_labels(rng, n_points, n_clusters)
+            centres = centroid_fn(
+                windows, covariances, labels, classes, n_samples, mean_iterations
+            )
+        elif init == "points":
+            # With replacement, as pyriemann draws them: two identical seeds
+            # leave one cluster empty from the first assignment.
+            picks = rng.integers(n_points, size=n_clusters)
+            centres = [covariances[int(i)] for i in picks]
+            labels = np.full(n_points, -1)
+        else:
+            raise ValueError(f"unknown init {init!r}; known: labels, points")
 
         for iteration in range(max_iter):
             distances = np.stack(
@@ -378,11 +396,11 @@ def riemannian_kmeans(
         # settled, one that stops with 5% moving has not, and only the second
         # makes a comparison meaningless.
         histories.append({"inertia": inertia, "iterations": iteration + 1,
-                          "moved": float(moved)})
+                          "moved": float(moved), "n_clusters": int(len(classes))})
         if verbose:
             print(f"    {method} init {restart + 1}/{n_init}: "
                   f"inertia {inertia:.3f} in {iteration + 1} iterations, "
-                  f"{moved:.3%} still moving", flush=True)
+                  f"{moved:.3%} still moving, {len(classes)} clusters", flush=True)
         if inertia < best_inertia:
             best_labels, best_inertia = labels, inertia
 

@@ -129,6 +129,17 @@ def main():
              "then stops the run rather than being repaired.",
     )
     parser.add_argument(
+        "--init", type=str, default="labels", choices=["labels", "points"],
+        help="Start each restart from a random partition (labels) or from the "
+             "covariances of n_clusters random pixels (points, pyriemann's "
+             "Kmeans and the published baselines).",
+    )
+    parser.add_argument(
+        "--tol", type=float, default=1e-3,
+        help="Stop a restart when fewer than this fraction of points move. "
+             "pyriemann's Kmeans, as the published baselines called it, used 1e-6.",
+    )
+    parser.add_argument(
         "--seeds", type=str, nargs="+", default=None,
         help="Repeat the whole comparison on several starting partitions and "
              "report the mean and spread across them; defaults to the single "
@@ -184,7 +195,7 @@ def main():
         labels, inertia, histories = riemannian_kmeans(
             windows, n_classes, method=method, n_init=args.n_init,
             max_iter=args.max_iter, mean_iterations=args.mean_iterations,
-            revive_empty=args.revive_empty,
+            revive_empty=args.revive_empty, init=args.init, tol=args.tol,
             seed=seed, verbose=True,
         )
         segmented = unvectorize_labels(
@@ -202,6 +213,7 @@ def main():
             "mIoU_reference": miou_reference,
             "inertia": inertia, "seconds": elapsed,
             "worst_moved": max(h["moved"] for h in histories),
+            "n_clusters_final": [h["n_clusters"] for h in histories],
         })
         # The maps and the figure show the first seed; the table below is what
         # carries the comparison when there is more than one.
