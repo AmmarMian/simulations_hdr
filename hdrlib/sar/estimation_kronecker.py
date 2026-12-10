@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Tuple
 
+from ..core.estimation import _usable_hpd
 from ..core.manifolds import sqrtm_psd, inv_sqrtm_invsqrtm_psd, KroneckerHermitianPositiveScaledGaussian
 from ..core.xp import (
     array_namespace,
@@ -535,13 +536,21 @@ def _armijo_backtracking_kronecker_scaled_gaussian(
             A_new, B_new, tau_v_new = result[0], result[1], result[2]
             tau_new = tau_v_new[..., None]
 
+            # Reject candidates that lost rank instead of inverting them.
+            usable = (_usable_hpd(A_new) & _usable_hpd(B_new)
+                      & xp.all(xp.isfinite(tau_v_new) & (tau_v_new > 0), axis=-1))
             f_new = _neg_log_likelihood_kronecker_scaled_gaussian(
-                X, A_new, B_new, tau_new, a, b
+                X,
+                xp.where(usable[..., None, None], A_new, A),
+                xp.where(usable[..., None, None], B_new, B),
+                xp.where(usable[..., None, None], tau_new, tau),
+                a, b,
             )
-            armijo_ok = xp.where(
+            f_new = xp.where(usable, f_new, xp.full_like(f_new, float("inf")))
+            armijo_ok = xp.isfinite(f_new) & xp.where(
                 grad_norm_finite,
                 f_new <= f0 - c * alpha_AB * sq_grad_norm,
-                xp.isfinite(f_new) & (f_new < f0),
+                f_new < f0,
             )
 
             newly_accepted = armijo_ok & ~accepted
@@ -571,13 +580,21 @@ def _armijo_backtracking_kronecker_scaled_gaussian(
         A_new, B_new, tau_v_new = result[0], result[1], result[2]
         tau_new = tau_v_new[..., None]
 
+        # Reject candidates that lost rank instead of inverting them.
+        usable = (_usable_hpd(A_new) & _usable_hpd(B_new)
+                  & xp.all(xp.isfinite(tau_v_new) & (tau_v_new > 0), axis=-1))
         f_new = _neg_log_likelihood_kronecker_scaled_gaussian(
-            X, A_new, B_new, tau_new, a, b
+            X,
+            xp.where(usable[..., None, None], A_new, A),
+            xp.where(usable[..., None, None], B_new, B),
+            xp.where(usable[..., None, None], tau_new, tau),
+            a, b,
         )
-        armijo_ok = xp.where(
+        f_new = xp.where(usable, f_new, xp.full_like(f_new, float("inf")))
+        armijo_ok = xp.isfinite(f_new) & xp.where(
             grad_norm_finite,
             f_new <= f0 - c * alpha * sq_grad_norm,
-            xp.isfinite(f_new) & (f_new < f0),
+            f_new < f0,
         )
 
         newly_accepted = armijo_ok & ~accepted

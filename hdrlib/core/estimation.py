@@ -960,6 +960,23 @@ def _rgrad_scaled_gaussian(
     return r_Sigma, r_tau
 
 
+def _usable_hpd(S: Array) -> Array:
+    """Per-matrix check that a candidate (..., p, p) can be inverted safely.
+
+    True when every eigenvalue is finite and the smallest exceeds
+    100 * eps times the largest. Used by the Armijo line searches to reject a
+    trial step instead of letting the likelihood evaluation raise on a
+    singular matrix: a large first step of an online update can push the
+    exponential retraction so far that the candidate loses rank.
+    """
+    xp = array_namespace(S)
+    ev = xp.real(batched_eigh(herm(S))[0])                 # (..., p)
+    finite = xp.all(xp.isfinite(ev), axis=-1)
+    ev = xp.where(xp.isfinite(ev), ev, xp.zeros_like(ev))
+    eps = xp.finfo(ev.dtype).eps
+    return finite & (xp.min(ev, axis=-1) > 100 * eps * xp.max(xp.abs(ev), axis=-1))
+
+
 def _armijo_backtracking_scaled_gaussian(
     X: Array,
     Sigma: Array,
@@ -1011,11 +1028,19 @@ def _armijo_backtracking_scaled_gaussian(
         )
         tau_new = tau_new_v[..., None]  # (..., n, 1)
 
-        f_new = _neg_log_likelihood_scaled_gaussian(X, Sigma_new, tau_new)
-        armijo_ok = xp.where(
+        # A candidate that lost rank (or overflowed) is rejected and the step
+        # shortened, rather than inverted: the evaluation runs on the current
+        # point for those elements and their cost is set to +inf.
+        usable = _usable_hpd(Sigma_new) & xp.all(
+            xp.isfinite(tau_new_v) & (tau_new_v > 0), axis=-1)
+        Sigma_eval = xp.where(usable[..., None, None], Sigma_new, Sigma)
+        tau_eval = xp.where(usable[..., None, None], tau_new, tau)
+        f_new = _neg_log_likelihood_scaled_gaussian(X, Sigma_eval, tau_eval)
+        f_new = xp.where(usable, f_new, xp.full_like(f_new, math.inf))
+        armijo_ok = xp.isfinite(f_new) & xp.where(
             grad_norm_finite,
             f_new <= f0 - c * alpha * sq_grad_norm,
-            xp.isfinite(f_new) & (f_new < f0),
+            f_new < f0,
         )
 
         newly_accepted = armijo_ok & ~accepted
