@@ -168,13 +168,19 @@ def main():
     )
     parser.add_argument(
         "--methods", type=str, nargs="+", default=list(METHODS),
-        help="Subset of the four methods to run.",
+        help="Subset of the four methods to run. Accepts '--methods SCM LW' or "
+             "'--methods SCM,LW'; the comma form is the one to use through "
+             "qanat, as for --seeds.",
     )
     parser.add_argument(
         "--figure_width", type=str, default="0.23\\textwidth",
         help="Width of one map in the exported figure.",
     )
     args = parser.parse_args()
+    args.methods = [m for token in args.methods for m in token.split(",") if m]
+    unknown = sorted(set(args.methods) - set(METHODS))
+    if unknown:
+        parser.error(f"unknown method(s) {unknown}; known: {list(METHODS)}")
     args.storage_path = args.export_path
 
     # Not init_logging: its GPU disclaimer is written for the Monte-Carlo
