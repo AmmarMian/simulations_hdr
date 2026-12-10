@@ -65,7 +65,7 @@ mIoU, which are computed against the ground truth.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">learning_hyperspectral_rmt</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">Riemannian K-means segmentation of a hyperspectral scene — SCM, Ledoit-Wolf, non-linear shrinkage and the RMT correction, judged on the ground truth</div>
 <div class="exp-tags"><span class="exp-tag">learning</span><span class="exp-tag">random-matrix-theory</span><span class="exp-tag">clustering</span><span class="exp-tag">hyperspectral</span></div>

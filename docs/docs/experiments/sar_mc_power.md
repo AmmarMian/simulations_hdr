@@ -82,7 +82,7 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/2-detection/sar_experiments/mc_simulations/mc_power_detectors.py" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">290 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">293 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">2-detection/sar_experiments/mc_simulations/mc_power_detectors.py</p>
 <div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env python</span>
@@ -297,6 +297,9 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py
         <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Comma-separated subset of detectors to run (e.g. &#39;SG-O&#39;). Default: all &quot;</span>
              <span class="s2">&quot;four. Use it to iterate on one curve without paying for the others; the &quot;</span>
              <span class="s2">&quot;thresholds are per detector anyway, so a subset gives the same numbers.&quot;</span><span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--n-boot&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">int</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span>
+                        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Bootstrap resamples for the spread of the power &quot;</span>
+                             <span class="s2">&quot;(threshold re-estimated each time). 0 disables it.&quot;</span><span class="p">)</span>
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span><span class="s2">&quot;--debug&quot;</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">,</span>
         <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Tiny configuration (60 trials, T up to 10, PFA 0.1) to validate the &quot;</span>
              <span class="s2">&quot;pipeline in seconds. Results are NOT publication grade.&quot;</span><span class="p">)</span>
@@ -478,6 +481,12 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py
 <span class="param-flag">--detectors</span><span class="param-type">str</span>
 </div>
 <p class="param-help">Comma-separated subset of detectors to run (e.g. &#x27;SG-O&#x27;). Default: all four. Use it to iterate on one curve without paying for the others; the thresholds are per detector anyway, so a subset gives the same numbers.</p>
+</div>
+<div class="param">
+<div class="param-head">
+<span class="param-flag">--n-boot</span><span class="param-type">int</span><span class="param-default">default <b>2000</b></span>
+</div>
+<p class="param-help">Bootstrap resamples for the spread of the power (threshold re-estimated each time). 0 disables it.</p>
 </div>
 <div class="param">
 <div class="param-head">

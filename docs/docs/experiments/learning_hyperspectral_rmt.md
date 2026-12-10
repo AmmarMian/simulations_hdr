@@ -22,7 +22,7 @@ uv run python 3-learning/hyperspectral-rmt/main.py
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/3-learning/hyperspectral-rmt/main.py" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">309 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">337 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">3-learning/hyperspectral-rmt/main.py</p>
 <div class="highlight"><pre><span></span><span class="c1"># Does the correction survive downstream? Segmenting a hyperspectral scene.</span>
@@ -59,6 +59,7 @@ uv run python 3-learning/hyperspectral-rmt/main.py
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.core.xp</span><span class="w"> </span><span class="kn">import</span> <span class="n">array_namespace</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">hdrlib.learning.clustering</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -86,7 +87,8 @@ uv run python 3-learning/hyperspectral-rmt/main.py
 <span class="n">METHODS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;SCM&quot;</span><span class="p">,</span> <span class="s2">&quot;LW&quot;</span><span class="p">,</span> <span class="s2">&quot;LW-NL&quot;</span><span class="p">,</span> <span class="s2">&quot;RMT&quot;</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">prepare</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">data_path</span><span class="p">,</span> <span class="n">n_features</span><span class="p">,</span> <span class="n">window_size</span><span class="p">,</span> <span class="n">stride</span><span class="p">,</span> <span class="n">backend</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">prepare</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">data_path</span><span class="p">,</span> <span class="n">n_features</span><span class="p">,</span> <span class="n">window_size</span><span class="p">,</span> <span class="n">stride</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span>
+            <span class="n">center_windows</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Scene -&gt; one block of neighbouring samples per pixel, plus its truth.&quot;&quot;&quot;</span>
     <span class="n">cube</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">n_classes</span> <span class="o">=</span> <span class="n">read_scene</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">data_path</span><span class="p">)</span>
     <span class="c1"># scipy hands back a numpy array whatever the backend is; every step below</span>
@@ -103,6 +105,14 @@ uv run python 3-learning/hyperspectral-rmt/main.py
     <span class="n">centred</span> <span class="o">=</span> <span class="n">centred</span> <span class="o">/</span> <span class="n">centred</span><span class="o">.</span><span class="n">std</span><span class="p">()</span>
     <span class="n">reduced</span> <span class="o">=</span> <span class="n">pca_image</span><span class="p">(</span><span class="n">centred</span><span class="p">,</span> <span class="n">n_features</span><span class="p">)</span>
     <span class="n">windows</span> <span class="o">=</span> <span class="n">sliding_window_vectorize</span><span class="p">(</span><span class="n">reduced</span><span class="p">,</span> <span class="n">window_size</span><span class="p">,</span> <span class="n">stride</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">center_windows</span><span class="p">:</span>
+        <span class="c1"># What pyriemann&#39;s Covariances(&#39;scm&#39;) and (&#39;lwf&#39;) do by default, and</span>
+        <span class="c1"># hence what the baselines of the published table went through, while</span>
+        <span class="c1"># its corrected method used an uncentred SCM. Centring each window</span>
+        <span class="c1"># discards its mean spectrum -- the pixel&#39;s own signature -- and keeps</span>
+        <span class="c1"># only the variability around it.</span>
+        <span class="n">xp</span> <span class="o">=</span> <span class="n">array_namespace</span><span class="p">(</span><span class="n">windows</span><span class="p">)</span>
+        <span class="n">windows</span> <span class="o">=</span> <span class="n">windows</span> <span class="o">-</span> <span class="n">xp</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">windows</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">truth</span> <span class="o">=</span> <span class="n">crop_labels</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">window_size</span><span class="p">,</span> <span class="n">stride</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">windows</span><span class="p">,</span> <span class="n">truth</span><span class="p">,</span> <span class="n">labels</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">n_classes</span>
 
@@ -115,7 +125,7 @@ uv run python 3-learning/hyperspectral-rmt/main.py
     <span class="n">add_mc_base_args</span><span class="p">(</span><span class="n">parser</span><span class="p">)</span>
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">&quot;--scene&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">&quot;salinas&quot;</span><span class="p">,</span>
-        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Scene to segment: indianpines or salinas.&quot;</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Scene to segment: indianpines, salinas, whuhi-longkou, whuhi-hanchuan or whuhi-honghu.&quot;</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">&quot;--data_path&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">&quot;data/hyperspectral&quot;</span><span class="p">,</span>
@@ -156,6 +166,23 @@ uv run python 3-learning/hyperspectral-rmt/main.py
              <span class="s2">&quot;then stops the run rather than being repaired.&quot;</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">&quot;--init&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">&quot;labels&quot;</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;labels&quot;</span><span class="p">,</span> <span class="s2">&quot;points&quot;</span><span class="p">],</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Start each restart from a random partition (labels) or from the &quot;</span>
+             <span class="s2">&quot;covariances of n_clusters random pixels (points, pyriemann&#39;s &quot;</span>
+             <span class="s2">&quot;Kmeans and the published baselines).&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">&quot;--tol&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Stop a restart when fewer than this fraction of points move. &quot;</span>
+             <span class="s2">&quot;pyriemann&#39;s Kmeans, as the published baselines called it, used 1e-6.&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">&quot;--center-windows&quot;</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">,</span> <span class="n">dest</span><span class="o">=</span><span class="s2">&quot;center_windows&quot;</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Subtract each window&#39;s own mean before estimating its covariance, &quot;</span>
+             <span class="s2">&quot;as pyriemann&#39;s scm and lwf estimators do by default (the published &quot;</span>
+             <span class="s2">&quot;baselines); the published corrected method did not.&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">&quot;--seeds&quot;</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="nb">str</span><span class="p">,</span> <span class="n">nargs</span><span class="o">=</span><span class="s2">&quot;+&quot;</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
         <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Repeat the whole comparison on several starting partitions and &quot;</span>
              <span class="s2">&quot;report the mean and spread across them; defaults to the single &quot;</span>
@@ -186,7 +213,7 @@ uv run python 3-learning/hyperspectral-rmt/main.py
     <span class="n">download_scene</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">scene</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">data_path</span><span class="p">)</span>
     <span class="n">windows</span><span class="p">,</span> <span class="n">truth</span><span class="p">,</span> <span class="n">image_shape</span><span class="p">,</span> <span class="n">n_classes</span> <span class="o">=</span> <span class="n">prepare</span><span class="p">(</span>
         <span class="n">args</span><span class="o">.</span><span class="n">scene</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">data_path</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">n_features</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">window_size</span><span class="p">,</span>
-        <span class="n">args</span><span class="o">.</span><span class="n">stride</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span>
+        <span class="n">args</span><span class="o">.</span><span class="n">stride</span><span class="p">,</span> <span class="n">args</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span> <span class="n">center_windows</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">center_windows</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">concentration</span> <span class="o">=</span> <span class="n">args</span><span class="o">.</span><span class="n">n_features</span> <span class="o">/</span> <span class="n">args</span><span class="o">.</span><span class="n">window_size</span><span class="o">**</span><span class="mi">2</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">args</span><span class="o">.</span><span class="n">scene</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">windows</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> fenêtres de &quot;</span>
@@ -211,7 +238,7 @@ uv run python 3-learning/hyperspectral-rmt/main.py
         <span class="n">labels</span><span class="p">,</span> <span class="n">inertia</span><span class="p">,</span> <span class="n">histories</span> <span class="o">=</span> <span class="n">riemannian_kmeans</span><span class="p">(</span>
             <span class="n">windows</span><span class="p">,</span> <span class="n">n_classes</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">n_init</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">n_init</span><span class="p">,</span>
             <span class="n">max_iter</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">max_iter</span><span class="p">,</span> <span class="n">mean_iterations</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">mean_iterations</span><span class="p">,</span>
-            <span class="n">revive_empty</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">revive_empty</span><span class="p">,</span>
+            <span class="n">revive_empty</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">revive_empty</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">init</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">tol</span><span class="p">,</span>
             <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">segmented</span> <span class="o">=</span> <span class="n">unvectorize_labels</span><span class="p">(</span>
@@ -229,6 +256,7 @@ uv run python 3-learning/hyperspectral-rmt/main.py
             <span class="s2">&quot;mIoU_reference&quot;</span><span class="p">:</span> <span class="n">miou_reference</span><span class="p">,</span>
             <span class="s2">&quot;inertia&quot;</span><span class="p">:</span> <span class="n">inertia</span><span class="p">,</span> <span class="s2">&quot;seconds&quot;</span><span class="p">:</span> <span class="n">elapsed</span><span class="p">,</span>
             <span class="s2">&quot;worst_moved&quot;</span><span class="p">:</span> <span class="nb">max</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="s2">&quot;moved&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">histories</span><span class="p">),</span>
+            <span class="s2">&quot;n_clusters_final&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">h</span><span class="p">[</span><span class="s2">&quot;n_clusters&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">h</span> <span class="ow">in</span> <span class="n">histories</span><span class="p">],</span>
         <span class="p">})</span>
         <span class="c1"># The maps and the figure show the first seed; the table below is what</span>
         <span class="c1"># carries the comparison when there is more than one.</span>
@@ -346,7 +374,7 @@ uv run python 3-learning/hyperspectral-rmt/main.py
 <div class="param-head">
 <span class="param-flag">--scene</span><span class="param-type">str</span><span class="param-default">default <b>salinas</b></span>
 </div>
-<p class="param-help">Scene to segment: indianpines or salinas.</p>
+<p class="param-help">Scene to segment: indianpines, salinas, whuhi-longkou, whuhi-hanchuan or whuhi-honghu.</p>
 </div>
 <div class="param">
 <div class="param-head">
@@ -395,6 +423,24 @@ uv run python 3-learning/hyperspectral-rmt/main.py
 <span class="param-flag">--no-revive-empty</span><span class="param-type">flag</span>
 </div>
 <p class="param-help">Do not give a point back to a cluster that empties mid-run. This is what the reference implementation does; an emptied cluster then stops the run rather than being repaired.</p>
+</div>
+<div class="param">
+<div class="param-head">
+<span class="param-flag">--init</span><span class="param-type">str</span><span class="param-default">default <b>labels</b></span>
+</div>
+<p class="param-help">Start each restart from a random partition (labels) or from the covariances of n_clusters random pixels (points, pyriemann&#x27;s Kmeans and the published baselines).</p><p class="param-choices">choices: labels, points</p>
+</div>
+<div class="param">
+<div class="param-head">
+<span class="param-flag">--tol</span><span class="param-type">float</span><span class="param-default">default <b>0.001</b></span>
+</div>
+<p class="param-help">Stop a restart when fewer than this fraction of points move. pyriemann&#x27;s Kmeans, as the published baselines called it, used 1e-6.</p>
+</div>
+<div class="param">
+<div class="param-head">
+<span class="param-flag">--center-windows</span><span class="param-type">flag</span>
+</div>
+<p class="param-help">Subtract each window&#x27;s own mean before estimating its covariance, as pyriemann&#x27;s scm and lwf estimators do by default (the published baselines); the published corrected method did not.</p>
 </div>
 <div class="param">
 <div class="param-head">
@@ -456,6 +502,12 @@ uv run python 3-learning/hyperspectral-rmt/main.py
 </div>
 <p class="param-help">Display figures interactively at the end of the simulation.</p>
 </div>
+</div>
+
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/learning_hyperspectral_rmt.whuhi.json" data-title="learning_hyperspectral_rmt — whuhi"></div>
 </div>
 
 ## Config
