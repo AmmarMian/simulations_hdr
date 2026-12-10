@@ -6,6 +6,10 @@ Reads <dir>/<scene>_d<d>_w<w>/summary.json and writes tab-separated rows
     scene d w method acc_mean acc_std miou_mean miou_std n_seeds rmt_minus_scm rmt_wins
 (the last two columns are repeated on every row of the cell).
     python collect_grid.py <dir> > data.dat
+    python collect_grid.py <dir> --plot > plot.dat
+With --plot, the same means in numeric form for pgfplots: scene index
+(alphabetical, from 1), method index (SCM, LW, LW-NL, RMT = 1..4), window,
+mean and standard deviation.
 """
 import json
 import re
@@ -40,7 +44,13 @@ def rows(root):
                    len(acc), dmean, wins)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--plot" in sys.argv:
+    table = list(rows(sys.argv[1]))
+    scenes = sorted({r[0] for r in table})
+    print("scene\tmethod\tw\tacc_mean\tacc_std")
+    for r in table:
+        print(f"{scenes.index(r[0]) + 1}\t{ORDER.index(r[3]) + 1}\t{r[2]}\t{r[4]:.4f}\t{r[5]:.4f}")
+elif __name__ == "__main__":
     print("scene\td\tw\tmethod\tacc_mean\tacc_std\tmiou_mean\tmiou_std\tn_seeds\trmt_minus_scm\trmt_wins")
     for r in rows(sys.argv[1]):
         print("\t".join([r[0], str(r[1]), str(r[2]), r[3]]
