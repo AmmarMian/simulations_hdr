@@ -59,6 +59,12 @@ if __name__ == "__main__":
         help="Step scale: update t starts from alpha_0 / t (default 1.0, the "
              "theory's step; 0.1 was the detector's former default).",
     )
+    parser.add_argument(
+        "--init-mode", type=str, default="mm", choices=["mm", "identity"],
+        help="Starting point of the online H0 estimate: the MM estimate on the "
+             "first date (default) or (I, I, 1), as in the released code of the "
+             "paper.",
+    )
     args = parser.parse_args()
     setup_logging(quiet=args.quiet, debug=args.log_debug)
     logger = logging.getLogger(__name__)
@@ -100,6 +106,7 @@ if __name__ == "__main__":
         tol=args.tol,
         h0_step_rule=args.step_rule,
         h0_alpha_0=args.alpha_0,
+        h0_init_mode=args.init_mode,
     )
 
     resource_manager = OnlineTiledImageProcessor(
