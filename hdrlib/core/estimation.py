@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Callable, Optional, Tuple
 from .xp import (
     array_namespace,
     batched_eigh,
+    batched_hpd_mask,
     batched_inv,
     device,
     diag_embed,
@@ -961,20 +962,13 @@ def _rgrad_scaled_gaussian(
 
 
 def _usable_hpd(S: Array) -> Array:
-    """Per-matrix check that a candidate (..., p, p) can be inverted safely.
+    """Per-matrix check that an Armijo candidate (..., p, p) can be inverted.
 
-    True when every eigenvalue is finite and the smallest exceeds
-    100 * eps times the largest. Used by the Armijo line searches to reject a
-    trial step instead of letting the likelihood evaluation raise on a
-    singular matrix: a large first step of an online update can push the
-    exponential retraction so far that the candidate loses rank.
+    A large first step of an online update can push the exponential
+    retraction so far that the candidate loses rank or overflows; the line
+    search then rejects it instead of letting the cost evaluation raise.
     """
-    xp = array_namespace(S)
-    ev = xp.real(batched_eigh(herm(S))[0])                 # (..., p)
-    finite = xp.all(xp.isfinite(ev), axis=-1)
-    ev = xp.where(xp.isfinite(ev), ev, xp.zeros_like(ev))
-    eps = xp.finfo(ev.dtype).eps
-    return finite & (xp.min(ev, axis=-1) > 100 * eps * xp.max(xp.abs(ev), axis=-1))
+    return batched_hpd_mask(S)
 
 
 def _armijo_backtracking_scaled_gaussian(

@@ -15,7 +15,7 @@ and a fallback written only in standard operations, so it runs on any
 compliant library -- including ``array_api_strict``, which the tests use to
 catch anything non-standard:
 
-=================  ============================================================
+==============================================================================
 ``einsum``         native einsum, after standard type promotion of the operands
 ``herm``           Hermitian transpose ``conj(X.mT)``
 ``diag_embed``     ``(..., n) -> (..., n, n)``
@@ -25,7 +25,7 @@ catch anything non-standard:
 ``to_complex``     float32 -> complex64, float64 -> complex128
 ``require_double`` refuse to run a precision-critical computation in float32
 ``to_scalar``      one explicit device-to-host read of a 0-d array
-=================  ============================================================
+==============================================================================
 
 See ``docs/docs/array-api.md`` for the rules this module exists to support.
 """
@@ -147,7 +147,7 @@ def _parse_einsum(subscripts: str, shapes) -> tuple[list[list[str]], list[str]]:
         if "..." in t:
             k = len(shp) - (len(t) - 3)
             pre, post = t.split("...")
-            labels.append(list(pre) + ell[n_ell - k:] + list(post))
+            labels.append(list(pre) + ell[n_ell - k :] + list(post))
         else:
             if len(t) != len(shp):
                 raise ValueError(f"einsum: term {t!r} does not match an operand of ndim {len(shp)}")
@@ -248,10 +248,44 @@ def batched_inv(X):
     the inverse is ``solve(X, I)``, the same LU factorisation underneath.
     """
     xp = array_namespace(X)
-    if is_torch_namespace(xp) and X.device.type == "mps" and xp.isdtype(X.dtype, "complex floating"):
+    if (
+        is_torch_namespace(xp)
+        and X.device.type == "mps"
+        and xp.isdtype(X.dtype, "complex floating")
+    ):
         eye = xp.eye(X.shape[-1], dtype=X.dtype, device=X.device)
         return xp.linalg.solve(X, xp.broadcast_to(eye, X.shape))
     return xp.linalg.inv(X)
+
+
+def batched_hpd_mask(X, rtol_factor: float = 100.0):
+    """Which matrices of a stack ``(..., n, n)`` are safely invertible HPD.
+
+    Never raises. A matrix passes when all its entries are finite and it is
+    numerically positive definite with condition number below
+    ``1 / (rtol_factor * eps)``. Non-finite matrices are swapped for the
+    identity before any factorisation, since cuSOLVER's ``eigh`` raises on
+    them. On torch (CUDA, CPU) the test is ``cholesky_ex``, which reports a
+    failed factorisation instead of raising; elsewhere it uses the eigenvalues.
+    """
+    xp = array_namespace(X)
+    finite = xp.all(xp.all(xp.isfinite(X), axis=-1), axis=-1)
+    eye = xp.eye(X.shape[-1], dtype=X.dtype, device=device(X))
+    Xs = xp.where(finite[..., None, None], X, xp.broadcast_to(eye, X.shape))
+    Xs = (Xs + xp.conj(xp.matrix_transpose(Xs))) / 2
+    if is_torch_namespace(xp) and Xs.device.type != "mps":
+        import torch
+
+        L, info = torch.linalg.cholesky_ex(Xs)
+        d = torch.real(torch.diagonal(L, dim1=-2, dim2=-1)) ** 2
+        eps = torch.finfo(d.dtype).eps
+        ok = (info == 0) & torch.isfinite(d).all(-1)
+        d = torch.where(torch.isfinite(d), d, torch.zeros_like(d))
+        # diag(L)^2 brackets the eigenvalues loosely; enough to catch rank loss
+        return finite & ok & (d.amin(-1) > rtol_factor * eps * d.amax(-1))
+    ev = xp.real(batched_eigh(Xs)[0])
+    eps = xp.finfo(ev.dtype).eps
+    return finite & (xp.min(ev, axis=-1) > rtol_factor * eps * xp.max(xp.abs(ev), axis=-1))
 
 
 def batched_eigh(X, max_batch_size: int = 16000):
