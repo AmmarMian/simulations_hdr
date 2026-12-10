@@ -206,7 +206,7 @@ def main():
                   description="spectra", unit="windows") as progress:
         for scene in args.scenes:
             results.append(analyse(scene, args, rng, progress))
-            with open(os.path.join(args.storage_path, "spectrum.json"), "w") as f:
+            with open(os.path.join(args.storage_path, "spectra.json"), "w") as f:
                 json.dump(results, f)
     print(f"done in {time.perf_counter() - start:.0f} s")
     if args.export:
