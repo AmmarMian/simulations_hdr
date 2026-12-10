@@ -38,6 +38,33 @@ On reprend sans changement la chaîne de l'article ICML24, factorisée dans `pre
 - on réduit par ACP à `n_features` = 5 composantes, apprises sur **toute la scène sans les étiquettes** ;
 - on prend une fenêtre glissante 5 × 5, soit 25 échantillons pour 5 variables (c = 0,2), et une covariance par pixel.
 
+### Nombre de composantes, revu le 10/12 sur le spectre des valeurs propres
+
+Le choix de 5 vient de la table publiée sur Indian Pines et Salinas. Pour les WHU-Hi, `spectrum.py` (expérience `learning_hyperspectral_spectrum`, run 70) calcule deux spectres :
+- le spectre de la covariance globale, celle que diagonalise l'ACP ;
+- le spectre de la covariance intra-fenêtre moyenne, calculée exactement sur toutes les fenêtres pour w = 3, 5, 7, 9 et 11. C'est la population qu'estiment les SCM locales, centrées sur la moyenne de leur fenêtre.
+
+Constats :
+- les d premières directions de l'ACP globale captent presque autant de variance intra-fenêtre que les d meilleures directions locales (écart inférieur à 0,02). L'ACP globale convient donc ;
+- les rapports λ_k / λ_{k+1} du spectre intra-fenêtre changent peu avec w. La structure dépend de la scène, pas de la fenêtre ;
+- il n'y a pas de palier de bruit blanc : le spectre décroît lentement jusqu'au rang 270. Une règle « pic au-dessus du seuil BBP σ²(1 + √c) » avec σ² pris sur la queue retient presque tout (d jusqu'à n − 2) et ne tranche pas ;
+- on prend donc d au dernier saut net du spectre intra-fenêtre, avant la partie plate (rapports de 1,0 à 1,1).
+
+| scène | sauts λ_k/λ_{k+1} (fenêtre 5 × 5) | d retenu | variance intra 5 × 5 captée, d = 5 puis d retenu |
+|---|---|---|---|
+| LongKou | ×21 après 2, ×5 après 3, ×2,2 après 6, ×2,3 après 8, plat ensuite | 8 | 0,990 → 0,992 |
+| HanChuan | ×13, ×5, ×6 après 1, 2, 3 ; ×1,5 après 6 ; plat ensuite | 6 | 0,967 → 0,969 |
+| HongHu | ×6,5, ×3,3, ×2,2 après 1, 2, 3 ; puis ×1,2 par rang jusqu'à 12 ; plat ensuite | 12 | 0,879 → 0,925 |
+| Salinas | ×16 après 2, ×4 après 3, ×3,8 après 5 | 5 (inchangé) | 0,992 |
+
+HongHu est la scène où le choix compte le plus : à 4 cm de résolution, la variance locale s'étale sur une douzaine de directions, et 5 composantes en laissent 12 %. Pour HongHu, d = 3 serait aussi défendable (dernier saut franc), mais il laisserait 15 % de la variance locale.
+
+Le d retenu borne la fenêtre : il faut n − 1 = w² − 1 > d. On ne garde donc que w ≥ 5 (c = d/(w² − 1) va de 0,075 à 0,5).
+
+### Grille du 10/12
+
+K-means avec le d retenu, fenêtres 5, 7 et 9, dix graines (42, 123, 456, 789, 1011, 1213, 1415, 1617, 1819, 2021), `n_init` 5 au lieu de 10 pour tenir en une matinée, strides inchangés. Les SCM ont n − 1 degrés de liberté, puisqu'elles sont centrées sur la moyenne de la fenêtre.
+
 Les pixels situés à moins d'une demi-fenêtre du bord n'ont pas de fenêtre complète. Ils sortent du calcul et des scores, et le run consigne combien de pixels d'apprentissage et de test cela retire.
 
 ## 1. Non supervisé : K-means riemannien (`main.py`, expérience `learning_hyperspectral_rmt`)
