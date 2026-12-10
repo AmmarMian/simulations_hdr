@@ -65,6 +65,7 @@ def _fit_cell(context, seed, method):
         windows, n_classes, method=method, n_init=args.n_init,
         max_iter=args.max_iter, mean_iterations=args.mean_iterations,
         revive_empty=args.revive_empty, init=args.init, tol=args.tol,
+        n_dof=windows.shape[1] - 1 if args.center_windows else None,
         seed=seed, verbose=True,
     )
     segmented = unvectorize_labels(
@@ -151,6 +152,12 @@ def main():
              "pyriemann's Kmeans, as the published baselines called it, used 1e-6.",
     )
     parser.add_argument(
+        "--center-windows", action="store_true", dest="center_windows",
+        help="Subtract each window's own mean before estimating its covariance, "
+             "as pyriemann's scm and lwf estimators do by default (the published "
+             "baselines); the published corrected method did not.",
+    )
+    parser.add_argument(
         "--seeds", type=str, nargs="+", default=None,
         help="Repeat the whole comparison on several starting partitions and "
              "report the mean and spread across them; defaults to the single "
@@ -181,7 +188,7 @@ def main():
     download_scene(args.scene, args.data_path)
     windows, truth, image_shape, n_classes = prepare_scene(
         args.scene, args.data_path, args.n_features, args.window_size,
-        args.stride, args.backend,
+        args.stride, args.backend, center_windows=args.center_windows,
     )
     concentration = args.n_features / args.window_size**2
     print(f"{args.scene}: {windows.shape[0]} fenêtres de "

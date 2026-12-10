@@ -159,8 +159,8 @@ def _rmt_centroid_factory():
             )[0]
             out.append(
                 rmt_frechet_mean(
-                    _members(windows, labels, cluster), init=warm,
-                    max_iterations=max_iterations,
+                    _members(windows, labels, cluster), n_dof=n_samples,
+                    init=warm, max_iterations=max_iterations,
                 )[0]
             )
         return out
@@ -233,6 +233,7 @@ def riemannian_kmeans(
     mean_iterations: int = 50,
     revive_empty: bool = True,
     init: str = "labels",
+    n_dof: Optional[int] = None,
     seed: int = 42,
     verbose: bool = False,
 ) -> Tuple[np.ndarray, float, list]:
@@ -304,6 +305,10 @@ def riemannian_kmeans(
         pyriemann's ``Kmeans`` does and therefore what the baselines of the
         published table went through; the corrected method there started from
         random labels. Kept to measure what that difference alone is worth.
+    n_dof : int, optional
+        Degrees of freedom of each window, for the corrected method only;
+        defaults to the number of samples. One less when the windows have been
+        centred on their own mean.
     seed : int
     verbose : bool
 
@@ -327,6 +332,8 @@ def riemannian_kmeans(
     estimate_fn, centroid_fn, distance_fn = METHODS[method]()
 
     n_points, n_samples, _ = windows.shape
+    if n_dof is not None:
+        n_samples = n_dof
     rng = np.random.default_rng(seed)
 
     # Once for the whole run, restarts included: the estimator is a function of

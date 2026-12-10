@@ -343,7 +343,8 @@ def covariance_per_pixel(windows):
     return centred.mT @ centred / windows.shape[-2]
 
 
-def prepare_scene(name, data_path, n_features, window_size, stride, backend):
+def prepare_scene(name, data_path, n_features, window_size, stride, backend,
+                  center_windows=False):
     """Scene -> one block of neighbouring samples per pixel, plus its truth.
 
     Shared by the unsupervised K-means and the supervised minimum-distance
@@ -352,6 +353,14 @@ def prepare_scene(name, data_path, n_features, window_size, stride, backend):
 
     Returns ``(windows, truth, image_shape, n_classes)``, ``truth`` being the
     ground truth cropped to the pixels a window is centred on.
+
+    ``center_windows`` subtracts each window's own mean spectrum. That is what
+    pyriemann's ``Covariances('scm')`` and ``('lwf')`` do by default, hence what
+    the baselines of the published table went through, while its corrected
+    method used the uncentred ``X^T X / n``. Centring discards the window's
+    mean spectrum, the pixel's own signature, and keeps only the spread around
+    it; it also costs one degree of freedom, which the corrected method has to
+    be told about (``n_dof`` of :func:`riemannian_kmeans`).
     """
     from ..core.devices import Device, to_device
 
@@ -370,5 +379,8 @@ def prepare_scene(name, data_path, n_features, window_size, stride, backend):
     centred = centred / centred.std()
     reduced = pca_image(centred, n_features)
     windows = sliding_window_vectorize(reduced, window_size, stride)
+    if center_windows:
+        xp = array_namespace(windows)
+        windows = windows - xp.mean(windows, axis=1, keepdims=True)
     truth = crop_labels(labels, window_size, stride)
     return windows, truth, labels.shape, n_classes
