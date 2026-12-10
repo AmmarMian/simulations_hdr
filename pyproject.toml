@@ -114,12 +114,6 @@ qanat = { git = "https://github.com/ammarmian/qanat" }
 yetanotherspdnet = { git = "https://github.com/Yet-Another-Research-Organisation/yetanotherspdnet", branch = "fix/packaging-subpackages" }
 
 [dependency-groups]
-# Development-time only: lets the ICML 2024 reference implementation be
-# imported side by side with hdrlib. Nothing in hdrlib depends on these.
-reference = [
-    "pymanopt>=2.2.0",
-    "scikit-learn>=1.5",
-]
 # Installed by default by `uv sync`; never shipped to a consumer of hdrlib.
 dev = [
     "hatchling>=1.0",
