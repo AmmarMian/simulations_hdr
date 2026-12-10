@@ -71,7 +71,8 @@ class OnlineDCGDetector(OnlineDetector):
     Parameters
     ----------
     h0_alpha_0 : float
-        Initial Armijo step size for the online H0 estimator. By default 0.1.
+        Step scale of the online H0 estimator: update t starts from
+        h0_alpha_0 / t, shortened by Armijo if needed. By default 1.0.
     h0_max_backtracks : int
         Maximum number of Armijo backtracking steps. By default 5.
     **h1_kwargs
@@ -80,7 +81,7 @@ class OnlineDCGDetector(OnlineDetector):
 
     def __init__(
         self,
-        h0_alpha_0: float = 0.1,
+        h0_alpha_0: float = 1.0,
         h0_max_backtracks: int = 5,
         iter_max: int = 200,
         tol: float = 1e-8,
@@ -365,7 +366,8 @@ class OnlineKroneckerDetector(OnlineDetector):
     a, b : int
         Sizes of the Kronecker factors (p = a*b).
     h0_alpha_0 : float
-        Initial step size for the H0 online estimator. By default 0.1.
+        Step scale of the online H0 estimator: update t starts from
+        h0_alpha_0 / t, shortened by Armijo if needed. By default 1.0.
     h0_max_backtracks : int
         Max Armijo backtracking steps for H0. By default 5.
     iter_max : int
@@ -378,7 +380,7 @@ class OnlineKroneckerDetector(OnlineDetector):
         self,
         a: int,
         b: int,
-        h0_alpha_0: float = 0.1,
+        h0_alpha_0: float = 1.0,
         h0_max_backtracks: int = 5,
         iter_max: int = 30,
         tol: float = 1e-4,

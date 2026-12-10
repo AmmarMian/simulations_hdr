@@ -49,7 +49,7 @@ def _cap_tau_step(u_tau, tau, max_exp):
 
 def online_natural_gradient_scaled_gaussian(
     X_batches: Array,
-    alpha_0: float = 0.1,
+    alpha_0: float = 1.0,
     armijo_c: float = 1e-4,
     armijo_rho: float = 0.5,
     armijo_max_backtracks: int = 5,
@@ -67,7 +67,9 @@ def online_natural_gradient_scaled_gaussian(
         Sequence of data batches. (...) are spatial batch dims.
         Each batch shares the same n_samples and n_features.
     alpha_0 : float
-        Initial step size for Armijo backtracking. Default 0.1.
+        Armijo backtracking starts from alpha_0 / t at update t, the
+        schedule of the stochastic natural gradient; the line search only
+        shortens it. Default 1.0.
     armijo_c : float
         Sufficient decrease constant. Default 1e-4.
     armijo_rho : float
@@ -104,7 +106,7 @@ def online_natural_gradient_scaled_gaussian(
         r_Sigma, r_tau = _rgrad_scaled_gaussian(X_t, Sigma, tau, manifold)
         _, Sigma, tau = _armijo_backtracking_scaled_gaussian(
             X_t, Sigma, tau, r_Sigma, r_tau, manifold,
-            alpha_0=alpha_0, c=armijo_c, rho=armijo_rho,
+            alpha_0=alpha_0 / t, c=armijo_c, rho=armijo_rho,
             max_backtracks=armijo_max_backtracks,
         )
         history.append((Sigma, tau))
@@ -132,7 +134,9 @@ class OnlineScaledGaussianEstimator:
     n_samples : int
         Number of spatial positions per batch (fixed across all batches).
     alpha_0 : float
-        Initial step size for Armijo backtracking. Default 0.1.
+        Step scale. Update t uses alpha_0 / t: directly with step_rule
+        "fixed", as the starting point of the backtracking with "armijo".
+        Default 1.0.
     armijo_c : float
         Sufficient decrease constant. Default 1e-4.
     armijo_rho : float
@@ -145,7 +149,7 @@ class OnlineScaledGaussianEstimator:
         self,
         n_features: int,
         n_samples: int,
-        alpha_0: float = 0.1,
+        alpha_0: float = 1.0,
         armijo_c: float = 1e-4,
         armijo_rho: float = 0.5,
         armijo_max_backtracks: int = 5,
@@ -235,9 +239,14 @@ class OnlineScaledGaussianEstimator:
             self._t += 1
             return self.Sigma, self.tau
 
+        # Armijo from alpha_0 / t, as in OnlineKroneckerEstimator. It used to
+        # start from alpha_0 at every update: a step that never decreases, so
+        # the estimate kept moving at the same rate whatever t, and the online
+        # robust detector never closed the gap to its offline version on the
+        # UAVSAR series (Spearman 0.84-0.93 from T = 68 to 680).
         _, self.Sigma, self.tau = _armijo_backtracking_scaled_gaussian(
             X, self.Sigma, self.tau, r_Sigma, r_tau, self._manifold,
-            alpha_0=self.alpha_0, c=self.armijo_c, rho=self.armijo_rho,
+            alpha_0=self.alpha_0 / self._t, c=self.armijo_c, rho=self.armijo_rho,
             max_backtracks=self.armijo_max_backtracks,
         )
         self._t += 1
@@ -297,21 +306,26 @@ class OnlineKroneckerEstimator:
     n_samples : int
         Number of samples per batch (fixed across all batches).
     step_rule : {"armijo", "fixed"}
-        "armijo" — backtracking line search at each update (default, and what
-        the online detectors have always used).
+        "armijo" — step alpha_0 / t shortened by a backtracking line search
+        when it does not decrease the cost (default). With alpha_0 = 1 it is
+        the schedule below with a safeguard: on simulated data it never
+        backtracks, on real images it stops the first steps from diverging on
+        pixels that change abruptly (the bare "fixed" rule makes A or B
+        singular after a few dates on UAVSAR scene 1).
         "fixed"  — no line search: step alpha_0 / t, the schedule of equation
         (19) of the paper below, for which statistical efficiency is proved.
         Beware the normalisation: _rgrad_kronecker_scaled_gaussian returns the
         gradient of the paper divided by p * n_samples, so the paper's optimal
-        alpha_0 = 1 / (p * n) corresponds to alpha_0 = 1.0 here. That is the
-        default when step_rule is "fixed" and alpha_0 is left to None.
+        alpha_0 = 1 / (p * n) corresponds to alpha_0 = 1.0 here, the default
+        for both rules.
     init_mode : {"mm", "identity"}
         "mm"       — warm-start from the Kronecker MM estimate on the first
                      batch (default).
         "identity" — start from (I_a, I_b, 1_n), as the released code of the
                      paper does. Use it when comparing against that reference.
     alpha_0 : float, optional
-        Initial step size. Default 0.1 for "armijo", 1.0 for "fixed".
+        Step scale: update t starts from alpha_0 / t. Default 1.0 (it was
+        0.1 for "armijo", a step ten times slower than the theory's).
     armijo_c : float
         Sufficient decrease constant. Default 1e-4.
     armijo_rho : float
@@ -349,7 +363,7 @@ class OnlineKroneckerEstimator:
         self.step_rule = step_rule
         self.init_mode = init_mode
         if alpha_0 is None:
-            alpha_0 = 1.0 if step_rule == "fixed" else 0.1
+            alpha_0 = 1.0
         self.alpha_0 = alpha_0
         self.armijo_c = armijo_c
         self.armijo_rho = armijo_rho

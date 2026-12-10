@@ -50,14 +50,14 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--step-rule", type=str, default="armijo", choices=["armijo", "fixed"],
-        help="Step of the recursive H0 update: Armijo backtracking from "
-             "alpha_0 (the detector's default) or the fixed alpha_0/t of the "
-             "Monte Carlo experiments.",
+        help="Step of the recursive H0 update: alpha_0/t with Armijo "
+             "backtracking as a safeguard (default) or bare alpha_0/t, as in "
+             "the Monte Carlo experiments, which can diverge on real images.",
     )
     parser.add_argument(
-        "--alpha-0", type=float, default=0.1,
-        help="Initial step (default 0.1, the detector's default; the Monte "
-             "Carlo experiments use 1.0 with --step-rule fixed).",
+        "--alpha-0", type=float, default=1.0,
+        help="Step scale: update t starts from alpha_0 / t (default 1.0, the "
+             "theory's step; 0.1 was the detector's former default).",
     )
     args = parser.parse_args()
     setup_logging(quiet=args.quiet, debug=args.log_debug)
