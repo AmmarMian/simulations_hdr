@@ -48,6 +48,17 @@ if __name__ == "__main__":
         default=1e-4,
         help="Convergence tolerance for MM algorithms (default 1e-4).",
     )
+    parser.add_argument(
+        "--step-rule", type=str, default="armijo", choices=["armijo", "fixed"],
+        help="Step of the recursive H0 update: Armijo backtracking from "
+             "alpha_0 (the detector's default) or the fixed alpha_0/t of the "
+             "Monte Carlo experiments.",
+    )
+    parser.add_argument(
+        "--alpha-0", type=float, default=0.1,
+        help="Initial step (default 0.1, the detector's default; the Monte "
+             "Carlo experiments use 1.0 with --step-rule fixed).",
+    )
     args = parser.parse_args()
     setup_logging(quiet=args.quiet, debug=args.log_debug)
     logger = logging.getLogger(__name__)
@@ -87,6 +98,8 @@ if __name__ == "__main__":
         b=b,
         iter_max=args.iter_max,
         tol=args.tol,
+        h0_step_rule=args.step_rule,
+        h0_alpha_0=args.alpha_0,
     )
 
     resource_manager = OnlineTiledImageProcessor(
