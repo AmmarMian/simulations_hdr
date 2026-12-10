@@ -210,6 +210,9 @@ def main():
         help="Comma-separated subset of detectors to run (e.g. 'SG-O'). Default: all "
              "four. Use it to iterate on one curve without paying for the others; the "
              "thresholds are per detector anyway, so a subset gives the same numbers.")
+    parser.add_argument("--n-boot", type=int, default=2000,
+                        help="Bootstrap resamples for the spread of the power "
+                             "(threshold re-estimated each time). 0 disables it.")
     parser.add_argument("--debug", action="store_true",
         help="Tiny configuration (60 trials, T up to 10, PFA 0.1) to validate the "
              "pipeline in seconds. Results are NOT publication grade.")

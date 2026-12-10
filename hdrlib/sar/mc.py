@@ -577,30 +577,57 @@ def finish_struct(args, exporter, kron_err, full_err, icrb_kron, icrb_full, N_ve
 # Power curves for several detectors at once
 # ---------------------------------------------------------------------------
 
-def aggregate_power_multi(h0: dict, h1: dict, T_vec: list[int], pfa: float) -> dict:
+def aggregate_power_multi(h0: dict, h1: dict, T_vec: list[int], pfa: float,
+                         n_boot: int = 2000, seed: int = 0) -> dict:
     """Empirical power of several detectors, thresholds set per detector and per T.
+
+    The spread of the estimate comes from the Monte Carlo itself, by bootstrap:
+    the H0 and H1 trials are resampled with replacement, the threshold is
+    re-estimated on the H0 resample and the power on the H1 one. The spread
+    therefore includes the noise of the empirical threshold, which the binomial
+    formula sqrt(P(1-P)/n) leaves out. The raw statistics are saved too
+    (n_trials x len(T_vec) per detector and hypothesis, under a megabyte), so
+    any other summary can be recomputed without rerunning.
 
     Parameters
     ----------
     h0, h1 : {detector name: {T: (n_trials,) array of statistics}}
     T_vec : list of T values.
     pfa : target false alarm probability.
+    n_boot : number of bootstrap resamples (0 disables the bootstrap).
+    seed : seed of the bootstrap resampling.
 
     Returns
     -------
-    dict with "T", "pfa", "detectors" (list of names) and "<name>_power".
+    dict with "T", "pfa", "detectors", "n_boot" and, per detector,
+    "<name>_power" (point estimate), "<name>_power_mean", "_std", "_q025",
+    "_median", "_q975" (bootstrap) and "<name>_h0_stats", "<name>_h1_stats"
+    of shape (n_trials, len(T_vec)).
     """
+    rng = np.random.default_rng(seed)
     out = {"T": np.asarray(T_vec), "pfa": np.asarray(pfa),
-           "detectors": np.asarray(sorted(h0.keys()))}
+           "detectors": np.asarray(sorted(h0.keys())), "n_boot": np.asarray(n_boot)}
     for name in h0:
+        S0 = np.stack([np.asarray(h0[name][T]).ravel() for T in T_vec], axis=1)
+        S1 = np.stack([np.asarray(h1[name][T]).ravel() for T in T_vec], axis=1)
+        out[f"{name}_h0_stats"], out[f"{name}_h1_stats"] = S0, S1
         power = np.zeros(len(T_vec))
-        for i, T in enumerate(T_vec):
-            s0 = np.asarray(h0[name][T]).ravel()
-            s1 = np.asarray(h1[name][T]).ravel()
+        boot = np.full((max(n_boot, 1), len(T_vec)), np.nan)
+        for i in range(len(T_vec)):
+            s0, s1 = S0[:, i], S1[:, i]
             finite = s0[np.isfinite(s0)]
             threshold = np.quantile(finite, 1 - pfa) if finite.size else np.inf
             power[i] = float(np.mean(s1 > threshold))
+            if n_boot and finite.size:
+                i0 = rng.integers(0, finite.size, (n_boot, finite.size))
+                i1 = rng.integers(0, s1.size, (n_boot, s1.size))
+                thr = np.quantile(finite[i0], 1 - pfa, axis=1)
+                boot[:, i] = (s1[i1] > thr[:, None]).mean(axis=1)
         out[f"{name}_power"] = power
+        out[f"{name}_power_mean"] = np.nanmean(boot, axis=0)
+        out[f"{name}_power_std"] = np.nanstd(boot, axis=0, ddof=1) if n_boot > 1 else np.full(len(T_vec), np.nan)
+        for key, q in (("q025", .025), ("median", .5), ("q975", .975)):
+            out[f"{name}_power_{key}"] = np.nanquantile(boot, q, axis=0)
     return out
 
 
@@ -685,10 +712,13 @@ plt.show()
 
 def finish_power_multi(args, exporter, h0, h1, T_vec, stem, title, elapsed):
     """Aggregate multi-detector power stats, log a summary, and export."""
-    stats = aggregate_power_multi(h0, h1, T_vec, args.pfa)
+    stats = aggregate_power_multi(h0, h1, T_vec, args.pfa,
+                                  n_boot=getattr(args, "n_boot", 2000),
+                                  seed=getattr(args, "seed", 0))
     logger.info(f"Done in {elapsed:.1f}s")
     for name in sorted(h0.keys()):
-        logger.info(f"  {name:>6}: power @T={T_vec[-1]} = {stats[name + '_power'][-1]:.3f}")
+        logger.info(f"  {name:>6}: power @T={T_vec[-1]} = {stats[name + '_power'][-1]:.3f}"
+                    f" ± {stats[name + '_power_std'][-1]:.3f}")
     exporter.save(stats, stem, elapsed, title=title)
 
 
