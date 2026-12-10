@@ -57,3 +57,47 @@ put the files in `data/hyperspectral` by hand.
 float64, so no `torch-mps` — see `hdrlib.core.xp.require_double`. No
 scikit-learn either: it is numpy-only, and the pipeline has to be able to run
 on a GPU backend.
+
+## Validation protocol for the published gap (fixed 2026-12-10, before the runs)
+
+The published table (ICML 2024) puts the corrected K-means 23 points of
+accuracy above the SCM one on Salinas. Our matched reproduction finds about
+1.5. A single-seed ablation on Salinas (seed 42) located the cause: the
+baselines went through pyriemann's `Covariances('scm')` / `('lwf')`, which
+**centre each window on its own mean**, while the corrected method used the
+uncentred `X^T X / n`. Centring alone took SCM from 0.720 to 0.514 (published
+0.542); the K-means machinery (initialisation, empty clusters, stopping) moved
+it by 4 points at most. This protocol turns that observation into a test.
+
+**Scenes.** Salinas and Indian Pines, the two scenes of the published table
+that this package reads, at the published setting $d = 5$, $5 \times 5$ window
+($c = 0.2$). Salinas at stride 3 with 5 restarts (as runs 71–73), Indian Pines
+at stride 1 with 10 restarts (as published).
+
+**Seeds.** 42, 123, 456, 789, 1011, 1213, 1415, 1617, 1819, 2021. The seed
+fixes the initial partitions, so all conditions of one seed are paired.
+
+**Conditions**, one qanat run each per scene:
+
+| run | methods | windows | K-means protocol | role |
+|---|---|---|---|---|
+| P-raw | SCM LW LW-NL RMT | uncentred | ours (random labels, revive, tol 1e-3, 30 it.) | matched comparison |
+| P-centred | SCM LW LW-NL RMT | centred (RMT told n − 1 dof) | ours | same, other convention |
+| R-base | SCM LW | centred | pyriemann (random pixels, drop empty, tol 1e-6, 100 it.) | published baselines |
+| R-rmt | RMT | uncentred | published `KMeans_RMT` (random labels, drop empty, tol 1e-3, 100 it.) | published method |
+
+**Hypotheses and how each is decided** (accuracy primary, mIoU secondary;
+mean ± std over seeds, paired differences per seed, two-sided Wilcoxon
+signed-rank on the 10 pairs):
+
+1. *Reproduction.* R-rmt minus R-base reproduces the published gap: its mean is
+   within two seed standard deviations of the published difference.
+2. *Cause.* For every method, P-centred is below P-raw on Salinas, paired over
+   seeds; the size of the drop on Indian Pines is reported, not presumed.
+3. *Correction on equal footing.* In P-raw and in P-centred, RMT minus the best
+   other method, with its spread and test. The claim "the correction helps
+   downstream" stands only if this difference is positive and significant.
+4. *Optimiser.* R-rmt versus P-raw RMT measures what the published K-means
+   protocol is worth on its own.
+
+Nothing is dropped or rerun after the fact; a failed run is reported as such.
