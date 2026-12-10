@@ -34,4 +34,9 @@ actions:
       executable: 3-learning/hyperspectral-rmt/action_ablation_to_docs.py
       executable_command: uv run python
       description: Export the Salinas ablation (one row per condition) as Plotly JSON for docs
+  - add_protocol_to_docs:
+      name: add_protocol_to_docs
+      executable: 3-learning/hyperspectral-rmt/action_protocol_to_docs.py
+      executable_command: uv run python
+      description: Export the validation protocol (mean +- std over seeds, per condition) as Plotly JSON for docs
 group: "Learning · Random matrix theory"
