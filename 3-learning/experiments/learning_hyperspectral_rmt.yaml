@@ -29,4 +29,9 @@ actions:
       executable: 3-learning/hyperspectral-rmt/action_grid_to_docs.py
       executable_command: uv run python
       description: Export a grid of runs (scene x window, mean +- std over seeds) as Plotly JSON for docs
+  - add_ablation_to_docs:
+      name: add_ablation_to_docs
+      executable: 3-learning/hyperspectral-rmt/action_ablation_to_docs.py
+      executable_command: uv run python
+      description: Export the Salinas ablation (one row per condition) as Plotly JSON for docs
 group: "Learning · Random matrix theory"

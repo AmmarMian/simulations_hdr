@@ -16,3 +16,8 @@ actions:
       executable: 2-detection/sar_experiments/compute_detection_real_data/action_add_to_docs_uavsar.py
       executable_command: uv run python
       description: Export the offline and online maps as Plotly JSON for the docs
+  - add_depart_to_docs:
+      name: add_depart_to_docs
+      executable: 2-detection/sar_experiments/compute_detection_real_data/action_depart_to_docs.py
+      executable_command: uv run python
+      description: Export the start-point comparison (identity vs fixed point) as Plotly JSON for the docs

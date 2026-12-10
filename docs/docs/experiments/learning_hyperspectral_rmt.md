@@ -507,6 +507,10 @@ uv run python 3-learning/hyperspectral-rmt/main.py
 ## Results
 
 <div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/learning_hyperspectral_rmt.ablation.json" data-title="learning_hyperspectral_rmt — ablation"></div>
+</div>
+
+<div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/learning_hyperspectral_rmt.whuhi.json" data-title="learning_hyperspectral_rmt — whuhi"></div>
 </div>
 
