@@ -32,6 +32,7 @@ import os
 import time
 
 import numpy as np
+from hdrlib.core.xp import array_namespace
 import matplotlib.pyplot as plt
 
 from hdrlib.learning.clustering import (
@@ -59,7 +60,8 @@ from hdrlib.core.plot_style import apply_style
 METHODS = ("SCM", "LW", "LW-NL", "RMT")
 
 
-def prepare(scene, data_path, n_features, window_size, stride, backend):
+def prepare(scene, data_path, n_features, window_size, stride, backend,
+            center_windows=False):
     """Scene -> one block of neighbouring samples per pixel, plus its truth."""
     cube, labels, n_classes = read_scene(scene, data_path)
     # scipy hands back a numpy array whatever the backend is; every step below
@@ -76,6 +78,14 @@ def prepare(scene, data_path, n_features, window_size, stride, backend):
     centred = centred / centred.std()
     reduced = pca_image(centred, n_features)
     windows = sliding_window_vectorize(reduced, window_size, stride)
+    if center_windows:
+        # What pyriemann's Covariances('scm') and ('lwf') do by default, and
+        # hence what the baselines of the published table went through, while
+        # its corrected method used an uncentred SCM. Centring each window
+        # discards its mean spectrum -- the pixel's own signature -- and keeps
+        # only the variability around it.
+        xp = array_namespace(windows)
+        windows = windows - xp.mean(windows, axis=1, keepdims=True)
     truth = crop_labels(labels, window_size, stride)
     return windows, truth, labels.shape, n_classes
 
@@ -140,6 +150,12 @@ def main():
              "pyriemann's Kmeans, as the published baselines called it, used 1e-6.",
     )
     parser.add_argument(
+        "--center-windows", action="store_true", dest="center_windows",
+        help="Subtract each window's own mean before estimating its covariance, "
+             "as pyriemann's scm and lwf estimators do by default (the published "
+             "baselines); the published corrected method did not.",
+    )
+    parser.add_argument(
         "--seeds", type=str, nargs="+", default=None,
         help="Repeat the whole comparison on several starting partitions and "
              "report the mean and spread across them; defaults to the single "
@@ -170,7 +186,7 @@ def main():
     download_scene(args.scene, args.data_path)
     windows, truth, image_shape, n_classes = prepare(
         args.scene, args.data_path, args.n_features, args.window_size,
-        args.stride, args.backend,
+        args.stride, args.backend, center_windows=args.center_windows,
     )
     concentration = args.n_features / args.window_size**2
     print(f"{args.scene}: {windows.shape[0]} fenêtres de "
