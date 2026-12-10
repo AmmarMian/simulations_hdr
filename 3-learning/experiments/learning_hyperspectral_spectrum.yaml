@@ -1,0 +1,14 @@
+name: learning_hyperspectral_spectrum
+description: Eigenvalue spectra of the hyperspectral scenes, global and within-window, to choose the number of principal components kept by the K-means and the MDM
+path: 3-learning/hyperspectral-rmt
+executable: 3-learning/hyperspectral-rmt/spectrum.py
+executable_command: uv run python
+tags:
+  - learning
+  - random-matrix-theory
+  - hyperspectral
+params:
+  scenes: whuhi-longkou,whuhi-hanchuan,whuhi-honghu,salinas
+  window_sizes: 3,5,7,9,11
+  d_max: 20
+group: "Learning · Random matrix theory"
