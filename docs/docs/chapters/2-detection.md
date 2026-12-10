@@ -25,21 +25,14 @@ uv run sar_experiments/compute_detection_real_data/prepare_data.py data/SAR/Scen
 **Real sonar** — not distributable, so the sonar experiments here are the
 simulated ones only.
 
-## Caveats
+## Running time
 
-**The Monte-Carlo experiments are the long ones.** The sonar angle-grid sweep
+The Monte-Carlo experiments are the long ones. The sonar angle-grid sweep
 computes a detection probability at every pair of arrival angles on a 51×51 grid
 with a thousand trials in each cell, and takes hours; the SNR sweep and the ROC
 curves are comparable. They parallelise over CPU cores — use `--n-workers`, and
 `--n-trials` to shorten a trial run. `qanat experiment status` reports how far
 along they are.
-
-**A validation script exists but needs a reference file that is not in the
-repository.** `sonar_experiments/validation/compare_matlab_reference.py`
-compares the sonar detectors against a reference implementation, using `.mat`
-files that carry the data, the exact covariance and the expected statistic for
-every detector. Without those files the script cannot run; the detectors
-themselves are covered by the ordinary test suite.
 
 ## Experiments
 

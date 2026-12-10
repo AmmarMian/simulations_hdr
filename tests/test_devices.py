@@ -1,8 +1,4 @@
-"""Tests for hdrlib.core.devices.
-
-The RNG streams are frozen in the reference harness (``core.devices.*``), recorded
-from the legacy samplers they replace.
-"""
+"""Tests for hdrlib.core.devices."""
 
 import numpy as np
 import pytest

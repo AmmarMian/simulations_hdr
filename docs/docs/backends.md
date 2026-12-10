@@ -83,7 +83,7 @@ its input which library it belongs to, and computes with that.
     <rect x="130" y="476" width="620" height="66" rx="8" fill="none" stroke="var(--line2)" stroke-dasharray="4 4"/>
     <text x="440" y="499" text-anchor="middle" fill="var(--muted)" font-size="11.5">Every test also runs on array-api-strict, an implementation that rejects anything</text>
     <text x="440" y="516" text-anchor="middle" fill="var(--muted)" font-size="11.5">outside the standard: library-specific code cannot creep back in unnoticed.</text>
-    <text x="440" y="532" text-anchor="middle" fill="var(--faint)" font-size="11">uv run python -m tests.reference.harness check --backend array-api-strict</text>
+    <text x="440" y="532" text-anchor="middle" fill="var(--faint)" font-size="11">uv run pytest tests -q</text>
 
   </g>
 </svg>
@@ -191,9 +191,8 @@ refused with a `TypeError`, not silently converted.
 ## Why bother
 
 **One implementation is one thing to trust.** The test suite runs every public function on
-every available backend, and a reference harness (`tests/reference/`) freezes their outputs
-per backend: a change that moves a number is a test failure, not a figure nobody notices
-has changed. A backend-specific bug surfaces as a disagreement.
+every available backend and checks their results against one another, so a
+backend-specific bug surfaces as a disagreement.
 
 **Benchmarks compare hardware, not implementations.** A GPU timing set against a CPU timing
 times identical code.

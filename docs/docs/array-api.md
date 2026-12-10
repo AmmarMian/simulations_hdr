@@ -122,5 +122,3 @@ than as a chain of reshapes. Prefer `@` when it is a plain matrix product.
 * Parametrize over the `xp_backend` fixture: it yields each available backend, including
   `array-api-strict` on every machine (CI included).
 * Build inputs with NumPy, place them with `to_device`, compare with `to_numpy`.
-* The reference harness (`tests/reference/`) freezes outputs of every public entry point.
-  A change that moves a reference is a numerical change: say so in the commit message.

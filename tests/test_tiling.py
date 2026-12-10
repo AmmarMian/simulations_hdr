@@ -1,9 +1,4 @@
-"""Tests for hdrlib.core.tiling: tiling never changes a map, and the memory behaviour.
-
-The maps of the real detectors through the tiling processors are frozen in the
-reference harness (``tiling.*`` cases), recorded from the legacy managers at
-stride 1.
-"""
+"""Tests for hdrlib.core.tiling: tiling never changes a map, and the memory behaviour."""
 
 import numpy as np
 import pytest

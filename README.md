@@ -73,8 +73,7 @@ uv run pytest tests/ -q
 
 Backends that are not installed skip themselves, so the suite is meaningful on
 any machine; CUDA-specific tests run only where a GPU is present. Every test also
-runs on `array-api-strict`, and a reference harness freezes the outputs of every
-public function per backend; see [tests/README.md](tests/README.md).
+runs on `array-api-strict`; see [tests/README.md](tests/README.md).
 
 ## Caveats
 
