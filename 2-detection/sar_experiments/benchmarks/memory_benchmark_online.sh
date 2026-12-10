@@ -8,7 +8,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DATA="${SCRIPT_DIR}/../../data/SAR/Scene_1.npy"
+# Meme donnee que time_benchmark.sh : SAR_BENCH_DATA pour le recadrage du 2026-12-09.
+DATA="${SAR_BENCH_DATA:-${SCRIPT_DIR}/../../data/SAR/scene1.npy}"
 WINDOW_SIZE=7
 RESULTS_DIR="${SCRIPT_DIR}/memory_online_results"
 
@@ -41,14 +42,14 @@ run_cpu_memory() {
   local bin="${RESULTS_DIR}/${label}.bin"
   local html="${RESULTS_DIR}/${label}.html"
 
-  uv run python -m memray run --force -o "$bin" \
-    "$script" --data-path "$DATA" --window-size "$WINDOW_SIZE" $extra_args --quiet
+  uv run --with memray python -m memray run --force -o "$bin" \
+    "$script" --data-path "$DATA" --window-size "$WINDOW_SIZE" $extra_args --no-export --quiet
 
-  uv run python -m memray flamegraph --force -o "$html" "$bin"
+  uv run --with memray python -m memray flamegraph --force -o "$html" "$bin"
   echo "  Flamegraph: $html"
 
   local peak
-  peak=$(uv run python -m memray stats "$bin" 2>/dev/null \
+  peak=$(uv run --with memray python -m memray stats "$bin" 2>/dev/null \
     | grep -i "peak memory usage" -A1 \
     | tail -1 \
     | grep -Eo '[0-9]+(\.[0-9]+)?[A-Za-z]+' \
@@ -68,7 +69,7 @@ run_gpu_memory() {
 
   local output
   output=$(uv run python "$script" --data-path "$DATA" --window-size "$WINDOW_SIZE" \
-    --backend torch-cuda $extra_args --quiet --report-memory 2>&1)
+    --backend torch-cuda $extra_args --no-export --quiet --report-memory 2>&1)
 
   local peak_bytes
   peak_bytes=$(echo "$output" | grep "^PEAK_GPU_MEMORY_BYTES=" | cut -d= -f2 || echo "")
@@ -114,10 +115,10 @@ run_gpu_memory "gpu_dcg_no_wavelet" "$SCRIPT_DCG" \
   "--splitting (3,3)"
 
 run_gpu_memory "gpu_dcg_wavelet" "$SCRIPT_DCG" \
-  "--wavelet --splitting (3,3)"
+  "--wavelet --splitting (6,6)"
 
 run_gpu_memory "gpu_kronecker_wavelet" "$SCRIPT_KRONECKER" \
-  "--wavelet --splitting (3,3)"
+  "--wavelet --splitting (6,6)"
 
 echo ""
 echo "Memory benchmark done. Summary:"
