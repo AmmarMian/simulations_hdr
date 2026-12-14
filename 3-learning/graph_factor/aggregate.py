@@ -1,7 +1,10 @@
 """Aggregate protocol.py results (selection on validation scores only).
 
-    python aggregate.py gnss  RESULTS/gnss
-    python aggregate.py synth RESULTS/synth
+    python aggregate.py gnss  RESULTS/gnss  [TABLES]
+    python aggregate.py synth RESULTS/synth [TABLES]
+
+With TABLES, the numbers printed are also written there as tab-separated
+tables for pgfplots (gnss_*.dat, synth_*.dat).
 """
 from __future__ import annotations
 
@@ -68,7 +71,14 @@ def jaccard_top(P1, P2, E):
     return len(a & b) / len(a | b)
 
 
-def gnss(directory):
+def _write(path, header, rows):
+    with open(path, "w") as f:
+        f.write("\t".join(header) + "\n")
+        for r in rows:
+            f.write("\t".join(f"{x:.6g}" if isinstance(x, float) else str(x) for x in r) + "\n")
+
+
+def gnss(directory, tables=None):
     recs = load(directory)
     chosen, refit = select(recs, key=lambda job: job[2])
     inc, stations = P.gnss_increments()
@@ -114,9 +124,26 @@ def gnss(directory):
             Ps = [rows[m][o]["precision"] for o in sorted(rows[m])]
             js = [jaccard_top(Ps[a], Ps[b], E) for a in range(len(Ps)) for b in range(a + 1, len(Ps))]
             print(f"  {m}: {np.mean(js):.2f} ± {np.std(js):.2f}")
+            rows[m]["jaccard"] = (float(np.mean(js)), float(np.std(js)))
+    if tables:
+        out = Path(tables)
+        out.mkdir(parents=True, exist_ok=True)
+        folds_ = sorted(o for o in rows["GGM"] if o != "jaccard")
+        _write(out / "gnss_folds.dat", ["method", "mi", "fold", "all", "calm", "rough", "n_rough", "nu", "k", "lam", "grad"],
+               [(m, mi + 1, o + 1, rows[m][o]["all"], rows[m][o]["calm"], rows[m][o]["rough"], rows[m][o]["n_rough"],
+                 rows[m][o]["nu"], rows[m][o]["k"] if rows[m][o]["k"] is not None else "nan", rows[m][o]["lam"], rows[m][o]["grad"])
+                for mi, m in enumerate(METHODS) for o in folds_])
+        pairs = [("EGM", "GGM"), ("GGFM", "GGM"), ("EGFM", "EGM"), ("EGFM", "GGM")]
+        _write(out / "gnss_diffs.dat", ["pair", "pi", "fold", "all", "calm", "rough"],
+               [(f"{a}-{b}", pi + 1, o + 1, rows[a][o]["all"] - rows[b][o]["all"], rows[a][o]["calm"] - rows[b][o]["calm"],
+                 rows[a][o]["rough"] - rows[b][o]["rough"]) for pi, (a, b) in enumerate(pairs) for o in folds_])
+        _write(out / "gnss_summary.dat", ["method", "mi", "all_mean", "all_sd", "calm_mean", "calm_sd", "rough_mean", "rough_sd",
+                                          "jaccard_mean", "jaccard_sd"],
+               [(m, mi + 1, *[f(np.array([rows[m][o][part] for o in folds_], float)) for part in ("all", "calm", "rough")
+                              for f in (np.nanmean, np.nanstd)], *rows[m]["jaccard"]) for mi, m in enumerate(METHODS)])
 
 
-def synth(directory):
+def synth(directory, tables=None):
     recs = load(directory)
     chosen, refit = select(recs, key=lambda job: job[1])
     table = defaultdict(lambda: defaultdict(list))
@@ -148,7 +175,25 @@ def synth(directory):
                 parts.append(f"{'/'.join(map(str, cfg))} {dd.mean():+.3f} ({(dd > 0).sum()}/{len(dd)})")
         print(f"  {a} − {b}: " + " ; ".join(parts))
     print("runs choisis au-dessus de grad 1e-3 :", dict(flags))
+    if tables:
+        out = Path(tables)
+        out.mkdir(parents=True, exist_ok=True)
+        rows_f1, rows_d = [], []
+        for ci, cfg in enumerate(sorted(table)):
+            for mi, m in enumerate(METHODS):
+                v = np.array([x[1:] for x in sorted(table[cfg][m])])
+                if len(v):
+                    rows_f1.append((*map(str, cfg), ci + 1, m, mi + 1, v[:, 1].mean(), v[:, 1].std(), v[:, 3].mean(), len(v)))
+            for pi, (a, b) in enumerate([("EGM", "GGM"), ("GGFM", "GGM"), ("EGFM", "EGM")]):
+                A = dict((x[0], x[2]) for x in table[cfg][a])
+                B = dict((x[0], x[2]) for x in table[cfg][b])
+                dd = np.array([A[t] - B[t] for t in sorted(set(A) & set(B))])
+                if len(dd):
+                    rows_d.append((*map(str, cfg), ci + 1, f"{a}-{b}", pi + 1, dd.mean(), dd.std(), int((dd > 0).sum()), len(dd)))
+        _write(out / "synth_f1.dat", ["graph", "law", "n", "ci", "method", "mi", "f1_mean", "f1_sd", "oracle_mean", "draws"], rows_f1)
+        _write(out / "synth_diffs.dat", ["graph", "law", "n", "ci", "pair", "pi", "mean", "sd", "wins", "draws"], rows_d)
+        _write(out / "synth_flags.dat", ["method", "above_1e-3"], [(m, flags.get(m, 0)) for m in METHODS])
 
 
 if __name__ == "__main__":
-    {"gnss": gnss, "synth": synth}[sys.argv[1]](sys.argv[2])
+    {"gnss": gnss, "synth": synth}[sys.argv[1]](sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
