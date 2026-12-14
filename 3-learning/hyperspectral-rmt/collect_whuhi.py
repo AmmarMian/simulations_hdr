@@ -9,8 +9,9 @@ Sources (qanat Mac runs of learning_hyperspectral_rmt):
 
 Writes in <out_dir>: graines.dat (one row per scene, window, setting, method,
 seed), ecarts.dat (RMT minus SCM and minus LW-NL, paired by seed: mean,
-bootstrap 95 % interval, seeds won, Wilcoxon p), and serie/A5_* (one forest
-per scene, fig:learning-whuhi) and serie/E3_* (all scenes by c, fig:learning-whuhi-c).
+bootstrap 95 % interval, seeds won, Wilcoxon p), serie/F_* (reduced forest: each
+method at its best chain setting, fig:learning-whuhi), serie/E3_* (all scenes by c,
+fig:learning-whuhi-c) and serie/A5_* (full forests, one per scene, kept for reference).
 Ported from the sandbox script of 2026-12-11 (variants A5 and E3 only).
 """
 import json, glob, os, random, statistics as st, sys
@@ -122,3 +123,33 @@ with open("serie/E3_corps.tex", "w") as f:
     f.write(f"\\def\\Exmax{{{x - GAP:.3f}}}\n")
 with open("serie/E3_ticks.tex", "w") as f:
     f.write(f"\\def\\Exmax{{{x - GAP:.3f}}}\n")
+
+# ======================= F : foret reduite. Par (scene, fenetre), chaque methode a son
+# meilleur reglage de la chaine (moyenne sur 10 graines la plus haute) ; precision absolue,
+# graines en petits points, moyenne +- ecart type ; la forme du marqueur dit le reglage.
+STYF = {"LW": "mLW", "LW-NL": "mNL", "SCM": "mSCM", "RMT": "mRMT"}
+MKF = {"brute": "*", "pixels": "triangle*", "centree": "square*"}
+OFFF = {"LW": -.3, "LW-NL": -.1, "SCM": .1, "RMT": .3}
+y = 0
+with open("serie/F_corps.tex", "w") as f:
+    for s in SC:
+        y += 1.1 if y else .6
+        f.write(f"\\node[bande] at (axis cs:\\xg,{y:.2f}) {{{SC[s][0]}\\quad{{\\normalfont\\footnotesize$\\Nvar={SC[s][1]}$}}}};\n")
+        f.write(f"\\draw[plencre!55, line width=.35pt] (axis cs:\\xg,{y+.45:.2f}) -- (axis cs:1,{y+.45:.2f});\n")
+        for k, w in enumerate((5, 7, 9)):
+            y += 1.15 if k else 1.35
+            cv = f"{c_ratio(s, w):.2f}".replace(".", "{,}")
+            f.write(f"\\node[rangee] at (axis cs:\\xg,{y:.2f}) {{${w}\\times{w}$, $\\cratio={cv}$}};\n")
+            if k:
+                f.write(f"\\draw[plencre!14, line width=.3pt, dash pattern=on .6pt off 1.6pt] (axis cs:\\xgi,{y-.575:.2f}) -- (axis cs:1,{y-.575:.2f});\n")
+            for m in ("LW", "LW-NL", "SCM", "RMT"):
+                ch = max((c for c in ("brute", "pixels", "centree") if (s, w, c) in acc),
+                         key=lambda c: st.mean(acc[(s, w, c)][m].values()))
+                v = list(acc[(s, w, ch)][m].values()); mu, sd = st.mean(v), st.stdev(v); yy = y + OFFF[m]
+                col = STYF[m]
+                for x in v:
+                    f.write(f"\\fill[{col}!40] (axis cs:{x:.4f},{yy:.2f}) circle (.9pt);\n")
+                f.write(f"\\draw[{col}, line width=1pt] (axis cs:{mu-sd:.4f},{yy:.2f}) -- (axis cs:{mu+sd:.4f},{yy:.2f});\n")
+                fill = col if ch == "brute" else "white"
+                f.write(f"\\addplot[only marks, mark={MKF[ch]}, mark size=2.1pt, {col}, mark options={{fill={fill}, line width=.7pt}}] coordinates {{({mu:.4f},{yy:.2f})}};\n")
+open("serie/F_ymax.tex", "w").write(f"\\def\\Fymax{{{y+.6:.2f}}}\n")
