@@ -1,0 +1,11 @@
+name: spdnet_jstars
+description: GPR results of JSTARS25 (RCNet, SRCNet) read back from the article's tikzplotlib exports and redrawn in the dissertation's style
+path: 4-deeplearning/jstars25_figures
+executable: 4-deeplearning/jstars25_figures/extract.py
+executable_command: uv run python
+tags:
+  - deeplearning
+  - spdnet
+  - covariance-pooling
+  - gpr
+group: "Deep learning · SPDnet"

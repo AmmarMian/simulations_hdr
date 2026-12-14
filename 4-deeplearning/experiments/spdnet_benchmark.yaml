@@ -1,0 +1,11 @@
+name: spdnet_benchmark
+description: Batch-norm benchmark E1 of spdnet-benchmark-demo (pinned commit 1aa9e62) read back and drawn for the SPDnet chapter, grouped and leaky HyperLeaf splits
+path: 4-deeplearning/benchmark_e1
+executable: 4-deeplearning/benchmark_e1/collect_e1.py
+executable_command: uv run python
+tags:
+  - deeplearning
+  - spdnet
+  - batchnorm
+  - benchmark
+group: "Deep learning · SPDnet"

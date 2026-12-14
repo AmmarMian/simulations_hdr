@@ -85,5 +85,32 @@ mIoU, which are computed against the ground truth.
 </div>
 </div>
 </div>
+
+<div class="exp-group">
+<h3 class="exp-group-heading">Learning · Graphs</h3>
+<div class="exp-grid">
+<div class="exp-card">
+<div class="exp-card-head">
+<div class="exp-name">learning_graph_convergence</div>
+
+</div>
+<div class="exp-desc">Did the published ECML23 optimiser converge? Cost and gradient norm along the published run (ahippert/graphfactormodel at c9489d3, vendored pymanopt), then along a continuation on the same cost with hdrlib, against the best value found by an eps-homotopy</div>
+<div class="exp-tags"><span class="exp-tag">learning</span><span class="exp-tag">graphs</span><span class="exp-tag">reproduction</span></div>
+<div class="exp-run"><code>uv run python 3-learning/graph_factor/convergence/main.py</code></div>
+<a class="exp-details-link" href="../../experiments/learning_graph_convergence/">Parameters &amp; details →</a>
+</div>
+
+<div class="exp-card">
+<div class="exp-card-head">
+<div class="exp-name">learning_graph_factor</div>
+
+</div>
+<div class="exp-desc">ECML23 graph models (GGM, EGM, GGFM, EGFM) under a pre-registered protocol — nested cross-validation, full normalised densities, GNSS held-out likelihood and synthetic edge recovery (see 3-learning/graph_factor/PROTOCOLE.md)</div>
+<div class="exp-tags"><span class="exp-tag">learning</span><span class="exp-tag">graphs</span><span class="exp-tag">elliptical</span><span class="exp-tag">factor-model</span></div>
+<div class="exp-run"><code>uv run python 3-learning/graph_factor/protocol.py</code></div>
+<a class="exp-details-link" href="../../experiments/learning_graph_factor/">Parameters &amp; details →</a>
+</div>
+</div>
+</div>
 </div>
 <!-- experiments-end -->

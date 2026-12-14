@@ -48,6 +48,50 @@ Use `--device cpu` or `--device cuda`.
 
 <div class="exp-card">
 <div class="exp-card-head">
+<div class="exp-name">spdnet_benchmark</div>
+
+</div>
+<div class="exp-desc">Batch-norm benchmark E1 of spdnet-benchmark-demo (pinned commit 1aa9e62) read back and drawn for the SPDnet chapter, grouped and leaky HyperLeaf splits</div>
+<div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">batchnorm</span><span class="exp-tag">benchmark</span></div>
+<div class="exp-run"><code>uv run python 4-deeplearning/benchmark_e1/collect_e1.py</code></div>
+<a class="exp-details-link" href="../../experiments/spdnet_benchmark/">Parameters &amp; details →</a>
+</div>
+
+<div class="exp-card">
+<div class="exp-card-head">
+<div class="exp-name">spdnet_jstars</div>
+
+</div>
+<div class="exp-desc">GPR results of JSTARS25 (RCNet, SRCNet) read back from the article's tikzplotlib exports and redrawn in the dissertation's style</div>
+<div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">covariance-pooling</span><span class="exp-tag">gpr</span></div>
+<div class="exp-run"><code>uv run python 4-deeplearning/jstars25_figures/extract.py</code></div>
+<a class="exp-details-link" href="../../experiments/spdnet_jstars/">Parameters &amp; details →</a>
+</div>
+
+<div class="exp-card">
+<div class="exp-card-head">
+<div class="exp-name">spdnet_real_backward</div>
+
+</div>
+<div class="exp-desc">One forward and backward pass of BiMap-BatchNorm-ReEig-LogEig at the sizes of HDM05 and HyperLeaf, hand-written backward against autograd (NaN, out of memory or neither)</div>
+<div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">batchnorm</span><span class="exp-tag">autograd</span></div>
+<div class="exp-run"><code>uv run python 4-deeplearning/batchnorm_cost/real_backward.py</code></div>
+<a class="exp-details-link" href="../../experiments/spdnet_real_backward/">Parameters &amp; details →</a>
+</div>
+
+<div class="exp-card">
+<div class="exp-card-head">
+<div class="exp-name">spdnet_reeig_real</div>
+
+</div>
+<div class="exp-desc">ReEig threshold against the spectra of HDM05 and HyperLeaf, and the Loewner factor of LogEig it caps</div>
+<div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">reeig</span></div>
+<div class="exp-run"><code>uv run python 4-deeplearning/reeig_spectrum/real_data.py</code></div>
+<a class="exp-details-link" href="../../experiments/spdnet_reeig_real/">Parameters &amp; details →</a>
+</div>
+
+<div class="exp-card">
+<div class="exp-card-head">
 <div class="exp-name">spdnet_reeig_spectrum</div>
 
 </div>

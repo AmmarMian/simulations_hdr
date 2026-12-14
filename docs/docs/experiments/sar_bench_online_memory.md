@@ -22,7 +22,7 @@ bash 2-detection/sar_experiments/benchmarks/memory_benchmark_online.sh
 <a class="src-btn" href="https://github.com/AmmarMian/simulations_hdr/blob/main/2-detection/sar_experiments/benchmarks/memory_benchmark_online.sh" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>View on GitHub</span></a>
 </div>
 <details class="src-view">
-<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">126 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+<summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">127 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">2-detection/sar_experiments/benchmarks/memory_benchmark_online.sh</p>
 <div class="highlight"><pre><span></span><span class="ch">#!/usr/bin/env bash</span>
@@ -35,7 +35,8 @@ bash 2-detection/sar_experiments/benchmarks/memory_benchmark_online.sh
 <span class="nb">set</span> <span class="o">-</span><span class="n">euo</span> <span class="n">pipefail</span>
 
 <span class="n">SCRIPT_DIR</span><span class="o">=</span><span class="s2">&quot;$(cd &quot;</span><span class="err">$</span><span class="p">(</span><span class="n">dirname</span> <span class="s2">&quot;$</span><span class="si">{BASH_SOURCE[0]}</span><span class="s2">&quot;</span><span class="p">)</span><span class="s2">&quot; &amp;&amp; pwd)&quot;</span>
-<span class="n">DATA</span><span class="o">=</span><span class="s2">&quot;$</span><span class="si">{SCRIPT_DIR}</span><span class="s2">/../../data/SAR/Scene_1.npy&quot;</span>
+<span class="c1"># Meme donnee que time_benchmark.sh : SAR_BENCH_DATA pour le recadrage du 2026-12-09.</span>
+<span class="n">DATA</span><span class="o">=</span><span class="s2">&quot;${SAR_BENCH_DATA:-$</span><span class="si">{SCRIPT_DIR}</span><span class="s2">/../../data/SAR/scene1.npy}&quot;</span>
 <span class="n">WINDOW_SIZE</span><span class="o">=</span><span class="mi">7</span>
 <span class="n">RESULTS_DIR</span><span class="o">=</span><span class="s2">&quot;$</span><span class="si">{SCRIPT_DIR}</span><span class="s2">/memory_online_results&quot;</span>
 
@@ -68,14 +69,14 @@ bash 2-detection/sar_experiments/benchmarks/memory_benchmark_online.sh
   <span class="n">local</span> <span class="nb">bin</span><span class="o">=</span><span class="s2">&quot;$</span><span class="si">{RESULTS_DIR}</span><span class="s2">/$</span><span class="si">{label}</span><span class="s2">.bin&quot;</span>
   <span class="n">local</span> <span class="n">html</span><span class="o">=</span><span class="s2">&quot;$</span><span class="si">{RESULTS_DIR}</span><span class="s2">/$</span><span class="si">{label}</span><span class="s2">.html&quot;</span>
 
-  <span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">memray</span> <span class="n">run</span> <span class="o">--</span><span class="n">force</span> <span class="o">-</span><span class="n">o</span> <span class="s2">&quot;$bin&quot;</span> \
-    <span class="s2">&quot;$script&quot;</span> <span class="o">--</span><span class="n">data</span><span class="o">-</span><span class="n">path</span> <span class="s2">&quot;$DATA&quot;</span> <span class="o">--</span><span class="n">window</span><span class="o">-</span><span class="n">size</span> <span class="s2">&quot;$WINDOW_SIZE&quot;</span> <span class="err">$</span><span class="n">extra_args</span> <span class="o">--</span><span class="n">quiet</span>
+  <span class="n">uv</span> <span class="n">run</span> <span class="o">--</span><span class="k">with</span> <span class="n">memray</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">memray</span> <span class="n">run</span> <span class="o">--</span><span class="n">force</span> <span class="o">-</span><span class="n">o</span> <span class="s2">&quot;$bin&quot;</span> \
+    <span class="s2">&quot;$script&quot;</span> <span class="o">--</span><span class="n">data</span><span class="o">-</span><span class="n">path</span> <span class="s2">&quot;$DATA&quot;</span> <span class="o">--</span><span class="n">window</span><span class="o">-</span><span class="n">size</span> <span class="s2">&quot;$WINDOW_SIZE&quot;</span> <span class="err">$</span><span class="n">extra_args</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">export</span> <span class="o">--</span><span class="n">quiet</span>
 
-  <span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">memray</span> <span class="n">flamegraph</span> <span class="o">--</span><span class="n">force</span> <span class="o">-</span><span class="n">o</span> <span class="s2">&quot;$html&quot;</span> <span class="s2">&quot;$bin&quot;</span>
+  <span class="n">uv</span> <span class="n">run</span> <span class="o">--</span><span class="k">with</span> <span class="n">memray</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">memray</span> <span class="n">flamegraph</span> <span class="o">--</span><span class="n">force</span> <span class="o">-</span><span class="n">o</span> <span class="s2">&quot;$html&quot;</span> <span class="s2">&quot;$bin&quot;</span>
   <span class="n">echo</span> <span class="s2">&quot;  Flamegraph: $html&quot;</span>
 
   <span class="n">local</span> <span class="n">peak</span>
-  <span class="n">peak</span><span class="o">=</span><span class="err">$</span><span class="p">(</span><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">memray</span> <span class="n">stats</span> <span class="s2">&quot;$bin&quot;</span> <span class="mi">2</span><span class="o">&gt;/</span><span class="n">dev</span><span class="o">/</span><span class="n">null</span> \
+  <span class="n">peak</span><span class="o">=</span><span class="err">$</span><span class="p">(</span><span class="n">uv</span> <span class="n">run</span> <span class="o">--</span><span class="k">with</span> <span class="n">memray</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">memray</span> <span class="n">stats</span> <span class="s2">&quot;$bin&quot;</span> <span class="mi">2</span><span class="o">&gt;/</span><span class="n">dev</span><span class="o">/</span><span class="n">null</span> \
     <span class="o">|</span> <span class="n">grep</span> <span class="o">-</span><span class="n">i</span> <span class="s2">&quot;peak memory usage&quot;</span> <span class="o">-</span><span class="n">A1</span> \
     <span class="o">|</span> <span class="n">tail</span> <span class="o">-</span><span class="mi">1</span> \
     <span class="o">|</span> <span class="n">grep</span> <span class="o">-</span><span class="n">Eo</span> <span class="s1">&#39;[0-9]+(\.[0-9]+)?[A-Za-z]+&#39;</span> \
@@ -95,7 +96,7 @@ bash 2-detection/sar_experiments/benchmarks/memory_benchmark_online.sh
 
   <span class="n">local</span> <span class="n">output</span>
   <span class="n">output</span><span class="o">=</span><span class="err">$</span><span class="p">(</span><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="s2">&quot;$script&quot;</span> <span class="o">--</span><span class="n">data</span><span class="o">-</span><span class="n">path</span> <span class="s2">&quot;$DATA&quot;</span> <span class="o">--</span><span class="n">window</span><span class="o">-</span><span class="n">size</span> <span class="s2">&quot;$WINDOW_SIZE&quot;</span> \
-    <span class="o">--</span><span class="n">backend</span> <span class="n">torch</span><span class="o">-</span><span class="n">cuda</span> <span class="err">$</span><span class="n">extra_args</span> <span class="o">--</span><span class="n">quiet</span> <span class="o">--</span><span class="n">report</span><span class="o">-</span><span class="n">memory</span> <span class="mi">2</span><span class="o">&gt;&amp;</span><span class="mi">1</span><span class="p">)</span>
+    <span class="o">--</span><span class="n">backend</span> <span class="n">torch</span><span class="o">-</span><span class="n">cuda</span> <span class="err">$</span><span class="n">extra_args</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">export</span> <span class="o">--</span><span class="n">quiet</span> <span class="o">--</span><span class="n">report</span><span class="o">-</span><span class="n">memory</span> <span class="mi">2</span><span class="o">&gt;&amp;</span><span class="mi">1</span><span class="p">)</span>
 
   <span class="n">local</span> <span class="n">peak_bytes</span>
   <span class="n">peak_bytes</span><span class="o">=</span><span class="err">$</span><span class="p">(</span><span class="n">echo</span> <span class="s2">&quot;$output&quot;</span> <span class="o">|</span> <span class="n">grep</span> <span class="s2">&quot;^PEAK_GPU_MEMORY_BYTES=&quot;</span> <span class="o">|</span> <span class="n">cut</span> <span class="o">-</span><span class="n">d</span><span class="o">=</span> <span class="o">-</span><span class="n">f2</span> <span class="o">||</span> <span class="n">echo</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
@@ -141,10 +142,10 @@ bash 2-detection/sar_experiments/benchmarks/memory_benchmark_online.sh
   <span class="s2">&quot;--splitting (3,3)&quot;</span>
 
 <span class="n">run_gpu_memory</span> <span class="s2">&quot;gpu_dcg_wavelet&quot;</span> <span class="s2">&quot;$SCRIPT_DCG&quot;</span> \
-  <span class="s2">&quot;--wavelet --splitting (3,3)&quot;</span>
+  <span class="s2">&quot;--wavelet --splitting (6,6)&quot;</span>
 
 <span class="n">run_gpu_memory</span> <span class="s2">&quot;gpu_kronecker_wavelet&quot;</span> <span class="s2">&quot;$SCRIPT_KRONECKER&quot;</span> \
-  <span class="s2">&quot;--wavelet --splitting (3,3)&quot;</span>
+  <span class="s2">&quot;--wavelet --splitting (6,6)&quot;</span>
 
 <span class="n">echo</span> <span class="s2">&quot;&quot;</span>
 <span class="n">echo</span> <span class="s2">&quot;Memory benchmark done. Summary:&quot;</span>
