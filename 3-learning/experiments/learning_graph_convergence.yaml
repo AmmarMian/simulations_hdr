@@ -1,0 +1,17 @@
+name: learning_graph_convergence
+description: Did the published ECML23 optimiser converge? Cost and gradient norm along the published run (ahippert/graphfactormodel at c9489d3, vendored pymanopt), then along a continuation on the same cost with hdrlib, against the best value found by an eps-homotopy
+path: 3-learning/graph_factor/convergence
+executable: 3-learning/graph_factor/convergence/main.py
+executable_command: uv run python
+tags:
+  - learning
+  - graphs
+  - reproduction
+params: {}
+actions:
+  - register:
+      name: register
+      executable: register_latex.py
+      executable_command: uv run python
+      description: Stage the figure (.tex, .dat tables, provenance) to hdr_exports/ for the LaTeX dissertation
+group: "Learning · Graphs"

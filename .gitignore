@@ -52,3 +52,6 @@ docs/site/
 # Hyperspectral scenes: 38 MB of .mat files that download_scene() fetches on
 # first use, so they were 38 MB of git history for nothing.
 data/hyperspectral/
+
+# Published ECML23 code, checked out by 3-learning/graph_factor/convergence/main.py
+data/graphs/graphfactormodel-*/

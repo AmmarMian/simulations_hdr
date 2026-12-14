@@ -193,6 +193,12 @@ for asset_name in set(asset_patterns):
 
 (dest_dir / "plot.tex").write_text(tex_content)
 
+# Data tables (*.dat) next to the .tex: hand-written figures in the dissertation
+# read them directly from gfx/generated/<exp>/<id>/.
+for table in sorted(tex_path.parent.glob("*.dat")):
+    shutil.copy2(table, dest_dir / table.name)
+    copied_assets.append(table.name)
+
 print(f"Written to {dest_dir}/")
 print(f"  plot.tex")
 print(f"  prov.json")
