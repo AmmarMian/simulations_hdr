@@ -35,29 +35,32 @@ from common import decaying_covariance, resolve_device, sample_covpool, spectral
 EXPECTED = {
     "hdm05": {"n_features": 93, "condition": 9.1e5},
     "hyperleaf": {"n_features": 204, "condition": 6.0e6},
-    "rices90": {"n_features": 256, "condition": 1.2e7},
 }
+# Rices90 was dropped from the chapter on 2026-12-14.
 
 
 def load_covariances(name, path, max_samples, device, dtype, **kwargs):
-    """Stack a dataset's SPD matrices into one tensor.
+    """Stack a dataset's SPD matrices into one tensor, through spdnet_datasets.
 
-    Goes through spdnet_datasets rather than reading the files directly, so
-    that whatever preprocessing the paper applied — the scaling_factor of the
-    dataset configs in particular — is applied here too.
+    The fetch_<name>() functions of spdnet-datasets (main) download or read the
+    data and cache the covariances: HDM05 from the ETH SPDNet matrices
+    (source="eth", 603 MB, direct download), HyperLeaf2024 from the Kaggle
+    competition (needs a Kaggle token and the rules accepted). ``path`` is the
+    read-only data root ($SPDNET_DATA_ROOT) or None for the library default.
     """
-    from spdnet_datasets.manager import DatasetManager
-
-    config = {"name": name, "path": path, "verbose": True, **kwargs}
-    dataset = DatasetManager.create_dataset(config)
-
-    matrices = []
-    for index in range(len(dataset)):
-        if max_samples is not None and index >= max_samples:
-            break
-        matrix, _ = dataset[index]
-        matrices.append(torch.as_tensor(matrix))
-    return torch.stack(matrices).to(device=device, dtype=dtype)
+    if name == "hdm05":
+        from spdnet_datasets.skeleton.hdm05 import fetch_hdm05
+        bunch = fetch_hdm05(data_dir=path, source="eth", **kwargs)
+    elif name == "hyperleaf":
+        from spdnet_datasets.hyperspectral.hyperleaf import fetch_hyperleaf
+        bunch = fetch_hyperleaf(data_dir=path, **kwargs)
+    else:
+        raise ValueError(name)
+    covariances = torch.as_tensor(np.asarray(bunch.covariances))
+    if max_samples is not None and covariances.shape[0] > max_samples:
+        keep = np.linspace(0, covariances.shape[0] - 1, max_samples).round().astype(int)
+        covariances = covariances[keep]
+    return covariances.to(device=device, dtype=dtype)
 
 
 def synthetic_covariances(device, dtype, seed=0):
@@ -82,8 +85,9 @@ if __name__ == "__main__":
         help="Which dataset of the chapter to measure.",
     )
     parser.add_argument(
-        "--data-root", type=str, default=os.environ.get("DATA_ROOT"),
-        help="Directory holding the dataset. Defaults to $DATA_ROOT.",
+        "--data-root", type=str, default=None,
+        help="Read-only copy of the dataset; default: spdnet-datasets fetches it "
+             "into its cache ($SPDNET_CACHE_DIR).",
     )
     parser.add_argument(
         "--scaling-factor", type=float, default=None,
@@ -143,17 +147,11 @@ if __name__ == "__main__":
         covariances = synthetic_covariances(device, dtype, seed=args.seed)
         label = "synthétique (auto-test)"
     else:
-        if not args.data_root:
-            raise SystemExit(
-                "No dataset directory: pass --data-root or set $DATA_ROOT. "
-                "Use --self-test to check the script without any data."
-            )
-        extra = {}
-        if args.scaling_factor is not None:
-            extra["scaling_factor"] = args.scaling_factor
         covariances = load_covariances(
-            args.dataset, args.data_root, args.max_samples, device, dtype, **extra
+            args.dataset, args.data_root, args.max_samples, device, dtype
         )
+        if args.scaling_factor is not None:
+            covariances = covariances * args.scaling_factor
         label = args.dataset
 
     n_matrices, n_features = covariances.shape[0], covariances.shape[-1]

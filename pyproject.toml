@@ -58,6 +58,7 @@ learning = [
 ]
 deeplearning = [
     "yetanotherspdnet",
+    "spdnet-datasets",
 ]
 chapters = [
     "simulations[context,detection,learning,deeplearning]",
@@ -108,10 +109,10 @@ conflicts = [
 
 [tool.uv.sources]
 qanat = { git = "https://github.com/ammarmian/qanat" }
-# Pinned to the packaging fix until it lands on main: the released layout
-# installs the top-level package without its subpackages, so the import
-# fails outright. See Yet-Another-Research-Organisation/yetanotherspdnet#6.
-yetanotherspdnet = { git = "https://github.com/Yet-Another-Research-Organisation/yetanotherspdnet", branch = "fix/packaging-subpackages" }
+# The packaging fix (packages.find) landed on main; the former pin
+# fix/packaging-subpackages was deleted with it.
+yetanotherspdnet = { git = "https://github.com/Yet-Another-Research-Organisation/yetanotherspdnet", branch = "main" }
+spdnet-datasets = { git = "https://github.com/Yet-Another-Research-Organisation/spdnet-datasets", branch = "main" }
 
 [dependency-groups]
 # Installed by default by `uv sync`; never shipped to a consumer of hdrlib.

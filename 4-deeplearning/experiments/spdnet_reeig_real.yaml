@@ -1,0 +1,12 @@
+name: spdnet_reeig_real
+description: ReEig threshold against the spectra of HDM05 and HyperLeaf, and the Loewner factor of LogEig it caps
+path: 4-deeplearning/reeig_spectrum
+executable: 4-deeplearning/reeig_spectrum/real_data.py
+executable_command: uv run python
+tags:
+  - deeplearning
+  - spdnet
+  - reeig
+params:
+  dataset: hdm05
+group: "Deep learning · SPDnet"

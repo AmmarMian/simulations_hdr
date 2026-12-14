@@ -1,0 +1,14 @@
+name: spdnet_real_backward
+description: One forward and backward pass of BiMap-BatchNorm-ReEig-LogEig at the sizes of HDM05 and HyperLeaf, hand-written backward against autograd (NaN, out of memory or neither)
+path: 4-deeplearning/batchnorm_cost
+executable: 4-deeplearning/batchnorm_cost/real_backward.py
+executable_command: uv run python
+tags:
+  - deeplearning
+  - spdnet
+  - batchnorm
+  - autograd
+params:
+  batch-size: 32
+  n-batches: 10
+group: "Deep learning · SPDnet"

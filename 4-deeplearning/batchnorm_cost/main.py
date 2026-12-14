@@ -32,7 +32,7 @@ from hdrlib.core.exporter import save_tikz, write_prov_sidecar
 from hdrlib.core.mc import Progress
 from hdrlib.core.plot_style import apply_style
 
-from yetanotherspdnet.nn.batchnorm import BatchNormSPDMean
+from yetanotherspdnet.nn.batchnorm import BatchNormSPDMean, BatchNormSPDMeanScalarVariance
 from yetanotherspdnet.random.spd import random_SPD
 
 # The two means the article compares: the one with no closed form, whose
@@ -41,7 +41,14 @@ from yetanotherspdnet.random.spd import random_SPD
 MEANS = {
     "affine_invariant": "géométrique",
     "geometric_arithmetic_harmonic": r"\textsc{gah}",
+    # The other closed-form means of the chapter, and GBWBN (Bures-Wasserstein,
+    # iterative, through the scalar-dispersion layer of yetanotherspdnet main).
+    "arithmetic": "arithmétique",
+    "harmonic": "harmonique",
+    "log_euclidean": "log-euclidienne",
+    "bures_wasserstein": r"\textsc{gbwbn}",
 }
+ITERATIVE = {"affine_invariant", "bures_wasserstein"}
 
 
 class GraphFootprint:
@@ -74,10 +81,11 @@ class GraphFootprint:
 
 def build(n_features, mean_type, use_autograd, depth, n_iterations, device, dtype):
     """A stack of ``depth`` batch-norm layers, which is what the depth sweep varies."""
-    options = {"n_iterations": n_iterations} if mean_type == "affine_invariant" else None
+    options = {"n_iterations": n_iterations} if mean_type in ITERATIVE else None
+    layer = BatchNormSPDMeanScalarVariance if mean_type == "bures_wasserstein" else BatchNormSPDMean
     return torch.nn.Sequential(
         *[
-            BatchNormSPDMean(
+            layer(
                 n_features,
                 mean_type=mean_type,
                 mean_options=options,
