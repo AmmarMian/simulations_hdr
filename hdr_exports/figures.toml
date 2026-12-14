@@ -123,12 +123,52 @@ run_date  = "2026-08-27"
 seed      = "42"
 embed_npy = false
 
+[figures.convergence-ecml]
+exp       = "learning_graph_convergence"
+run_id    = 74
+sha       = "9587274"
+run_date  = "2026-12-14"
+seed      = "deterministic"
+embed_npy = false
+
 [figures.marchenko]
 exp       = "learning_marchenko_pastur"
 run_id    = 41
 sha       = "3acd057"
 run_date  = "2026-08-27"
 seed      = "42"
+embed_npy = false
+
+[figures.benchmark-sar]
+exp       = "sar_bench_time"
+run_id    = 20261209
+sha       = "8727b4a"
+run_date  = "2026-12-09"
+seed      = "deterministic"
+embed_npy = false
+
+[figures.cartes-uavsar]
+exp       = "sar_det_uavsar"
+run_id    = 20261209
+sha       = "8727b4a"
+run_date  = "2026-12-09"
+seed      = "deterministic"
+embed_npy = false
+
+[figures.enligne-uavsar]
+exp       = "sar_det_uavsar"
+run_id    = 20261209
+sha       = "8727b4a"
+run_date  = "2026-12-09"
+seed      = "deterministic"
+embed_npy = false
+
+[figures.serie-uavsar]
+exp       = "sar_det_uavsar"
+run_id    = 20261209
+sha       = "8727b4a"
+run_date  = "2026-12-09"
+seed      = "deterministic"
 embed_npy = false
 
 [figures.mse-icrb]
@@ -149,17 +189,17 @@ embed_npy = false
 
 [figures.puissance-gaussien]
 exp       = "sar_mc_power"
-run_id    = 35
-sha       = "9512517"
-run_date  = "2026-08-25"
+run_id    = 20261209_gaussian
+sha       = "8727b4a"
+run_date  = "2026-12-09"
 seed      = "42"
 embed_npy = false
 
 [figures.puissance-k]
 exp       = "sar_mc_power"
-run_id    = 34
-sha       = "9512517"
-run_date  = "2026-08-25"
+run_id    = 20261209_k
+sha       = "8727b4a"
+run_date  = "2026-12-09"
 seed      = "42"
 embed_npy = false
 
