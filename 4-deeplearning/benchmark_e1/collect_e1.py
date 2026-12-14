@@ -17,8 +17,7 @@ import statistics
 import sys
 from collections import defaultdict
 
-ROWS = [  # (model suffix, label, ours)
-    ("noBN", "sans normalisation", False),
+ROWS = [  # (model suffix, label, ours); noBN is drawn as the reference band, not as a row
     ("Arith", "arithmétique", True),
     ("Harm", "harmonique", True),
     ("GAH", r"\textsc{gah}", True),
@@ -49,23 +48,25 @@ def seeds(rows, dataset):
 
 
 def forest(values, leaky=None):
+    """Macro calls, styled in gfx/tikZ/spdnet/benchmark-bn.tex:
+    \\ebRef{mean}{sd} (no normalisation), \\ebRow{row}{mean}{sd}{ours|autre}{seeds},
+    \\ebFuite{row}{mean}{sd} (leaky split)."""
     lines = []
+    if "noBN" in values:
+        v = values["noBN"]
+        lines.append(rf"\ebRef{{{statistics.mean(v):.2f}}}{{{statistics.stdev(v):.2f}}}")
     for i, (key, _, ours) in enumerate(ROWS):
-        y = i
-        colour = "ctdefinition" if ours else "plencre"
         if key in values:
             v = values[key]
-            m, s = statistics.mean(v), statistics.stdev(v)
-            dots = " ".join(f"({x:.2f},{y})" for x in v)
-            lines.append(rf"\addplot[only marks, mark=*, mark size=.7pt, {colour}!45] coordinates {{{dots}}};")
-            lines.append(rf"\draw[{colour}, line width=.9pt] (axis cs:{m - s:.2f},{y}) -- (axis cs:{m + s:.2f},{y});")
-            lines.append(rf"\addplot[only marks, mark=*, mark size=1.9pt, {colour}] coordinates {{({m:.2f},{y})}};")
+            seeds = " ".join(f"({x:.2f},{i})" for x in v)
+            lines.append(rf"\ebRow{{{i}}}{{{statistics.mean(v):.2f}}}{{{statistics.stdev(v):.2f}}}"
+                         rf"{{{'nous' if ours else 'autre'}}}{{{seeds}}}")
         if leaky and key in leaky:
             v = leaky[key]
-            m, s = statistics.mean(v), statistics.stdev(v)
-            yy = y - .38
-            lines.append(rf"\draw[{colour}!70, line width=.6pt] (axis cs:{m - s:.2f},{yy}) -- (axis cs:{m + s:.2f},{yy});")
-            lines.append(rf"\addplot[only marks, mark=*, mark size=1.7pt, {colour}, fill=white, line width=.6pt] coordinates {{({m:.2f},{yy})}};")
+            lines.append(rf"\ebFuite{{{i}}}{{{statistics.mean(v):.2f}}}{{{statistics.stdev(v):.2f}}}")
+    if leaky and "noBN" in leaky:
+        v = leaky["noBN"]
+        lines.append(rf"\ebFuiteRef{{{statistics.mean(v):.2f}}}{{{statistics.stdev(v):.2f}}}")
     return lines
 
 
@@ -75,15 +76,18 @@ if __name__ == "__main__":
     runs = read(os.path.join(src, "runs.csv"))
     diag = read(os.path.join(src, "diag_hyperleaf_random", "runs.csv"))
     labels = ",".join("{" + label + "}" for _, label, _ in ROWS)
+    with open(os.path.join(out, "E_etiquettes.tex"), "w") as f:
+        f.write(rf"\def\ebEtiquettes{{{labels}}}" + "\n")
     body, table = [], []
     for k, (key, title, xmin, xmax, tick) in enumerate(DATASETS):
         values = seeds(runs, key)
         leaky = seeds(diag, "hyperleaf_random") if key == "hyperleaf" else None
         opts = [f"title={{{title}}}", f"xmin={xmin}", f"xmax={xmax}", f"xtick distance={tick}"]
-        opts.append(f"yticklabels={{{labels}}}" if k % 2 == 0 else "yticklabels={}")
+        if k % 2:
+            opts.append("yticklabels={}")
         body.append(r"\nextgroupplot[" + ", ".join(opts) + "]")
         body += forest(values, leaky)
-        for key_row, label, _ in ROWS:
+        for key_row in ["noBN"] + [r[0] for r in ROWS]:
             if key_row in values:
                 v = values[key_row]
                 table.append(f"{key}\t{key_row}\t{statistics.mean(v):.2f}\t{statistics.stdev(v):.2f}\t{len(v)}")
