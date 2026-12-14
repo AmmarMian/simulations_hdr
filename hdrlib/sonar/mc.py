@@ -547,7 +547,9 @@ def _write_surf_tikz(path, step=None, view=(-52, 30)):
               " ylabel={$$P_{\\\\mathrm{d}}$$}, yticklabel style={font=\\\\scriptsize},"
               " ylabel style={font=\\\\footnotesize}}") if k_ % nc == nc - 1 else ""
         lines.append(f"\\\\nextgroupplot[title={{{n_}}}{cb}]")
-        lines.append(f"\\\\addplot3[surf, shader=interp, mesh/rows={len(idx)}] table {{%")
+        # shader=flat : les ombrages lisses (shader=interp, PDF type 4) ne
+        # s'impriment pas sur nombre de pilotes d'imprimante.
+        lines.append(f"\\\\addplot3[surf, shader=flat mean, mesh/rows={len(idx)}] table {{%")
         for a, i in enumerate(idx):
             for b, j in enumerate(idx):
                 lines.append(f"{theta[i]:.4g} {theta[j]:.4g} {Z[a, b]:.4g}")
