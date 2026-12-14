@@ -1,0 +1,98 @@
+# Numbers of the GPR figures of JSTARS25 (D. Jafuno's thesis), read back from
+# the tikzplotlib exports of the article sources, for the SPDnet chapter.
+#
+# The GPR data are not distributable and the raw per-draw results were not
+# kept with the article, so the chapter figures are redrawn from what the
+# article plotted, nothing more:
+#   - Multiratio.tex, Multierror_percentage.tex: mean accuracy over 100 draws
+#     and the 5 % / 95 % quantile band, per method and abscissa;
+#   - Multiboxplot_da_{elv,frq,grd,sand}.tex: boxplot of the 100 draws per
+#     method (quartiles, median, whisker ends, outliers), scenarios A to D.
+# Methods are identified by their colour in the export, as in the legend
+# printed in the article (orange = ResNet-34 re-trained, green = fine-tuned;
+# the commented legends of Multierror_percentage.tex swap the two, the
+# printed figure shares the legend of Multiratio.tex).
+#
+# Usage: uv run python 4-deeplearning/jstars25_figures/extract.py <figures dir> <out dir>
+
+import os
+import re
+import sys
+from collections import defaultdict
+
+METHODS = ["scnn", "rrt", "rft", "rcnet", "srcnet"]  # box positions 0..4
+COLOURS = {"steelblue": "scnn", "darkorange": "rrt", "forestgreen": "rft",
+           "crimson": "rcnet", "mediumpurple": "srcnet"}
+SCENARIOS = {"elv": "A", "frq": "B", "grd": "C", "sand": "D"}
+NUM = r"-?[0-9.]+(?:e-?[0-9]+)?"
+
+
+def method_of(options):
+    for prefix, name in COLOURS.items():
+        if prefix in options:
+            return name
+    raise ValueError(options)
+
+
+def curves(path):
+    text = open(path).read()
+    bands = {}
+    for options, body in re.findall(r"\\path \[([^\]]*)\]\n(.*?)--cycle;", text, re.S):
+        ys = defaultdict(list)
+        for x, y in re.findall(rf"\(axis cs:({NUM}),({NUM})\)", body):
+            ys[float(x)].append(float(y))
+        bands[method_of(options)] = {x: (min(v), max(v)) for x, v in ys.items()}
+    rows = []
+    for options, body in re.findall(r"\\addplot \[([^\]]*)\]\ntable \{%\n(.*?)\};", text, re.S):
+        m = method_of(options)
+        for x, y in re.findall(rf"({NUM}) ({NUM})", body):
+            lo, hi = bands[m][float(x)]
+            rows.append((m, float(x), float(y), lo, hi))
+    return rows
+
+
+def boxes(path):
+    text = open(path).read()
+    box = {}
+    for _, body in re.findall(r"\\path \[draw=black, fill=([a-z]+)\]\n(.*?)--cycle;", text, re.S):
+        pts = [(float(x), float(y)) for x, y in re.findall(rf"\(axis cs:({NUM}),({NUM})\)", body)]
+        i = round(sum(p[0] for p in pts) / len(pts))
+        box[i] = {"q1": min(p[1] for p in pts), "q3": max(p[1] for p in pts), "out": []}
+    for options, body in re.findall(r"\\addplot \[([^\]]*)\]\ntable \{%\n(.*?)\};", text, re.S):
+        pts = [(float(x), float(y)) for x, y in re.findall(rf"({NUM}) ({NUM})", body)]
+        if "only marks" in options:
+            for x, y in pts:
+                box[round(x)]["out"].append(y)
+        elif len(pts) == 2 and pts[0][0] == pts[1][0]:  # whisker: from a quartile to its end
+            b = box[round(pts[0][0])]
+            start, end = pts[0][1], pts[1][1]
+            if end != start:  # a zero-length whisker (end on the quartile) is set below
+                b["lo" if end < start else "hi"] = end
+        elif len(pts) == 2 and abs(pts[1][0] - pts[0][0] - .5) < 1e-9:  # median across the box
+            box[round((pts[0][0] + pts[1][0]) / 2)]["med"] = pts[0][1]
+        # caps (width .25) carry no new value
+    for b in box.values():
+        b.setdefault("lo", b["q1"])
+        b.setdefault("hi", b["q3"])
+    return box
+
+
+if __name__ == "__main__":
+    src, out = sys.argv[1], sys.argv[2]
+    os.makedirs(out, exist_ok=True)
+    for name, tag in (("Multiratio", "ratio"), ("Multierror_percentage", "erreurs")):
+        with open(os.path.join(out, f"{tag}.dat"), "w") as f:
+            f.write("method x mean q05 q95\n")
+            for m, x, y, lo, hi in sorted(curves(os.path.join(src, name + ".tex"))):
+                f.write(f"{m} {x:g} {y:.4f} {lo:.4f} {hi:.4f}\n")
+    with open(os.path.join(out, "decalage.dat"), "w") as f, \
+         open(os.path.join(out, "decalage_atypiques.dat"), "w") as g:
+        f.write("scenario method row lo q1 med q3 hi\n")
+        g.write("scenario method row acc\n")
+        for key, sc in SCENARIOS.items():
+            for i, b in sorted(boxes(os.path.join(src, f"Multiboxplot_da_{key}.tex")).items()):
+                f.write(f"{sc} {METHODS[i]} {i} {b['lo']} {b['q1']} {b['med']} {b['q3']} {b['hi']}\n")
+                for y in b["out"]:
+                    g.write(f"{sc} {METHODS[i]} {i} {y}\n")
+    for tag in ("ratio", "erreurs", "decalage"):
+        print(open(os.path.join(out, f"{tag}.dat")).read())
