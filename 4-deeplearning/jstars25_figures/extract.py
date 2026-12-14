@@ -24,6 +24,8 @@ METHODS = ["scnn", "rrt", "rft", "rcnet", "srcnet"]  # box positions 0..4
 COLOURS = {"steelblue": "scnn", "darkorange": "rrt", "forestgreen": "rft",
            "crimson": "rcnet", "mediumpurple": "srcnet"}
 SCENARIOS = {"elv": "A", "frq": "B", "grd": "C", "sand": "D"}
+TITLES = {"A": "A. hauteur du radar", "B": "B. fréquence", "C": "C. gravier sec contre gravier",
+          "D": "D. sable humide contre sable sec"}
 NUM = r"-?[0-9.]+(?:e-?[0-9]+)?"
 
 
@@ -110,7 +112,7 @@ if __name__ == "__main__":
         table = [l.split() for l in open(os.path.join(out, "decalage.dat")).read().split("\n")[1:] if l]
         odd = [l.split() for l in open(os.path.join(out, "decalage_atypiques.dat")).read().split("\n")[1:] if l]
         for k, sc in enumerate(SCENARIOS.values()):
-            f.write(f"\\nextgroupplot[title={{{sc}}}" + ("" if k % 2 == 0 else ", yticklabels={}") + "]\n")
+            f.write(f"\\nextgroupplot[title={{{TITLES[sc]}}}" + ("" if k % 2 == 0 else ", yticklabels={}") + "]\n")
             for scen, m, i, lo, q1, med, q3, hi in table:
                 if scen != sc:
                     continue
