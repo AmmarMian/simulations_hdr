@@ -1,0 +1,1 @@
+results/spdnet_wishart_model/run_84/results.npz

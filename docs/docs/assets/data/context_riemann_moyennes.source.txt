@@ -1,1 +1,1 @@
-/Users/ammarmian/Research/HDR/simulations_hdr/results/context_riemann_moyennes/run_30/results.npz
+results/context_riemann_moyennes/run_39/results.npz

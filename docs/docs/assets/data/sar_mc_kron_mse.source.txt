@@ -1,1 +1,1 @@
-/Users/ammarmian/Research/HDR/simulations_hdr/results/sar_mc_kron_mse/run_36/mc_kron_mse_a3_b4_T1000_n1000.npz
+results/sar_mc_kron_mse/run_55/mc_kron_mse_a3_b4_T1000_n1000.npz

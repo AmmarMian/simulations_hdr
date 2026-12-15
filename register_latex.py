@@ -67,6 +67,8 @@ parser.add_argument("--from-run", action="append", default=[], dest="from_run",
     help="Further run directory whose commands also feed the figure (repeatable).")
 parser.add_argument("--only", default="**/",
     help="With --assets: glob, ending in '/', of the sub-directories whose commands count.")
+parser.add_argument("--command", action="append", default=[],
+    help="With --assets: 'commit::command line', instead of what the run recorded (repeatable).")
 parser.add_argument("--note", default=None,
     help="One sentence shown with the commands on the experiment page.")
 parser.add_argument("--export-dir", default="hdr_exports", dest="export_dir",
@@ -98,10 +100,15 @@ if args.assets:
     sys.path.insert(0, str(Path(__file__).resolve().parent / "docs" / "scripts"))
     from run_commands import collect
 
-    commands = [c for d in [run_dir, *map(Path, args.from_run)] for c in collect(d, args.only)]
+    if args.command:
+        commands = [dict(zip(("commit", "cmd"), c.split("::", 1))) for c in args.command]
+    else:
+        commands = [c for d in [run_dir, *map(Path, args.from_run)] for c in collect(d, args.only)]
     if not commands:
         sys.exit(f"✗  No command line recorded under {run_dir}: add `commands:` to its info.yaml")
-    commit_sha = str(commit_sha)
+    # The outputs know better than info.yaml which checkout they came from.
+    shas = {c["commit"] for c in commands}
+    commit_sha = shas.pop() if len(shas) == 1 else str(commit_sha)
     dest_dir = export_base / exp_name / fig_id
     dest_dir.mkdir(parents=True, exist_ok=True)
     assets = Path(args.assets).resolve()
@@ -117,7 +124,7 @@ if args.assets:
             **({"args": side["args"]} if side.get("args") else {}),
             "commands": commands,
             "hdr": {**old.get("hdr", {}), "id": fig_id, "exp": exp_name, "run_id": run_id,
-                    "commit_sha": commit_sha, "sha_short": commit_sha[:7],
+                    "commit_sha": commit_sha, "sha_short": commit_sha[:7] + "*" * commit_sha.endswith("*"),
                     "run_date": run_date, "run_month": run_date[:7],
                     "registered_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}}
     if args.note:

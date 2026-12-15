@@ -237,5 +237,5 @@ stem = f"{name}.{label}" if label else name
 out = repo_root / "docs" / "docs" / "assets" / "data" / f"{stem}.json"
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(fig.to_json())
-(out.parent / f"{stem}.source.txt").write_text(f"{npy_path.resolve()}\n")
+(out.parent / f"{stem}.source.txt").write_text(f"{npy_path.resolve().relative_to(repo_root)}\n")
 print(f"Written {out.relative_to(repo_root)}")

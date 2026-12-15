@@ -51,7 +51,10 @@ MEANS = [
     ("arithmétique", "mean_arithmetique", C_ON, "solid"),
     ("de Fréchet", "mean_de_Frechet", "#59bfa3", "solid"),
     ("log-euclidienne", "mean_log_euclidienne", "#d4a535", "dash"),
+    ("harmonique", "mean_harmonique", "#8c5a8c", "solid"),
+    ("GAH", "mean_\\textsc{gah}", "#c49a2c", "dash"),
 ]
+MEANS = [m for m in MEANS if m[1] in r.files]
 
 
 def ellipse(shape, n_points=200):
@@ -143,5 +146,5 @@ fig.update_layout(
 out = repo_root / "docs" / "docs" / "assets" / "data" / f"{name}.json"
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(fig.to_json())
-(out.parent / f"{name}.source.txt").write_text(f"{npz_path.resolve()}\n")
+(out.parent / f"{name}.source.txt").write_text(f"{npz_path.resolve().relative_to(repo_root)}\n")
 print(f"Written {out.relative_to(repo_root)}")

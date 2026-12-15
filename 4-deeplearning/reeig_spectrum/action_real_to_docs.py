@@ -19,7 +19,7 @@ args = docs_parser(__doc__).parse_args()
 run_dir, name = resolve_run(args)
 tex = next(run_dir.glob("*.tex"))
 dataset = json.loads(tex.with_suffix(".json").read_text())["args"]["dataset"]
-table = re.findall(r"^\s+(1e-\d+)\s+([\d.]+)%\s+([\d.e+]+)\s+([\d.e+]+)\s+[\d.]+x", (run_dir / "stdout.txt").read_text(), re.M)
+table = re.findall(r"^\s+(1e-\d+)\s+([\d.]+)%\s+([\d.e+-]+)\s+([\d.e+-]+)\s+[\d.]+x", (run_dir / "stdout.txt").read_text(), re.M)
 first_panel = tex.read_text().split(r"\nextgroupplot")[1]
 curve = None
 for body in re.findall(r"\\addplot[^;]*?table\s*\{%?\n(.*?)\n?\};", first_panel, re.S):

@@ -1,0 +1,1 @@
+results/spdnet_reeig_spectrum/run_83/results.npz

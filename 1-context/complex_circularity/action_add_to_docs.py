@@ -147,5 +147,5 @@ fig.update_layout(
 out = repo_root / "docs" / "docs" / "assets" / "data" / f"{name}.json"
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(fig.to_json())
-(out.parent / f"{name}.source.txt").write_text(f"{npz_path.resolve()}\n")
+(out.parent / f"{name}.source.txt").write_text(f"{npz_path.resolve().relative_to(repo_root)}\n")
 print(f"Written {out.relative_to(repo_root)} (Γ={gamma:g}, N={n_samples} per panel)")

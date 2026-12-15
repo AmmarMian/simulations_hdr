@@ -70,5 +70,5 @@ out = repo_root / "docs" / "docs" / "assets" / "data" / f"learning_hyperspectral
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(fig.to_json())
 (out.parent / f"learning_hyperspectral_rmt.{args.label}.source.txt").write_text(
-    f"{Path(args.storage_path).resolve()}\n")
+    f"{Path(args.storage_path).resolve().relative_to(repo_root)}\n")
 print(f"Written {out.relative_to(repo_root)}")

@@ -15,7 +15,7 @@ from hdrlib.core.docs_figures import PALETTE, axis, docs_parser, export, line, r
 args = docs_parser(__doc__).parse_args()
 run_dir, name = resolve_run(args)
 z = np.load(run_dir / "results.npz")
-sweep = str(z["sweep"][0])
+sweep = str(z["sweep"])
 XLABEL = {"size": "matrix size p", "batch": "batch size", "depth": "stacked layers", "iterations": "fixed-point iterations"}
 LABEL = {"affine_invariant": "affine-invariant", "arithmetic": "arithmetic", "bures_wasserstein": "Bures-Wasserstein",
          "geometric_arithmetic_harmonic": "GAH", "harmonic": "harmonic", "log_euclidean": "log-Euclidean"}
