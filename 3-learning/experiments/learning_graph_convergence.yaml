@@ -20,6 +20,11 @@ actions:
       executable: 3-learning/graph_factor/convergence/action_graphs_to_docs.py
       executable_command: uv run python
       description: Export the animals graphs at the published stop and at the minimum as Plotly JSON for the docs
+  - add_converged_graphs_to_docs:
+      name: add_converged_graphs_to_docs
+      executable: 3-learning/graph_factor/convergence/action_converged_graphs_to_docs.py
+      executable_command: uv run python
+      description: Export the animals graphs at a converged minimum (four methods) as Plotly JSON for the docs
   - register:
       name: register
       executable: register_latex.py

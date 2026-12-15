@@ -9,20 +9,25 @@ its edges. Writes:
 
 - ``gnss_graph_nodes.dat``: station, position in the figure of the article
   (tex/gnss_results.tex of ahippert/graphfactormodel, c9489d3; units of that
-  figure), the same with distances to the crater stretched for drawing (xd, yd,
-  origin at the crater), and its community for each method (greedy modularity on the edges
+  figure), and its community for each method (greedy modularity on the edges
   present in at least MIN_BLOCKS blocks, 0 = isolated);
+- ``gnss_map.png``: shaded relief under the stations, WINDOW in the same units,
+  cut from the map of the article (WebObs/IPGP, SRTM/NASA elevation) and
+  lightened;
 - ``gnss_graph_<method>_edges.dat``: stations, number of outer blocks in which
   the edge is selected, mean partial correlation over the blocks.
 """
 from __future__ import annotations
 
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import networkx as nx
 import numpy as np
 from networkx.algorithms import community as nx_comm
+from PIL import Image, ImageEnhance
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "convergence"))
@@ -38,15 +43,26 @@ POSITION = {
     "GPSG": (.4, -.45), "GBSG": (1.25, -.75), "PRAG": (-2.15, -1.66), "TRCG": (2.1, -1.65), "FOAG": (-1.64, -.15),
     "RVLG": (-2.48, .13), "FJAG": (-1.45, 1.5),
 }
-CRATER = (-2.06, .75)
+CRATER = (-2.06, .75)              # centre of the star in the figure of the article
 MIN_BLOCKS = 3
+MAP = Path(__file__).resolve().parents[2] / "data/graphs/graphfactormodel-c9489d3/tex/VIEW.GNSS_map-eps-converted-to.pdf"
+MAP_EXTENT = (-5.561, 4.411, -4.701, 5.145)      # x0, x1, y0, y1 of the relief image, units of POSITION
+WINDOW = (-4.2, 4.2, -2.35, 4.6)
 
 
-def spread(xy, reach=6.0, power=.55):
-    """Drawing position: same bearing from the crater, distance r -> reach (r / reach)^power."""
-    d = np.subtract(xy, CRATER)
-    r = np.hypot(*d)
-    return d * (r / reach) ** (power - 1)
+def background(target):
+    """Relief image of the map file, without its labels, cut to WINDOW."""
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["pdfimages", "-png", "-f", "1", "-l", "1", str(MAP), f"{tmp}/m"], check=True)
+        relief = Image.open(f"{tmp}/m-000.png").convert("RGB")
+    x0, x1, y0, y1 = MAP_EXTENT
+    w, h = relief.size
+    col = lambda x: (x - x0) / (x1 - x0) * w  # noqa: E731
+    row = lambda y: (y1 - y) / (y1 - y0) * h  # noqa: E731
+    size = [round(150 * (WINDOW[1] - WINDOW[0])), round(150 * (WINDOW[3] - WINDOW[2]))]
+    cut = relief.resize(size, Image.LANCZOS, box=(col(WINDOW[0]), row(WINDOW[3]), col(WINDOW[1]), row(WINDOW[2])))
+    cut = ImageEnhance.Color(cut).enhance(.75)
+    Image.blend(cut, Image.new("RGB", cut.size, "white"), .42).save(target)
 
 
 def main(results, tables):
@@ -80,11 +96,11 @@ def main(results, tables):
             print("   ", " ".join(names[i] for i in c))
     reference = np.array(community["EGFM"])         # same number, hence same colour, for similar communities
     community = {m: reference if m == "EGFM" else rename(np.array(c), reference) for m, c in community.items()}
+    background(tables / "gnss_map.png")
     with open(tables / "gnss_graph_nodes.dat", "w") as f:
-        f.write("station\tx\ty\txd\tyd\t" + "\t".join(A.METHODS) + "\n")
+        f.write("station\tx\ty\t" + "\t".join(A.METHODS) + "\n")
         for i, n in enumerate(names):
-            xd, yd = spread(POSITION[n])
-            f.write(f"{n}\t{POSITION[n][0]}\t{POSITION[n][1]}\t{xd:.3f}\t{yd:.3f}\t" + "\t".join(str(community[m][i]) for m in A.METHODS) + "\n")
+            f.write(f"{n}\t{POSITION[n][0]}\t{POSITION[n][1]}\t" + "\t".join(str(community[m][i]) for m in A.METHODS) + "\n")
 
 
 if __name__ == "__main__":

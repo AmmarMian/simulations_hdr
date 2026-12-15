@@ -3,11 +3,13 @@
 (gnss_graphs.py tables) as Plotly JSON for the docs."""
 from __future__ import annotations
 
+import base64
 import csv
 
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from gnss_graphs import CRATER, WINDOW
 from hdrlib.core.docs_figures import INK2, MUTED, PALETTE, docs_parser, export, resolve_run, style
 
 args = docs_parser(__doc__).parse_args()
@@ -15,10 +17,13 @@ run_dir, name = resolve_run(args)
 read = lambda f: list(csv.DictReader((run_dir / "tables" / f).open(), delimiter="\t"))
 METHODS = ("GGM", "GGFM", "EGM", "EGFM")
 nodes = read("gnss_graph_nodes.dat")
-at = {n["station"]: (float(n["xd"]), float(n["yd"])) for n in nodes}
+at = {n["station"]: (float(n["x"]), float(n["y"])) for n in nodes}
 fig = make_subplots(rows=2, cols=2, horizontal_spacing=.03, vertical_spacing=.06, subplot_titles=METHODS)
+relief = "data:image/png;base64," + base64.b64encode((run_dir / "tables" / "gnss_map.png").read_bytes()).decode()
 for k, m in enumerate(METHODS):
     row, col = k // 2 + 1, k % 2 + 1
+    fig.add_layout_image(source=relief, x=WINDOW[0], y=WINDOW[3], sizex=WINDOW[1] - WINDOW[0], sizey=WINDOW[3] - WINDOW[2],
+                         sizing="stretch", layer="below", row=row, col=col)
     for lo, hi, colour, width, label in ((3, 4, "#b9b4aa", 1.2, "3 or 4 blocks out of 5"), (5, 5, INK2, 2.2, "all 5 blocks")):
         x, y = [], []
         for e in read(f"gnss_graph_{m}_edges.dat"):
@@ -34,10 +39,10 @@ for k, m in enumerate(METHODS):
         marker=dict(size=9, color=[PALETTE[(g - 1) % len(PALETTE)] if g else MUTED for g in group]),
         customdata=[f"community {g}" if g else "isolated" for g in group],
         hovertemplate="%{text}<br>%{customdata}<extra></extra>"), row=row, col=col)
-    fig.add_trace(go.Scatter(x=[0], y=[0], mode="markers", marker=dict(symbol="star", size=11, color="#c0504d"),
+    fig.add_trace(go.Scatter(x=[CRATER[0]], y=[CRATER[1]], mode="markers", marker=dict(symbol="star", size=11, color="#c0504d"),
                              name="summit crater", legendgroup="crater", showlegend=k == 0, hoverinfo="name"), row=row, col=col)
 style(fig, height=820)
-fig.update_xaxes(visible=False, range=[-3.6, 6.2])
-fig.update_yaxes(visible=False, range=[-4.3, 4.3])
+fig.update_xaxes(visible=False, range=WINDOW[:2])
+fig.update_yaxes(visible=False, range=WINDOW[2:])
 fig.update_layout(margin=dict(t=40, r=10, b=50, l=10), legend=dict(orientation="h", y=-.03, x=.5, xanchor="center"))
 export(fig, name, args.label or "graphes-valides", source=run_dir / "tables" / "gnss_graph_nodes.dat")
