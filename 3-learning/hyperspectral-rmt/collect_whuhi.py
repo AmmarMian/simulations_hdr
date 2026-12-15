@@ -135,13 +135,13 @@ with open("serie/F_corps.tex", "w") as f:
     for s in SC:
         y += 1.1 if y else .6
         f.write(f"\\node[bande] at (axis cs:\\xg,{y:.2f}) {{{SC[s][0]}\\quad{{\\normalfont\\footnotesize$\\Nvar={SC[s][1]}$}}}};\n")
-        f.write(f"\\draw[plencre!55, line width=.35pt] (axis cs:\\xg,{y+.45:.2f}) -- (axis cs:1,{y+.45:.2f});\n")
+        f.write(f"\\draw[plencre!55, line width=.35pt] (axis cs:\\xg,{y+.45:.2f}) -- (axis cs:.8,{y+.45:.2f});\n")
         for k, w in enumerate((5, 7, 9)):
             y += 1.15 if k else 1.35
             cv = f"{c_ratio(s, w):.2f}".replace(".", "{,}")
             f.write(f"\\node[rangee] at (axis cs:\\xg,{y:.2f}) {{${w}\\times{w}$, $\\cratio={cv}$}};\n")
             if k:
-                f.write(f"\\draw[plencre!14, line width=.3pt, dash pattern=on .6pt off 1.6pt] (axis cs:\\xgi,{y-.575:.2f}) -- (axis cs:1,{y-.575:.2f});\n")
+                f.write(f"\\draw[plencre!14, line width=.3pt, dash pattern=on .6pt off 1.6pt] (axis cs:\\xgi,{y-.575:.2f}) -- (axis cs:.8,{y-.575:.2f});\n")
             for m in ("LW", "LW-NL", "SCM", "RMT"):
                 ch = max((c for c in ("brute", "pixels", "centree") if (s, w, c) in acc),
                          key=lambda c: st.mean(acc[(s, w, c)][m].values()))
