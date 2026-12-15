@@ -1,6 +1,4 @@
 {
-  "git_sha": "7dfc9eb",
-  "script": "1-context/elliptical_examples/main.py",
   "args": {
     "distributions": [
       "gaussian",
@@ -19,6 +17,12 @@
     "backend": "numpy",
     "seed": 42
   },
+  "commands": [
+    {
+      "cmd": "uv run python 1-context/elliptical_examples/main.py",
+      "commit": "7dfc9eb0462c83ab222c976f78c020d3403495fd"
+    }
+  ],
   "hdr": {
     "id": "ellipticaltails",
     "exp": "context_elliptical_examples",
@@ -27,8 +31,8 @@
     "sha_short": "7dfc9eb",
     "run_date": "2026-08-17",
     "run_month": "2026-08",
+    "registered_at": "2026-12-15T22:13:40Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-08-17T16:22:05Z"
+    "embed_npy": false
   }
 }

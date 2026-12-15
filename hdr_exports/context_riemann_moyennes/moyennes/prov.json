@@ -1,6 +1,4 @@
 {
-  "git_sha": "0264bed",
-  "script": "1-context/riemann_moyennes/main.py",
   "args": {
     "n_matrices": 15,
     "dispersion": 0.9,
@@ -16,6 +14,12 @@
     "backend": "numpy",
     "seed": 42
   },
+  "commands": [
+    {
+      "cmd": "uv run python 1-context/riemann_moyennes/main.py",
+      "commit": "0264bed2def6aa7ba8450fd95f851c622650d6ba"
+    }
+  ],
   "hdr": {
     "id": "moyennes",
     "exp": "context_riemann_moyennes",
@@ -24,8 +28,8 @@
     "sha_short": "0264bed",
     "run_date": "2026-08-27",
     "run_month": "2026-08",
+    "registered_at": "2026-12-15T22:13:41Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-08-27T05:57:48Z"
+    "embed_npy": false
   }
 }

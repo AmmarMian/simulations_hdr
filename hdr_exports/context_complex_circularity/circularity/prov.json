@@ -1,6 +1,4 @@
 {
-  "git_sha": "7812a73",
-  "script": "1-context/complex_circularity/main.py",
   "args": {
     "rho": [
       0.0,
@@ -24,6 +22,12 @@
     "axis_height": "4.6cm",
     "seed": 42
   },
+  "commands": [
+    {
+      "cmd": "uv run python 1-context/complex_circularity/main.py",
+      "commit": "7812a73bf64268c72053e6bc0a9ebaf8d8b4c2fe"
+    }
+  ],
   "hdr": {
     "id": "circularity",
     "exp": "context_complex_circularity",
@@ -32,8 +36,8 @@
     "sha_short": "7812a73",
     "run_date": "2026-08-18",
     "run_month": "2026-08",
+    "registered_at": "2026-12-15T22:13:40Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-08-18T12:34:14Z"
+    "embed_npy": false
   }
 }

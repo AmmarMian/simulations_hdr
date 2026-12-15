@@ -1,6 +1,4 @@
 {
-  "git_sha": "f81a05e",
-  "script": "1-context/robust_mestimation/main.py",
   "args": {
     "distributions": [
       "gaussian",
@@ -21,6 +19,12 @@
     "backend": "numpy",
     "seed": 42
   },
+  "commands": [
+    {
+      "cmd": "uv run python 1-context/robust_mestimation/main.py",
+      "commit": "f81a05e2646bdea129748131af69e3923865e38d"
+    }
+  ],
   "hdr": {
     "id": "scmvstyler",
     "exp": "context_robust_mestimation",
@@ -29,8 +33,8 @@
     "sha_short": "f81a05e",
     "run_date": "2026-08-17",
     "run_month": "2026-08",
+    "registered_at": "2026-12-15T22:13:41Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-08-17T16:54:59Z"
+    "embed_npy": false
   }
 }

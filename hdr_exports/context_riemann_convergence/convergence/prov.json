@@ -1,6 +1,4 @@
 {
-  "git_sha": "590ac0f",
-  "script": "1-context/riemann_convergence/main.py",
   "args": {
     "n_features": 10,
     "n_samples": 100,
@@ -17,6 +15,12 @@
     "backend": "numpy",
     "seed": 42
   },
+  "commands": [
+    {
+      "cmd": "uv run python 1-context/riemann_convergence/main.py",
+      "commit": "590ac0f2063fb92771665a750e28d04d5ec45226"
+    }
+  ],
   "hdr": {
     "id": "convergence",
     "exp": "context_riemann_convergence",
@@ -25,8 +29,8 @@
     "sha_short": "590ac0f",
     "run_date": "2026-08-19",
     "run_month": "2026-08",
+    "registered_at": "2026-12-15T22:13:41Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-08-19T08:54:07Z"
+    "embed_npy": false
   }
 }

@@ -1,26 +1,41 @@
-# Visualization of the SDP cone for 2x2 matrices
-import numpy as np
-import matplotlib.pyplot as plt
+# Cone of the 2x2 covariance matrices [[alpha, gamma], [gamma, beta]].
+#
+# The matrix is positive definite when alpha beta > gamma^2; the boundary
+# alpha beta = gamma^2 holds the matrices of rank at most one. The surface is
+# drawn up to a fixed trace, with alpha + beta the height along the axis.
+import argparse
+import os
 
-from hdrlib.core.plot_style import apply_style
-apply_style()
+import numpy as np
+
+
+def cone(trace_max, n_trace, n_angle):
+    """Boundary of the cone: trace s, angle t, alpha - beta = s cos t, 2 gamma = s sin t."""
+    s, t = np.meshgrid(np.linspace(0, trace_max, n_trace), np.linspace(0, 2 * np.pi, n_angle))
+    return s * (1 + np.cos(t)) / 2, s * (1 - np.cos(t)) / 2, s * np.sin(t) / 2
 
 
 if __name__ == "__main__":
-    # Constants
-    alpha = np.linspace(0, 20, 1000)
-    beta = np.linspace(0, 20, 1000)
+    parser = argparse.ArgumentParser("Cone of the 2x2 covariance matrices.")
+    parser.add_argument("--trace_max", type=float, default=2.0, help="Trace at which the cone is cut.")
+    parser.add_argument("--n_trace", type=int, default=21, help="Number of points along the axis.")
+    parser.add_argument("--n_angle", type=int, default=73, help="Number of points around the axis.")
+    parser.add_argument("--storage_path", type=str, default="outputs/cone_spd", help="Output directory.")
+    parser.add_argument("--show-interactive", action="store_true", help="Show the cone with matplotlib.")
+    args = parser.parse_args()
 
-    # Setting up the constraints
-    ALPHA, BETA = np.meshgrid(alpha, beta)
-    Gamma_plus = np.sqrt(ALPHA * BETA)
-    Gamma_minus = -Gamma_plus
+    alpha, beta, gamma = cone(args.trace_max, args.n_trace, args.n_angle)
+    os.makedirs(args.storage_path, exist_ok=True)
+    np.savez(os.path.join(args.storage_path, "results.npz"), alpha=alpha, beta=beta, gamma=gamma, trace_max=args.trace_max)
 
-    # Plotting
-    fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
-    surf = ax.plot_surface(ALPHA, BETA, Gamma_plus, color="gray", shade=False)
-    surf = ax.plot_surface(ALPHA, BETA, Gamma_minus, color="gray", shade=False)
-    ax.set_xlabel(r"$\alpha$")
-    ax.set_ylabel(r"$\beta$")
-    ax.set_zlabel(r"$\gamma$")
-    plt.show()
+    if args.show_interactive:
+        import matplotlib.pyplot as plt
+
+        from hdrlib.core.plot_style import apply_style
+        apply_style()
+        fig, ax = plt.subplots(subplot_kw={"projection": "3d"})
+        ax.plot_surface(alpha, beta, gamma, color="gray", alpha=0.5)
+        ax.set_xlabel(r"$\alpha$")
+        ax.set_ylabel(r"$\beta$")
+        ax.set_zlabel(r"$\gamma$")
+        plt.show()

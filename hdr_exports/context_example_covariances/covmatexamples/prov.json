@@ -1,22 +1,26 @@
 {
-  "git_sha": "9bcab17",
-  "script": "1-context/examples_covariances/main.py",
   "args": {
-    "storage_path": "results/context_example_covariances/run_5",
+    "storage_path": "results/context_example_covariances/run_89",
     "show_interactive": false,
     "export": true,
     "seed": 42
   },
+  "commands": [
+    {
+      "cmd": "uv run python 1-context/examples_covariances/main.py",
+      "commit": "1b917b05776b4a68559fa6d9a3bfd1667e72bbc7"
+    }
+  ],
   "hdr": {
     "id": "covmatexamples",
     "exp": "context_example_covariances",
-    "run_id": 5,
-    "commit_sha": "9bcab176f095b43bb5e452b892708ee42bd1836f",
-    "sha_short": "9bcab17",
-    "run_date": "2026-07-02",
-    "run_month": "2026-07",
+    "run_id": 89,
+    "commit_sha": "1b917b05776b4a68559fa6d9a3bfd1667e72bbc7",
+    "sha_short": "1b917b0",
+    "run_date": "2026-12-15",
+    "run_month": "2026-12",
+    "registered_at": "2026-12-15T22:13:41Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-07-02T13:03:56Z"
+    "embed_npy": false
   }
 }

@@ -1,6 +1,4 @@
 {
-  "git_sha": "5dd225a",
-  "script": "1-context/scm_underregime/main.py",
   "args": {
     "N": 30,
     "n_trials": 10000,
@@ -10,6 +8,12 @@
     "seed": 42,
     "output_dir": "results/context_scm_underregime/run_2"
   },
+  "commands": [
+    {
+      "cmd": "uv run python 1-context/scm_underregime/main.py --n_trials 10000",
+      "commit": "5dd225a59ca1d32799771726fe15ed90e0966cd0"
+    }
+  ],
   "hdr": {
     "id": "scmcond",
     "exp": "context_scm_underregime",
@@ -18,8 +22,8 @@
     "sha_short": "5dd225a",
     "run_date": "2026-07-02",
     "run_month": "2026-07",
+    "registered_at": "2026-12-15T22:13:41Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-07-02T13:14:13Z"
+    "embed_npy": false
   }
 }

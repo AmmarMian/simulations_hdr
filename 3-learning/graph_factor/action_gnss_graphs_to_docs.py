@@ -5,8 +5,10 @@ from __future__ import annotations
 
 import base64
 import csv
+import io
 
 import plotly.graph_objects as go
+from PIL import Image
 from plotly.subplots import make_subplots
 
 from gnss_graphs import CRATER, WINDOW
@@ -19,7 +21,10 @@ METHODS = ("GGM", "GGFM", "EGM", "EGFM")
 nodes = read("gnss_graph_nodes.dat")
 at = {n["station"]: (float(n["x"]), float(n["y"])) for n in nodes}
 fig = make_subplots(rows=2, cols=2, horizontal_spacing=.03, vertical_spacing=.06, subplot_titles=METHODS)
-relief = "data:image/png;base64," + base64.b64encode((run_dir / "tables" / "gnss_map.png").read_bytes()).decode()
+buf = io.BytesIO()
+with Image.open(run_dir / "tables" / "gnss_map.png") as im:
+    im.convert("RGB").save(buf, format="JPEG", quality=82, optimize=True)
+relief = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 for k, m in enumerate(METHODS):
     row, col = k // 2 + 1, k % 2 + 1
     fig.add_layout_image(source=relief, x=WINDOW[0], y=WINDOW[3], sizex=WINDOW[1] - WINDOW[0], sizey=WINDOW[3] - WINDOW[2],
@@ -44,5 +49,7 @@ for k, m in enumerate(METHODS):
 style(fig, height=820)
 fig.update_xaxes(visible=False, range=WINDOW[:2])
 fig.update_yaxes(visible=False, range=WINDOW[2:])
-fig.update_layout(margin=dict(t=40, r=10, b=50, l=10), legend=dict(orientation="h", y=-.03, x=.5, xanchor="center"))
+fig.update_layout(margin=dict(t=40, r=10, b=70, l=10), legend=dict(orientation="h", y=-.03, x=.5, xanchor="center"))
+fig.add_annotation(text="Base map: WebObs/IPGP. Elevation: SRTM/NASA.", xref="paper", yref="paper", x=1, y=-.02, xanchor="right", yanchor="top",
+                   showarrow=False, font=dict(size=10, color=MUTED))
 export(fig, name, args.label or "graphes-valides", source=run_dir / "tables" / "gnss_graph_nodes.dat")

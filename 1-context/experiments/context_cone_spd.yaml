@@ -1,0 +1,18 @@
+name: context_cone_spd
+description: Cone of the 2x2 covariance matrices, whose boundary holds the matrices of rank at most one
+path: 1-context/cone_spd
+executable: 1-context/cone_spd/main.py
+executable_command: uv run python
+tags:
+  - context
+  - covariance
+  - illustration
+params:
+  trace_max: 2.0
+actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 1-context/cone_spd/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the cone as Plotly JSON for the docs site
+group: "Context · Illustrations"

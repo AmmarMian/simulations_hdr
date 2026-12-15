@@ -1,6 +1,4 @@
 {
-  "git_sha": "5d050cb",
-  "script": "1-context/probability_densities/main.py",
   "args": {
     "n_samples": 50,
     "rho": 0.8,
@@ -10,6 +8,12 @@
     "export": true,
     "seed": 42
   },
+  "commands": [
+    {
+      "cmd": "uv run python 1-context/probability_densities/main.py",
+      "commit": "5d050cbfcb27708cbdc5654b3e3272a24f5afe2a"
+    }
+  ],
   "hdr": {
     "id": "gaussisocontours",
     "exp": "context_gaussian_isocontours",
@@ -18,8 +22,8 @@
     "sha_short": "5d050cb",
     "run_date": "2026-08-17",
     "run_month": "2026-08",
+    "registered_at": "2026-12-15T22:13:40Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-08-17T15:30:31Z"
+    "embed_npy": false
   }
 }

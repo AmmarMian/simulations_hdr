@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Qanat action: export covariance matrix examples as Plotly JSON for the docs.
 
-Deterministic and cheap — matrices are recomputed directly.
+Reads the three matrices of the run (results.npz).
 
 Output: docs/docs/assets/data/context_example_covariances.json
 """
@@ -13,7 +13,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy.linalg import toeplitz
 
 try:
     import plotly.graph_objects as go
@@ -34,22 +33,9 @@ repo_root = Path(__file__).resolve().parents[2]
 storage = Path(args.storage_path)
 name = args.name or storage.parent.name
 
-# ── Covariance matrices (deterministic) ──────────────────────────────────────
-d = 7
-rho = 0.8
-
-cov_id = np.eye(d)
-cov_toeplitz = toeplitz(np.power(rho, np.arange(0, d)))
-
-np.random.seed(0)
-cov_rd = np.empty((d, d))
-cov_rd[np.tril_indices(d)] = 2 * np.random.rand(int(d * (d + 1) / 2)) - 1
-cov_rd[np.triu_indices(d)] = cov_rd[np.tril_indices(d)]
-cov_rd[np.diag_indices(d)] = 1
-cov_rd = 0.5 * (cov_rd + cov_rd.T)
-
-matrices = [cov_id, cov_toeplitz, cov_rd]
-titles = ["Identity", "Toeplitz(ρ)", "Random"]
+d = np.load(storage / "results.npz")
+matrices = [d[k] for k in ("identite", "toeplitz", "quelconque")]
+titles = ["Identity", f"Toeplitz, ρ = {float(d['rho']):g}", "No pattern"]
 
 # ── Figure ───────────────────────────────────────────────────────────────────
 fig = make_subplots(
@@ -62,8 +48,9 @@ for i, mat in enumerate(matrices):
     fig.add_trace(
         go.Heatmap(
             z=mat[::-1],
-            colorscale="Viridis",
-            showscale=True,
+            colorscale="RdBu", reversescale=True, zmin=-1, zmax=1,
+            x=list(range(1, 8)), y=list(range(7, 0, -1)),
+            showscale=i == 2,
             colorbar=dict(
                 len=0.9,
                 thickness=12,
@@ -78,7 +65,6 @@ axis_common = dict(
     showgrid=False,
     zeroline=False,
     constrain="domain",
-    scaleanchor="y" if True else None,
     tickfont=dict(family=FONT_MONO, size=11, color=MUTED),
     title=dict(text="variable i", font=dict(family=FONT_SANS, size=12, color=INK2)),
 )

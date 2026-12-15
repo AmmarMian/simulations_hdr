@@ -1,6 +1,4 @@
 {
-  "git_sha": "7e9acc6",
-  "script": "1-context/scm_grandnombres/main.py",
   "args": {
     "d": 7,
     "n_trials": 10000,
@@ -10,6 +8,12 @@
     "seed": 42,
     "output_dir": "results/context_scm_grandnombres/run_7"
   },
+  "commands": [
+    {
+      "cmd": "uv run python 1-context/scm_grandnombres/main.py",
+      "commit": "7e9acc6561ca6a0d8ca0bc4914c2613167ad7025"
+    }
+  ],
   "hdr": {
     "id": "scmmean",
     "exp": "context_scm_grandnombres",
@@ -18,8 +22,8 @@
     "sha_short": "7e9acc6",
     "run_date": "2026-07-02",
     "run_month": "2026-07",
+    "registered_at": "2026-12-15T22:13:41Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-07-02T13:18:31Z"
+    "embed_npy": false
   }
 }

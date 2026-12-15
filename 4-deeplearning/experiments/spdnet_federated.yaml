@@ -1,0 +1,18 @@
+name: spdnet_federated
+description: Test F1 score along the communication rounds in federated learning of SPDnet on EEG (FedSPDnet, EUSIPCO 2026), read back from the article's figures
+path: 4-deeplearning/fedspdnet_figures
+executable: 4-deeplearning/fedspdnet_figures/extract.py
+executable_command: uv run python
+docs_command: "uv run python 4-deeplearning/fedspdnet_figures/extract.py <convergence_figure.tex> <out dir>"
+tags:
+  - deeplearning
+  - spdnet
+  - federated
+  - eeg
+actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 4-deeplearning/fedspdnet_figures/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the convergence curves as Plotly JSON for the docs
+group: "Deep learning · SPDnet"
