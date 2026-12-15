@@ -22,3 +22,5 @@ actions:
       executable_command: uv run python
       description: Stage a chosen figure (.tex) to hdr_exports/ for the LaTeX dissertation
 group: "Learning · Graphs"
+# Rendered in full on the experiment's page.
+protocol: 3-learning/graph_factor/PROTOCOLE.md

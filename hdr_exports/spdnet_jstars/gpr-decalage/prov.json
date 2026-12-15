@@ -2,7 +2,7 @@
   "git_sha": "db8ed85",
   "script": "4-deeplearning/jstars25_figures/extract.py",
   "args": {
-    "source": "sources LaTeX de JSTARS25 (exports tikzplotlib, figures/Multi*.tex)",
+    "source": "article JSTARS25 (sources LaTeX, exports tikzplotlib, figures/Multi*.tex)",
     "tirages": "100 partitions apprentissage / test",
     "note": "valeurs tracées dans l'article ; résultats bruts non conservés, données non distribuables"
   },

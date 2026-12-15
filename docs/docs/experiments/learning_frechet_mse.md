@@ -34,7 +34,7 @@ uv run python 3-learning/frechet_mse/main.py
   <code>--tol 1e-06</code><br>
   <code>--axis_width 0.44\textwidth</code><br>
   <code>--axis_height 5.2cm</code><br>
-  <span class="mn-date">6149f77 · 2026-08-27</span>
+  <span class="mn-date">6149f77 + uncommitted changes · 2026-08-27</span>
 </span>
 
 
@@ -545,7 +545,7 @@ uv run python 3-learning/frechet_mse/main.py
 --axis_width 0.44\textwidth
 --axis_height 5.2cm
 
-commit 6149f77 · 2026-08-27</div>
+commit 6149f77 + uncommitted changes · 2026-08-27</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

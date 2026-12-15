@@ -105,7 +105,7 @@ mIoU, which are computed against the ground truth.
 <div class="exp-name">learning_graph_factor</div>
 <span class="exp-results-badge">Results available</span>
 </div>
-<div class="exp-desc">ECML23 graph models (GGM, EGM, GGFM, EGFM) under a pre-registered protocol — nested cross-validation, full normalised densities, GNSS held-out likelihood and synthetic edge recovery (see 3-learning/graph_factor/PROTOCOLE.md)</div>
+<div class="exp-desc">ECML23 graph models (GGM, EGM, GGFM, EGFM) under a pre-registered protocol — nested cross-validation, full normalised densities, GNSS held-out likelihood and synthetic edge recovery (see <a href="../../experiments/learning_graph_factor/#protocol">full protocol</a>)</div>
 <div class="exp-tags"><span class="exp-tag">learning</span><span class="exp-tag">graphs</span><span class="exp-tag">elliptical</span><span class="exp-tag">factor-model</span></div>
 <div class="exp-run"><code>uv run python 3-learning/graph_factor/protocol.py run {gnss,synth} &lt;out dir&gt; --workers 24</code></div>
 <a class="exp-details-link" href="../../experiments/learning_graph_factor/">Parameters &amp; details →</a>

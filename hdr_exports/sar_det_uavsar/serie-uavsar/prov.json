@@ -23,5 +23,6 @@
     "seed": "deterministic",
     "embed_npy": false,
     "registered_at": "2026-12-15T11:54:23Z"
-  }
+  },
+  "note": "Drawn for the dissertation on 2026-12-09 by its own script, sar_its.py. The command above is a port of that script; its output has not been compared with the published figure."
 }

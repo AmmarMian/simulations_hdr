@@ -116,63 +116,6 @@ bash 2-detection/sar_experiments/compute_detection_real_data/uavsar_maps.sh
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/sar_det_uavsar.cartes.json" data-title="sar_det_uavsar — cartes"></div>
-<details class="exp-params">
-<summary>commands · scenes-enligne (16)</summary>
-<div class="exp-log-text"># commit ba71255
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-# commit 147a8ce
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-# commit 59f98aa
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001</div>
-</details>
-<details class="exp-params">
-<summary>commands · depart-enligne (8)</summary>
-<div class="exp-log-text"># commit ea057bd + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene2.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene2.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm</div>
-</details>
-<details class="exp-params">
-<summary>commands · enligne-uavsar (12)</summary>
-<div class="exp-log-text"># commit 147a8ce
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-# commit 8727b4a + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001
-# commit a6c4b1b
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0</div>
-</details>
-<details class="exp-params" open>
-<summary>commands · serie-uavsar (1)</summary>
-<div class="exp-log-text"># commit d57bf6c
-uv run python 2-detection/sar_experiments/compute_detection_real_data/pauli_series.py &lt;data&gt;/Scene4_cropped.npy 12</div>
-</details>
 <details class="exp-params" open>
 <summary>commands · cartes-uavsar (2)</summary>
 <div class="exp-log-text"># commit 8727b4a + uncommitted changes
@@ -184,28 +127,6 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_ga
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/sar_det_uavsar.depart.json" data-title="sar_det_uavsar — depart"></div>
 <details class="exp-params">
-<summary>commands · scenes-enligne (16)</summary>
-<div class="exp-log-text"># commit ba71255
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-# commit 147a8ce
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-# commit 59f98aa
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001</div>
-</details>
-<details class="exp-params">
 <summary>commands · depart-enligne (8)</summary>
 <div class="exp-log-text"># commit ea057bd + uncommitted changes
 uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
@@ -216,35 +137,6 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kro
 uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
 uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
 uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm</div>
-</details>
-<details class="exp-params">
-<summary>commands · enligne-uavsar (12)</summary>
-<div class="exp-log-text"># commit 147a8ce
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-# commit 8727b4a + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001
-# commit a6c4b1b
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0</div>
-</details>
-<details class="exp-params" open>
-<summary>commands · serie-uavsar (1)</summary>
-<div class="exp-log-text"># commit d57bf6c
-uv run python 2-detection/sar_experiments/compute_detection_real_data/pauli_series.py &lt;data&gt;/Scene4_cropped.npy 12</div>
-</details>
-<details class="exp-params" open>
-<summary>commands · cartes-uavsar (2)</summary>
-<div class="exp-log-text"># commit 8727b4a + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/Scene4_cropped.npy --window-size 7 --backend torch-cuda --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_gaussian.py --data-path 2-detection/data/SAR/Scene4_cropped.npy --window-size 7 --backend torch-cuda --wavelet-R 2 --wavelet-L 2 --repeat-times 1</div>
 </details>
 </div>
 
@@ -273,18 +165,6 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kr
 uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001</div>
 </details>
 <details class="exp-params">
-<summary>commands · depart-enligne (8)</summary>
-<div class="exp-log-text"># commit ea057bd + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene2.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene2.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm</div>
-</details>
-<details class="exp-params">
 <summary>commands · enligne-uavsar (12)</summary>
 <div class="exp-log-text"># commit 147a8ce
 uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
@@ -301,17 +181,6 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kr
 uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
 uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
 uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0</div>
-</details>
-<details class="exp-params" open>
-<summary>commands · serie-uavsar (1)</summary>
-<div class="exp-log-text"># commit d57bf6c
-uv run python 2-detection/sar_experiments/compute_detection_real_data/pauli_series.py &lt;data&gt;/Scene4_cropped.npy 12</div>
-</details>
-<details class="exp-params" open>
-<summary>commands · cartes-uavsar (2)</summary>
-<div class="exp-log-text"># commit 8727b4a + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/Scene4_cropped.npy --window-size 7 --backend torch-cuda --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_gaussian.py --data-path 2-detection/data/SAR/Scene4_cropped.npy --window-size 7 --backend torch-cuda --wavelet-R 2 --wavelet-L 2 --repeat-times 1</div>
 </details>
 </div>
 
@@ -339,113 +208,15 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kr
 uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
 uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001</div>
 </details>
-<details class="exp-params">
-<summary>commands · depart-enligne (8)</summary>
-<div class="exp-log-text"># commit ea057bd + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene2.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene2.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm</div>
-</details>
-<details class="exp-params">
-<summary>commands · enligne-uavsar (12)</summary>
-<div class="exp-log-text"># commit 147a8ce
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-# commit 8727b4a + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001
-# commit a6c4b1b
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0</div>
-</details>
-<details class="exp-params" open>
-<summary>commands · serie-uavsar (1)</summary>
-<div class="exp-log-text"># commit d57bf6c
-uv run python 2-detection/sar_experiments/compute_detection_real_data/pauli_series.py &lt;data&gt;/Scene4_cropped.npy 12</div>
-</details>
-<details class="exp-params" open>
-<summary>commands · cartes-uavsar (2)</summary>
-<div class="exp-log-text"># commit 8727b4a + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/Scene4_cropped.npy --window-size 7 --backend torch-cuda --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_gaussian.py --data-path 2-detection/data/SAR/Scene4_cropped.npy --window-size 7 --backend torch-cuda --wavelet-R 2 --wavelet-L 2 --repeat-times 1</div>
-</details>
 </div>
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/sar_det_uavsar.serie.json" data-title="sar_det_uavsar — serie"></div>
-<details class="exp-params">
-<summary>commands · scenes-enligne (16)</summary>
-<div class="exp-log-text"># commit ba71255
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-# commit 147a8ce
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-# commit 59f98aa
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001</div>
-</details>
-<details class="exp-params">
-<summary>commands · depart-enligne (8)</summary>
-<div class="exp-log-text"># commit ea057bd + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene2.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene2.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode identity
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-mps --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0 --init-mode mm</div>
-</details>
-<details class="exp-params">
-<summary>commands · enligne-uavsar (12)</summary>
-<div class="exp-log-text"># commit 147a8ce
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_dcg.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 30 --tol 1e-08 --step-rule armijo --alpha-0 1.0
-# commit 8727b4a + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 5 --tol 0.0001
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path 2-detection/data/SAR/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001
-# commit a6c4b1b
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 10 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0
-uv run python 2-detection/sar_experiments/compute_detection_real_data/online_kronecker.py --data-path &lt;data&gt;/scene4_uav200.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001 --step-rule armijo --alpha-0 1.0</div>
-</details>
 <details class="exp-params" open>
 <summary>commands · serie-uavsar (1)</summary>
-<div class="exp-log-text"># commit d57bf6c
+<div class="exp-log-text">Drawn for the dissertation on 2026-12-09 by its own script, sar_its.py. The command above is a port of that script; its output has not been compared with the published figure.
+# commit d57bf6c
 uv run python 2-detection/sar_experiments/compute_detection_real_data/pauli_series.py &lt;data&gt;/Scene4_cropped.npy 12</div>
-</details>
-<details class="exp-params" open>
-<summary>commands · cartes-uavsar (2)</summary>
-<div class="exp-log-text"># commit 8727b4a + uncommitted changes
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_dcg.py --data-path 2-detection/data/SAR/Scene4_cropped.npy --window-size 7 --backend torch-cuda --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 10 --iteration-chunk 4096
-uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_gaussian.py --data-path 2-detection/data/SAR/Scene4_cropped.npy --window-size 7 --backend torch-cuda --wavelet-R 2 --wavelet-L 2 --repeat-times 1</div>
 </details>
 </div>
 

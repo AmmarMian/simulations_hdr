@@ -511,12 +511,9 @@ uv run python 4-deeplearning/batchnorm_cost/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/spdnet_batchnorm_cost.batch.json" data-title="spdnet_batchnorm_cost — batch"></div>
 <details class="exp-params" open>
-<summary>commands · cout-bn (4)</summary>
+<summary>commands · batch (1)</summary>
 <div class="exp-log-text"># commit 959b9b7
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep size --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep batch --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep depth --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep iterations --device cuda</div>
+uv run python 4-deeplearning/batchnorm_cost/main.py --sweep batch --device cuda</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>
@@ -577,12 +574,9 @@ Installed 1 package in 2ms
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/spdnet_batchnorm_cost.depth.json" data-title="spdnet_batchnorm_cost — depth"></div>
 <details class="exp-params" open>
-<summary>commands · cout-bn (4)</summary>
+<summary>commands · depth (1)</summary>
 <div class="exp-log-text"># commit 959b9b7
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep size --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep batch --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep depth --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep iterations --device cuda</div>
+uv run python 4-deeplearning/batchnorm_cost/main.py --sweep depth --device cuda</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>
@@ -637,11 +631,8 @@ Installed 1 package in 2ms
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/spdnet_batchnorm_cost.iterations.json" data-title="spdnet_batchnorm_cost — iterations"></div>
 <details class="exp-params" open>
-<summary>commands · cout-bn (4)</summary>
+<summary>commands · iterations (1)</summary>
 <div class="exp-log-text"># commit 959b9b7
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep size --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep batch --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep depth --device cuda
 uv run python 4-deeplearning/batchnorm_cost/main.py --sweep iterations --device cuda</div>
 </details>
 <details class="exp-log">
@@ -666,12 +657,9 @@ Installed 1 package in 2ms
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/spdnet_batchnorm_cost.size.json" data-title="spdnet_batchnorm_cost — size"></div>
 <details class="exp-params" open>
-<summary>commands · cout-bn (4)</summary>
+<summary>commands · size (1)</summary>
 <div class="exp-log-text"># commit 959b9b7
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep size --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep batch --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep depth --device cuda
-uv run python 4-deeplearning/batchnorm_cost/main.py --sweep iterations --device cuda</div>
+uv run python 4-deeplearning/batchnorm_cost/main.py --sweep size --device cuda</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

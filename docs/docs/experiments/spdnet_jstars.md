@@ -179,22 +179,10 @@ uv run python 4-deeplearning/jstars25_figures/extract.py <figures dir> <out dir>
 # commit db8ed85
 uv run python 4-deeplearning/jstars25_figures/extract.py &lt;JSTARS25 sources&gt;/figures &lt;out&gt;</div>
 </details>
-<details class="exp-params" open>
-<summary>commands · gpr-donnees (1)</summary>
-<div class="exp-log-text">Not a rerun: values read back from the figures of the JSTARS25 article. The raw draws were not kept and the GPR data cannot be distributed.
-# commit db8ed85
-uv run python 4-deeplearning/jstars25_figures/extract.py &lt;JSTARS25 sources&gt;/figures &lt;out&gt;</div>
-</details>
 </div>
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/spdnet_jstars.donnees.json" data-title="spdnet_jstars — donnees"></div>
-<details class="exp-params" open>
-<summary>commands · gpr-decalage (1)</summary>
-<div class="exp-log-text">Not a rerun: values read back from the figures of the JSTARS25 article. The raw draws were not kept and the GPR data cannot be distributed.
-# commit db8ed85
-uv run python 4-deeplearning/jstars25_figures/extract.py &lt;JSTARS25 sources&gt;/figures &lt;out&gt;</div>
-</details>
 <details class="exp-params" open>
 <summary>commands · gpr-donnees (1)</summary>
 <div class="exp-log-text">Not a rerun: values read back from the figures of the JSTARS25 article. The raw draws were not kept and the GPR data cannot be distributed.

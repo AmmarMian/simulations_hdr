@@ -46,7 +46,7 @@
   "hdr": {
     "id": "cout-bn",
     "exp": "spdnet_batchnorm_cost",
-    "run_id": 5,
+    "run_id": "76-79",
     "commit_sha": "959b9b75cf90a390503c44680a010b7c25b5ea4f",
     "sha_short": "959b9b7",
     "run_date": "2026-12-14",

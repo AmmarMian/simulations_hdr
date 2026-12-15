@@ -547,20 +547,10 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py
 <div class="exp-log-text"># commit c3b50e2
 uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 1000 --seed 42 --backend numpy --n-workers 12 --n-features 8 --T-max 500 --T-min 2 --n-T 12 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture gaussian --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000</div>
 </details>
-<details class="exp-params" open>
-<summary>commands · puissance-k (1)</summary>
-<div class="exp-log-text"># commit c3b50e2
-uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 1000 --seed 42 --backend numpy --n-workers 12 --n-features 8 --T-max 500 --T-min 2 --n-T 12 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture k --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000</div>
-</details>
 </div>
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/sar_mc_power.k.json" data-title="sar_mc_power — k"></div>
-<details class="exp-params" open>
-<summary>commands · puissance-gaussien (1)</summary>
-<div class="exp-log-text"># commit c3b50e2
-uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 1000 --seed 42 --backend numpy --n-workers 12 --n-features 8 --T-max 500 --T-min 2 --n-T 12 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture gaussian --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000</div>
-</details>
 <details class="exp-params" open>
 <summary>commands · puissance-k (1)</summary>
 <div class="exp-log-text"># commit c3b50e2

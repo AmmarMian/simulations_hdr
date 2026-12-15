@@ -309,13 +309,17 @@ def _provenance_by_experiment() -> dict:
             continue
         hdr = data.get("hdr", {})
         name = hdr.get("exp") or path.parent.parent.name
+        sha, seen = hdr.get("commit_sha") or "", data.get("git_sha", "")
+        if not sha or (seen.endswith("*") and sha.startswith(seen[:7])):
+            sha = seen      # only the script saw the uncommitted changes
         found.setdefault(name, []).append((hdr.get("registered_at", ""), {
             "fig": hdr.get("id") or path.parent.name,
             "args": data.get("args", {}),
-            "git_sha": _commit_label(hdr.get("commit_sha") or data.get("git_sha", "")),
+            "git_sha": _commit_label(sha),
             "commands": data.get("commands", []),
             "note": data.get("note", ""),
             "run_date": hdr.get("run_date", ""),
+            "run_id": str(hdr.get("run_id", "")),
         }))
     return {name: [r for _, r in sorted(recs, key=lambda x: x[0], reverse=True)]
             for name, recs in found.items()}
@@ -393,12 +397,39 @@ def _commands_block(record: dict, stamp: str) -> str:
     )
 
 
-def _params_block(name: str, params: list[dict]) -> str:
+def _run_dir(stem: str) -> "Path | None":
+    """Run directory behind one published plot, from its source sidecar."""
+    source_txt = DATA_DIR / f"{stem}.source.txt"
+    if not source_txt.exists():
+        return None
+    src = REPO_ROOT / source_txt.read_text().strip()
+    return next((d for d in (src, *src.parents) if (d / "info.yaml").exists()), None)
+
+
+def _records_of_plot(name: str, stem: str, label: str) -> list[dict]:
+    """The dissertation figures one plot stands for, among those of its experiment.
+
+    With a single plot, all of them. Otherwise the one its label names, else those
+    staged from the same run; none when the plot has no counterpart.
+    """
+    records = _records(name)
+    if not label or len(_figure_stems(name)) == 1:
+        return records
+    for match in (lambda r: r["fig"] == label, lambda r: label in r["fig"].split("-")):
+        found = [r for r in records if match(r)]
+        if len(found) == 1:
+            return found
+    run_dir = _run_dir(stem)
+    return [r for r in records
+            if run_dir and r["run_id"] in (run_dir.name, run_dir.name.removeprefix("run_"))]
+
+
+def _params_block(records: list[dict], params: list[dict]) -> str:
     """The same records inside each result card, so the parameters a figure was
     made with sit next to the figure on every screen width (the margin note is
     hidden on narrow ones)."""
     blocks = []
-    for record in _records(name):
+    for record in records:
         shown, stamp = _recorded_flags(record, params)
         if record["commands"]:
             blocks.append(_commands_block(record, stamp))
@@ -419,12 +450,8 @@ def _params_block(name: str, params: list[dict]) -> str:
 
 def _run_commands_block(stem: str, label: str) -> str:
     """Command lines of the run behind one published plot, read from results/."""
-    source_txt = DATA_DIR / f"{stem}.source.txt"
-    if not source_txt.exists():
-        return ""
     from run_commands import collect
-    src = REPO_ROOT / source_txt.read_text().strip()
-    run_dir = next((d for d in (src, *src.parents) if (d / "info.yaml").exists()), None)
+    run_dir = _run_dir(stem)
     commands = collect(run_dir) if run_dir else []
     if not commands:
         return ""
@@ -616,6 +643,36 @@ def _shown_command(exp: dict) -> str:
         f"{exp.get('executable_command') or 'uv run python'} {exp.get('executable', '')}")
 
 
+REPO_PATH = re.compile(r"(?<![\w/`])((?:[\w.-]+/)+[\w.-]+\.(?:md|py|sh|yaml|yml))")
+
+
+def _linked_description(exp: dict, page: str = "") -> str:
+    """The description, with every repository path it names turned into a link:
+    to the protocol section of the experiment's page, or to the file on GitHub."""
+    def link(m):
+        path = m.group(1)
+        if path == exp.get("protocol"):
+            return f'<a href="{page}#protocol">full protocol</a>'
+        if not (REPO_ROOT / path).is_file():
+            return path
+        return f'<a href="{GITHUB_BLOB}/{path}">{path}</a>'
+    return REPO_PATH.sub(link, exp.get("description") or "")
+
+
+def _protocol_section(exp: dict) -> list[str]:
+    """A protocol written before the runs, rendered on the page."""
+    path = exp.get("protocol")
+    if not path:
+        return []
+    text = (REPO_ROOT / path).read_text()
+    text = re.sub(r"\A# .*\n", "", text)                          # title: the section's
+    text = re.sub(r"^(#+ )", r"#\1", text, flags=re.M)
+    # GitHub nests lists on 2 spaces, python-markdown on 4.
+    text = re.sub(r"^( +)(?=\S)", lambda m: m.group(1) * 2, text, flags=re.M)
+    return ["## Protocol", "",
+            f'Source: [`{path}`]({GITHUB_BLOB}/{path}) (in French).', "", text.strip(), ""]
+
+
 def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None:
     """Write a dedicated markdown page for one experiment.
 
@@ -624,7 +681,7 @@ def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None
     are excluded from the nav and would otherwise be a dead end.
     """
     name  = exp.get("name", "unknown")
-    desc  = exp.get("description", "")
+    desc  = _linked_description(exp)
     tags  = exp.get("tags", []) or []
     exe   = exp.get("executable", "")
     yaml_ = exp.get("_yaml", "")
@@ -684,13 +741,12 @@ def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None
     figures = _figure_stems(name)
     if figures:
         lines += ["## Results", ""]
-        params_html = _params_block(name, params)
         for stem, label in figures:
             fig_title = f"{name} — {label}" if label else name
             logs = _load_run_logs(stem)
-            # No figure of the dissertation to speak for this experiment: show the
-            # command of the run the plot was drawn from.
-            card_params = params_html or _run_commands_block(stem, label or name)
+            # Each plot shows its own commands; when no figure of the dissertation
+            # speaks for it, those of the run it was drawn from.
+            card_params = _params_block(_records_of_plot(name, stem, label), params) or _run_commands_block(stem, label or name)
             log_blocks = ""
             for kind in ("stdout", "stderr"):
                 text = logs.get(kind)
@@ -712,6 +768,8 @@ def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None
                 '</div>',
                 "",
             ]
+
+    lines += _protocol_section(exp)
 
     if yaml_:
         lines += [
@@ -738,7 +796,7 @@ def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None
 
 def _card(exp: dict) -> str:
     name  = exp.get("name", "—")
-    desc  = exp.get("description", "")
+    desc  = _linked_description(exp, f"../../experiments/{exp.get('name')}/")
     tags  = exp.get("tags", []) or []
     exe   = exp.get("executable", "")
     cmd_prefix = exp.get("executable_command") or "uv run python"

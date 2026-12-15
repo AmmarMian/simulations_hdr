@@ -24,7 +24,7 @@ uv run python 1-context/lwf_underregime/main.py
   <code>--n_trials 10000</code><br>
   <code>--alpha 0.1</code><br>
   <code>--seed 42</code><br>
-  <span class="mn-date">5dd225a · 2026-07-02</span>
+  <span class="mn-date">5dd225a + uncommitted changes · 2026-07-02</span>
 </span>
 
 
@@ -236,7 +236,7 @@ uv run python 1-context/lwf_underregime/main.py
 --alpha 0.1
 --seed 42
 
-commit 5dd225a · 2026-07-02</div>
+commit 5dd225a + uncommitted changes · 2026-07-02</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>
