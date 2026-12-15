@@ -32,6 +32,9 @@ not find anything lower. Outputs (in ``--storage_path``):
   modularity printed in the article);
 - ``communities.json``: communities (label propagation, as in the benchmark
   scripts) of the graph at the published end point and at the best point;
+- ``covariances.npz``: Sigma at the published end point and at the best point;
+- ``graph_animals_<method>_*.dat``: nodes and edges of the two animals graphs,
+  ready to draw (see ``graph_tables.py``);
 - ``convergence.tex`` + ``convergence.json``: a PGFPlots preview and its
   provenance sidecar, for the ``register`` action.
 
@@ -55,6 +58,7 @@ from hdrlib.core.devices import Device, to_device, to_numpy
 from hdrlib.core.mc import make_mc_parser
 from hdrlib.core.manifolds import HermitianPositiveDefinite
 from hdrlib.core.optim import riemannian_conjugate_gradient
+import graph_tables
 from hdrlib.learning.graphs import (
     FactorModelManifold, factor_to_covariance, graph_cost, graph_egrad)
 
@@ -107,6 +111,15 @@ GNSS_STATIONS = ("BOMG BORG CASG CRAG DERG DSRG ENCG ENOG FERG FJAG FOAG FREG GB
                  "GITG GPNG GPSG HDLG PRAG RVLG SNEG TRCG").split()
 
 
+def paper_adjacency(sigma, geometry):
+    """Weighted adjacency |P_ij| of the article's graph, see paper_graph."""
+    P = np.linalg.inv(sigma) if geometry == "SPD" else np.linalg.pinv(sigma)
+    A = np.abs(P)
+    A[A < (1e-1 if geometry == "SPD" else 1e-2)] = 0.0
+    np.fill_diagonal(A, 0.0)
+    return A
+
+
 def paper_graph(sigma, geometry):
     """The graph as benchmark_animal.py / benchmark_gps.py build it at c9489d3:
     |inv(Sigma)| (pinv for the factor model), entries below 1e-2 (factor) or
@@ -115,10 +128,7 @@ def paper_graph(sigma, geometry):
     import networkx as nx
     from networkx.algorithms import community as nx_comm
 
-    P = np.linalg.inv(sigma) if geometry == "SPD" else np.linalg.pinv(sigma)
-    A = np.abs(P)
-    A[A < (1e-1 if geometry == "SPD" else 1e-2)] = 0.0
-    np.fill_diagonal(A, 0.0)
+    A = paper_adjacency(sigma, geometry)
     G = nx.from_numpy_array(A)
     m = nx_comm.modularity(G, nx_comm.greedy_modularity_communities(G)) if G.number_of_edges() else float("nan")
     return G.number_of_edges(), m, [sorted(c) for c in nx_comm.label_propagation_communities(G)]
@@ -163,7 +173,7 @@ def main():
     ref = np.load(out / "reference.npz")
     meta = json.loads(str(ref["meta"]))
 
-    traj, rows, communities = {}, [], {}
+    traj, rows, communities, covariances = {}, [], {}, {}
     import scipy.io
     names = {"animals": [str(n) for n in np.hstack(np.hstack(  # as in benchmark_animal.py
                  scipy.io.loadmat(repo / "data" / "animals.mat")["names"]))],
@@ -237,12 +247,18 @@ def main():
         e_best, m_best, comm_best = paper_graph(covariance(geometry, x_best), geometry)
         r.update({"paper_modularity": PAPER_MODULARITY[tag], "pub_graph_edges": e_pub, "pub_graph_modularity": m_pub,
                   "best_graph_edges": e_best, "best_graph_modularity": m_best})
+        covariances[f"{tag}_published"] = covariance(geometry, x_pub)
+        covariances[f"{tag}_best"] = covariance(geometry, x_best)
+        if name == "animals":
+            graph_tables.write(out, tag, names[name], *(paper_adjacency(covariances[f"{tag}_{e}"], geometry)
+                                                        for e in ("published", "best")))
         communities[tag] = {"published_end_point": comm_pub, "best_point": comm_best}
         print(f"{tag:14s} published: {r['pub_iterations']:4d} it ({r['pub_reason']}), |grad| {r['pub_grad']:.1e}, "
               f"gap {r['gap_pub']:.3g}, edges {r['edges_pub']} -> continued: {r['cont_iterations']} it "
               f"({r['cont_reason']}), edges {r['edges_cont']}; best edges {r['edges_best']}", flush=True)
 
     np.savez(out / "trajectories.npz", **traj)
+    np.savez(out / "covariances.npz", **covariances)
     # communities with node names, for comparison with the figures of the article
     named = {t: {k: [[names[t.split("_")[0]][i] for i in c] for c in v] for k, v in d.items()}
              for t, d in communities.items()}
