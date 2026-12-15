@@ -13,6 +13,11 @@ params:
   n_repeats: 5
   cond: 100000.0
 actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 4-deeplearning/batchnorm_cost/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export one sweep (memory and time) as Plotly JSON for the docs
   - register:
       name: register
       executable: register_latex.py

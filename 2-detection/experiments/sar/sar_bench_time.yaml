@@ -9,6 +9,11 @@ tags:
   - SAR
 group: "SAR · Benchmarks"
 actions:
+  - register:
+      name: register
+      executable: register_latex.py
+      executable_command: uv run python
+      description: Stage a chosen figure to hdr_exports/ for the LaTeX dissertation
   - add_to_docs:
       name: add_to_docs
       executable: 2-detection/sar_experiments/benchmarks/action_add_to_docs.py

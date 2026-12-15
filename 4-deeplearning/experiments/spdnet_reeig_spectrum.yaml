@@ -13,6 +13,11 @@ params:
   n_trials: 100
   eps: 0.0001
 actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 4-deeplearning/reeig_spectrum/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the Loewner factor and clamped share as Plotly JSON for the docs
   - register:
       name: register
       executable: register_latex.py

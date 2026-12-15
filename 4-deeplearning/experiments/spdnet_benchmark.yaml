@@ -3,9 +3,21 @@ description: Batch-norm benchmark E1 of spdnet-benchmark-demo (pinned commit 1aa
 path: 4-deeplearning/benchmark_e1
 executable: 4-deeplearning/benchmark_e1/collect_e1.py
 executable_command: uv run python
+docs_command: "uv run python 4-deeplearning/benchmark_e1/collect_e1.py <E1 dir> <out dir>"
 tags:
   - deeplearning
   - spdnet
   - batchnorm
   - benchmark
+actions:
+  - register:
+      name: register
+      executable: register_latex.py
+      executable_command: uv run python
+      description: Stage a chosen figure to hdr_exports/ for the LaTeX dissertation
+  - add_to_docs:
+      name: add_to_docs
+      executable: 4-deeplearning/benchmark_e1/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the macro F1 scores as Plotly JSON for the docs
 group: "Deep learning · SPDnet"

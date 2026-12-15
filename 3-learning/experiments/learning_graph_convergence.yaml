@@ -3,12 +3,18 @@ description: Did the published ECML23 optimiser converge? Cost and gradient norm
 path: 3-learning/graph_factor/convergence
 executable: 3-learning/graph_factor/convergence/main.py
 executable_command: uv run python
+docs_command: "uv run python 3-learning/graph_factor/convergence/main.py --storage_path <dir>"
 tags:
   - learning
   - graphs
   - reproduction
 params: {}
 actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 3-learning/graph_factor/convergence/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the cost gap curves as Plotly JSON for the docs
   - register:
       name: register
       executable: register_latex.py

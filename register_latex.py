@@ -59,6 +59,16 @@ parser.add_argument("--seed-label", default=None, dest="seed_label",
          "Required when the run has no 'seed' in its exporter sidecar args.")
 parser.add_argument("--embed-npy", action="store_true", dest="embed_npy",
     help="Also copy the .npy data array (for \\embedfigdata in LaTeX).")
+parser.add_argument("--assets", default=None,
+    help="Directory holding the figure's files (tables, PNG tiles, LaTeX bodies) when the "
+         "figure is hand-drawn in the dissertation and the run has no .tex of its own. "
+         "They are copied as they are, and the run's real command lines are recorded.")
+parser.add_argument("--from-run", action="append", default=[], dest="from_run",
+    help="Further run directory whose commands also feed the figure (repeatable).")
+parser.add_argument("--only", default="**/",
+    help="With --assets: glob, ending in '/', of the sub-directories whose commands count.")
+parser.add_argument("--note", default=None,
+    help="One sentence shown with the commands on the experiment page.")
 parser.add_argument("--export-dir", default="hdr_exports", dest="export_dir",
     help="Local staging directory for LaTeX exports. Default: ./hdr_exports")
 args = parser.parse_args()
@@ -82,6 +92,41 @@ run_id     = info.get("run_id", "?")
 commit_sha = info.get("commit_sha", "unknown")
 start_times = info.get("start_time", [])
 run_date   = str(start_times[0])[:10] if start_times else "unknown"
+
+# ── Hand-drawn figure: files from --assets, commands from the run(s) ──────────
+if args.assets:
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "docs" / "scripts"))
+    from run_commands import collect
+
+    commands = [c for d in [run_dir, *map(Path, args.from_run)] for c in collect(d, args.only)]
+    if not commands:
+        sys.exit(f"✗  No command line recorded under {run_dir}: add `commands:` to its info.yaml")
+    commit_sha = str(commit_sha)
+    dest_dir = export_base / exp_name / fig_id
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    assets = Path(args.assets).resolve()
+    old = {}
+    if (assets / "prov.json").exists():
+        old = json.loads((assets / "prov.json").read_text())
+    for f in sorted(assets.iterdir()):
+        if f.is_file() and f.name != "prov.json" and f.suffix != ".bak" and f.parent != dest_dir.resolve():
+            shutil.copy2(f, dest_dir / f.name)
+    side = next((json.loads(q.read_text()) for q in sorted(run_dir.glob("*.json"))
+                 if q.name != "group_info.json" and '"args"' in q.read_text()), {})
+    prov = {**{k: v for k, v in old.items() if k != "hdr"},
+            **({"args": side["args"]} if side.get("args") else {}),
+            "commands": commands,
+            "hdr": {**old.get("hdr", {}), "id": fig_id, "exp": exp_name, "run_id": run_id,
+                    "commit_sha": commit_sha, "sha_short": commit_sha[:7],
+                    "run_date": run_date, "run_month": run_date[:7],
+                    "registered_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}}
+    if args.note:
+        prov["note"] = args.note
+    prov["hdr"].setdefault("seed", args.seed_label or "deterministic")
+    prov["hdr"].setdefault("embed_npy", False)
+    (dest_dir / "prov.json").write_text(json.dumps(prov, indent=2, default=str, ensure_ascii=False))
+    print(f"Staged '{fig_id}' ({len(commands)} command(s)) in {dest_dir}/")
+    sys.exit(0)
 
 # ── Find .tex sidecar in run dir ──────────────────────────────────────────────
 tex_files = sorted(p for p in run_dir.glob("*.tex")

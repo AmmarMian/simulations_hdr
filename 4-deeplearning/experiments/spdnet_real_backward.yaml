@@ -11,4 +11,10 @@ tags:
 params:
   batch-size: 32
   n-batches: 10
+actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 4-deeplearning/batchnorm_cost/action_backward_to_docs.py
+      executable_command: uv run python
+      description: Export the outcome of the passes as Plotly JSON for the docs
 group: "Deep learning · SPDnet"

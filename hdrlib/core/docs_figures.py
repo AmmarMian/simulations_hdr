@@ -120,6 +120,9 @@ def export(fig, name: str, label: str | None, source: Path) -> Path:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     out = DATA_DIR / f"{stem}.json"
     out.write_text(fig.to_json())
-    (DATA_DIR / f"{stem}.source.txt").write_text(f"{Path(source).resolve()}\n")
+    src = Path(source).resolve()
+    # Relative to the repository: this file is published with the site.
+    src = src.relative_to(REPO_ROOT) if src.is_relative_to(REPO_ROOT) else src
+    (DATA_DIR / f"{stem}.source.txt").write_text(f"{src}\n")
     print(f"Written {out.relative_to(REPO_ROOT)}  (from {source})")
     return out

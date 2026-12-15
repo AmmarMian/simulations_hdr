@@ -3,6 +3,7 @@ description: ECML23 graph models (GGM, EGM, GGFM, EGFM) under a pre-registered p
 path: 3-learning/graph_factor
 executable: 3-learning/graph_factor/protocol.py
 executable_command: uv run python
+docs_command: "uv run python 3-learning/graph_factor/protocol.py run {gnss,synth} <out dir> --workers 24"
 tags:
   - learning
   - graphs
@@ -10,6 +11,11 @@ tags:
   - factor-model
 params: {}
 actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 3-learning/graph_factor/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the GNSS and synthetic results as Plotly JSON for the docs
   - register:
       name: register
       executable: register_latex.py

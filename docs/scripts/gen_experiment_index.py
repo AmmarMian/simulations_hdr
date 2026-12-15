@@ -282,6 +282,12 @@ EXP_PAGES_DIR  = REPO_ROOT / "docs" / "docs" / "experiments"
 DATA_DIR       = REPO_ROOT / "docs" / "docs" / "assets" / "data"
 
 
+def _commit_label(sha: str) -> str:
+    """Short commit; a trailing * marks a run made on a modified checkout."""
+    dirty = sha.endswith("*")
+    return sha.rstrip("*")[:7] + (" + uncommitted changes" if dirty else "")
+
+
 @lru_cache(maxsize=1)
 def _provenance_by_experiment() -> dict:
     """Map experiment name -> every run recorded when one of its figures was staged.
@@ -306,7 +312,9 @@ def _provenance_by_experiment() -> dict:
         found.setdefault(name, []).append((hdr.get("registered_at", ""), {
             "fig": hdr.get("id") or path.parent.name,
             "args": data.get("args", {}),
-            "git_sha": hdr.get("sha_short") or data.get("git_sha", ""),
+            "git_sha": _commit_label(hdr.get("commit_sha") or data.get("git_sha", "")),
+            "commands": data.get("commands", []),
+            "note": data.get("note", ""),
             "run_date": hdr.get("run_date", ""),
         }))
     return {name: [r for _, r in sorted(recs, key=lambda x: x[0], reverse=True)]
@@ -351,6 +359,9 @@ def _render_parameters(name: str, params: list[dict]) -> str:
     blocks = []
     for record in _records(name):
         shown, stamp = _recorded_flags(record, params)
+        if record["commands"]:
+            n = len(record["commands"])
+            shown = [f"{n} command{'s' if n > 1 else ''}, listed below"]
         if not shown:
             continue
         rows = "".join(f'  <code>{html.escape(f)}</code><br>\n' for f in shown)
@@ -364,6 +375,24 @@ def _render_parameters(name: str, params: list[dict]) -> str:
     return "".join(blocks)
 
 
+def _commands_block(record: dict, stamp: str) -> str:
+    """The exact command lines of a figure fed by several runs, by commit."""
+    by_commit: dict[str, list[str]] = {}
+    for c in record["commands"]:
+        by_commit.setdefault(_commit_label(c["commit"]), []).append(c["cmd"])
+    body = [record["note"]] if record["note"] else []
+    for commit, cmds in by_commit.items():
+        body.append(f"# commit {commit}\n" + "\n".join(cmds))
+    n = len(record["commands"])
+    return (
+        f'<details class="exp-params"{" open" if n <= 4 else ""}>\n'
+        f'<summary>commands · {html.escape(record["fig"])} ({n})</summary>\n'
+        # A blank line would end the raw HTML block in markdown.
+        f'<div class="exp-log-text">{html.escape(chr(10).join(body))}</div>\n'
+        '</details>\n'
+    )
+
+
 def _params_block(name: str, params: list[dict]) -> str:
     """The same records inside each result card, so the parameters a figure was
     made with sit next to the figure on every screen width (the margin note is
@@ -371,6 +400,9 @@ def _params_block(name: str, params: list[dict]) -> str:
     blocks = []
     for record in _records(name):
         shown, stamp = _recorded_flags(record, params)
+        if record["commands"]:
+            blocks.append(_commands_block(record, stamp))
+            continue
         if not shown:
             continue
         body = html.escape("\n".join(shown))
@@ -396,7 +428,7 @@ def _load_run_logs(stem: str) -> dict:
     source_txt = DATA_DIR / f"{stem}.source.txt"
     if not source_txt.exists():
         return {}
-    npz_path = Path(source_txt.read_text().strip())
+    npz_path = REPO_ROOT / source_txt.read_text().strip()   # absolute paths win
     run_dir = npz_path.parent
     logs = {}
     for kind in ("stdout", "stderr"):
@@ -404,6 +436,7 @@ def _load_run_logs(stem: str) -> dict:
         if not log_path.exists():
             continue
         text = log_path.read_text(errors="replace")
+        text = re.sub(r"/(?:home|Users)/[^\s:'\"]*?/((?:results|[1-4]-[a-z]+|hdrlib|\.venv)/)", r"\1", text)
         if len(text) > LOG_MAX_CHARS:
             text = "… (truncated) …\n" + text[-LOG_MAX_CHARS:]
         logs[kind] = text
@@ -561,6 +594,13 @@ def _param_cards(params: list[dict]) -> str:
     return '<div class="params">\n' + "\n".join(cards) + "\n</div>"
 
 
+def _shown_command(exp: dict) -> str:
+    """Command line shown on the page; ``docs_command`` in the YAML when the bare
+    executable does not run on its own (required arguments)."""
+    return exp.get("docs_command") or (
+        f"{exp.get('executable_command') or 'uv run python'} {exp.get('executable', '')}")
+
+
 def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None:
     """Write a dedicated markdown page for one experiment.
 
@@ -608,7 +648,7 @@ def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None
             "## Run",
             "",
             "```sh",
-            f"{cmd_prefix} {exe}",
+            _shown_command(exp),
             "```",
             "",
         ]
@@ -689,7 +729,7 @@ def _card(exp: dict) -> str:
     tag_html = "".join(f'<span class="exp-tag">{t}</span>' for t in tags)
     tags_block = f'<div class="exp-tags">{tag_html}</div>' if tags else ""
 
-    run_cmd = f'<div class="exp-run"><code>{cmd_prefix} {exe}</code></div>' if exe else ""
+    run_cmd = f'<div class="exp-run"><code>{html.escape(_shown_command(exp))}</code></div>' if exe else ""
 
     has_results = bool(_figure_stems(name))
     results_badge = (

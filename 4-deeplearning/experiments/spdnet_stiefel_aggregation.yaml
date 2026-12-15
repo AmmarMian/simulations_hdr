@@ -12,6 +12,11 @@ params:
   n_repeats: 20
   seed: 42
 actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 4-deeplearning/stiefel_aggregation/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the aggregation gap as Plotly JSON for the docs
   - register:
       name: register
       executable: register_latex.py

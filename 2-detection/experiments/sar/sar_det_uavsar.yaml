@@ -11,6 +11,16 @@ tags:
   - SAR
 group: "SAR · Real Data"
 actions:
+  - add_series_to_docs:
+      name: add_series_to_docs
+      executable: 2-detection/sar_experiments/compute_detection_real_data/action_series_to_docs.py
+      executable_command: uv run python
+      description: Export the Pauli tiles of the series as Plotly JSON for the docs
+  - register:
+      name: register
+      executable: register_latex.py
+      executable_command: uv run python
+      description: Stage a chosen figure to hdr_exports/ for the LaTeX dissertation
   - add_to_docs:
       name: add_to_docs
       executable: 2-detection/sar_experiments/compute_detection_real_data/action_add_to_docs_uavsar.py

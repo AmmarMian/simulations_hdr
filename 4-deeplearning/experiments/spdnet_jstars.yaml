@@ -3,9 +3,21 @@ description: GPR results of JSTARS25 (RCNet, SRCNet) read back from the article'
 path: 4-deeplearning/jstars25_figures
 executable: 4-deeplearning/jstars25_figures/extract.py
 executable_command: uv run python
+docs_command: "uv run python 4-deeplearning/jstars25_figures/extract.py <figures dir> <out dir>"
 tags:
   - deeplearning
   - spdnet
   - covariance-pooling
   - gpr
+actions:
+  - register:
+      name: register
+      executable: register_latex.py
+      executable_command: uv run python
+      description: Stage a chosen figure to hdr_exports/ for the LaTeX dissertation
+  - add_to_docs:
+      name: add_to_docs
+      executable: 4-deeplearning/jstars25_figures/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the GPR values as Plotly JSON for the docs
 group: "Deep learning · SPDnet"

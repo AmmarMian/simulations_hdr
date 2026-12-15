@@ -9,4 +9,10 @@ tags:
   - reeig
 params:
   dataset: hdm05
+actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 4-deeplearning/reeig_spectrum/action_real_to_docs.py
+      executable_command: uv run python
+      description: Export the real spectra and Loewner factor as Plotly JSON for the docs
 group: "Deep learning · SPDnet"

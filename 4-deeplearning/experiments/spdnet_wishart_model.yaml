@@ -17,6 +17,11 @@ params:
   seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   n-jobs: 30
 actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 4-deeplearning/wishart_model/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the accuracy sweep as Plotly JSON for the docs
   - register:
       name: register
       executable: register_latex.py
