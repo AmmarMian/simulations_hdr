@@ -420,8 +420,10 @@ def _records_of_plot(name: str, stem: str, label: str) -> list[dict]:
         if len(found) == 1:
             return found
     run_dir = _run_dir(stem)
-    return [r for r in records
-            if run_dir and r["run_id"] in (run_dir.name, run_dir.name.removeprefix("run_"))]
+    # A figure that has a plot of its own is described there, not under its siblings.
+    own = {other for _, other in _figure_stems(name)}
+    return [r for r in records if r["fig"] not in own
+            and run_dir and r["run_id"] in (run_dir.name, run_dir.name.removeprefix("run_"))]
 
 
 def _params_block(records: list[dict], params: list[dict]) -> str:

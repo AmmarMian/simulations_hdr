@@ -19,6 +19,11 @@ uv run python 3-learning/graph_factor/protocol.py run {gnss,synth} <out dir> --w
 ```
 
 <span class="marginnote">
+  <span class="mn-label">Run · graphes-valides</span>
+  <code>2 commands, listed below</code><br>
+  <span class="mn-date">55da3c8 · 2026-12-11</span>
+</span>
+<span class="marginnote">
   <span class="mn-label">Run · protocole-ecml</span>
   <code>4 commands, listed below</code><br>
   <span class="mn-date">55da3c8 · 2026-12-11</span>
@@ -378,6 +383,17 @@ uv run python 3-learning/graph_factor/protocol.py run synth &lt;out&gt;/synth --
 # commit 30b5606
 uv run python 3-learning/graph_factor/aggregate.py gnss &lt;out&gt;/gnss &lt;tables&gt;
 uv run python 3-learning/graph_factor/aggregate.py synth &lt;out&gt;/synth &lt;tables&gt;</div>
+</details>
+</div>
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/learning_graph_factor.graphes-valides.json" data-title="learning_graph_factor — graphes-valides"></div>
+<details class="exp-params" open>
+<summary>commands · graphes-valides (2)</summary>
+<div class="exp-log-text"># commit 55da3c8
+uv run python 3-learning/graph_factor/protocol.py run gnss &lt;out&gt;/gnss --workers 24
+# commit 54670bb
+uv run python 3-learning/graph_factor/gnss_graphs.py &lt;out&gt;/gnss &lt;tables&gt;</div>
 </details>
 </div>
 

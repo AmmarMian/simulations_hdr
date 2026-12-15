@@ -19,6 +19,11 @@ uv run python 3-learning/hyperspectral-rmt/main.py
 ```
 
 <span class="marginnote">
+  <span class="mn-label">Run · cartes-whuhi</span>
+  <code>6 commands, listed below</code><br>
+  <span class="mn-date">ae6f286 · 2026-12-10</span>
+</span>
+<span class="marginnote">
   <span class="mn-label">Run · cartes-salinas</span>
   <code>4 commands, listed below</code><br>
   <span class="mn-date">8acfc2a · 2026-12-10</span>
@@ -566,6 +571,22 @@ uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --
 # commit e947ed5 + uncommitted changes
 uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --init labels --tol 0.001 --methods RMT
 uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --init labels --tol 0.001 --methods SCM</div>
+</details>
+</div>
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/learning_hyperspectral_rmt.cartes-whuhi.json" data-title="learning_hyperspectral_rmt — cartes-whuhi"></div>
+<details class="exp-params">
+<summary>commands · cartes-whuhi (6)</summary>
+<div class="exp-log-text">Seed 42 is drawn; the maps are made from these six runs by collect_whuhi_maps.py.
+# commit ae6f286
+uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 4 --scene whuhi-hanchuan --data_path &lt;data&gt;/hyperspectral --n_features 6 --window_size 5 --stride 4 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT
+uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 11 --scene whuhi-honghu --data_path &lt;data&gt;/hyperspectral --n_features 12 --window_size 5 --stride 5 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT
+uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 6 --scene whuhi-longkou --data_path &lt;data&gt;/hyperspectral --n_features 8 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT
+# commit 4384c53
+uv run python 3-learning/hyperspectral-rmt/main.py --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path &lt;data&gt;/hyperspectral --n_init 5 --scene whuhi-hanchuan --n_features 6 --stride 4 --methods SCM,LW,LW-NL,RMT --center-windows
+uv run python 3-learning/hyperspectral-rmt/main.py --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path &lt;data&gt;/hyperspectral --n_init 5 --scene whuhi-honghu --n_features 12 --stride 5 --methods SCM,LW,LW-NL,RMT --center-windows
+uv run python 3-learning/hyperspectral-rmt/main.py --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path &lt;data&gt;/hyperspectral --n_init 5 --scene whuhi-longkou --n_features 8 --stride 3 --methods SCM,LW,LW-NL,RMT --center-windows</div>
 </details>
 </div>
 

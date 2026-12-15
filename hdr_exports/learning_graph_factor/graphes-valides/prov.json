@@ -1,0 +1,24 @@
+{
+  "commands": [
+    {
+      "commit": "55da3c8",
+      "cmd": "uv run python 3-learning/graph_factor/protocol.py run gnss <out>/gnss --workers 24"
+    },
+    {
+      "commit": "54670bb",
+      "cmd": "uv run python 3-learning/graph_factor/gnss_graphs.py <out>/gnss <tables>"
+    }
+  ],
+  "hdr": {
+    "id": "graphes-valides",
+    "exp": "learning_graph_factor",
+    "run_id": "protocol_20261211",
+    "commit_sha": "55da3c8",
+    "sha_short": "55da3c8",
+    "run_date": "2026-12-11",
+    "run_month": "2026-12",
+    "registered_at": "2026-12-15T20:52:02Z",
+    "seed": "deterministic",
+    "embed_npy": false
+  }
+}
