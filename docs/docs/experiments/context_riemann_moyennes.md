@@ -468,9 +468,11 @@ commit 0264bed · 2026-08-27</div>
 <div class="exp-log-text">N = 15 matrices, dispersion 0.9, Fréchet mean in 5 iterations (gradient norm 7.25e-11)
   geometric mean of the determinants: 1.031
   arithmétique     det =   1.323   distance to the centre = 0.288
+  harmonique       det =   0.863   distance to the centre = 0.105
   de Fréchet       det =   1.031   distance to the centre = 0.081
+  \textsc{gah}     det =   1.068   distance to the centre = 0.120
   log-euclidienne  det =   1.031   distance to the centre = 0.077
-Saved means in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_riemann_moyennes/run_30/moyennes.tex
+Saved means in results/context_riemann_moyennes/run_39/moyennes.tex
 </div>
 </details>
 </div>

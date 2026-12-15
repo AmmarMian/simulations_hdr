@@ -392,6 +392,38 @@ uv run python 4-deeplearning/stiefel_aggregation/main.py
 </div>
 </div>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/spdnet_stiefel_aggregation.json" data-title="spdnet_stiefel_aggregation"></div>
+<details class="exp-params" open>
+<summary>commands · spdnet_stiefel_aggregation (1)</summary>
+<div class="exp-log-text"># commit 959b9b7
+uv run python 4-deeplearning/stiefel_aggregation/main.py</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">n_repeats = 20, seed = 42
+       geometrie    K   ordre  ecart a eps=1e-2   deplacement   rapport
+       St(40,20)    2    2.98         2.464e-08     7.045e-03  3.50e-06
+       St(40,20)    8    2.99         9.882e-09     3.571e-03  2.77e-06
+       St(40,20)   32    2.99         4.515e-09     1.755e-03  2.57e-06
+      St(128,32)    2    2.99         1.310e-08     7.069e-03  1.85e-06
+      St(128,32)    8    2.99         5.784e-09     3.522e-03  1.64e-06
+      St(128,32)   32    3.00         2.795e-09     1.766e-03  1.58e-06
+       St(64,60)    2    2.99         9.552e-09     7.063e-03  1.35e-06
+       St(64,60)    8    2.99         3.393e-09     3.523e-03  9.63e-07
+       St(64,60)   32    3.00         1.532e-09     1.768e-03  8.67e-07
+</div>
+</details>
+<details class="exp-log">
+<summary>stderr</summary>
+<div class="exp-log-text">Uninstalled 1 package in 0.89ms
+Installed 1 package in 21ms
+</div>
+</details>
+</div>
+
 ## Config
 
 `4-deeplearning/experiments/spdnet_stiefel_aggregation.yaml`

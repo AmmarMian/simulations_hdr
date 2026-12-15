@@ -453,6 +453,58 @@ uv run python 4-deeplearning/reeig_spectrum/main.py
 </div>
 </div>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/spdnet_reeig_spectrum.json" data-title="spdnet_reeig_spectrum"></div>
+<details class="exp-params" open>
+<summary>commands · spdnet_reeig_spectrum (1)</summary>
+<div class="exp-log-text"># commit 959b9b7
+uv run python 4-deeplearning/reeig_spectrum/main.py</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">n_filters = 256, eps = 0.0001, n_trials = 200
+    decay   ratio   n_pix   lambda_min        cond  % ecretees     Loewner      +ReEig
+    1e+02    0.75     192   -1.308e-16  singuliere       25.4%  non defini   1.000e+04
+    1e+02    1.00     256    1.857e-19   6.312e+16        3.1%   4.089e+16   1.000e+04
+    1e+02    1.50     384    1.283e-03   1.117e+03        0.0%   7.786e+02   7.786e+02
+    1e+02    2.00     512    2.778e-03   4.827e+02        0.0%   3.599e+02   3.599e+02
+    1e+02    3.00     768    4.718e-03   2.663e+02        0.0%   2.120e+02   2.120e+02
+    1e+02    5.00    1280    6.552e-03   1.777e+02        0.0%   1.526e+02   1.526e+02
+    1e+02    8.00    2048    7.735e-03   1.439e+02        0.0%   1.293e+02   1.293e+02
+    1e+02   12.00    3072    8.419e-03   1.278e+02        0.0%   1.187e+02   1.187e+02
+    1e+02   20.00    5120    9.021e-03   1.158e+02        0.0%   1.108e+02   1.108e+02
+    1e+04    0.75     192   -1.999e-17  singuliere       27.3%  non defini   1.000e+04
+    1e+04    1.00     256   -3.346e-20  singuliere       18.0%  non defini   1.000e+04
+    1e+04    1.50     384    1.867e-05   6.655e+04       10.5%   5.343e+04   1.000e+04
+    1e+04    2.00     512    3.565e-05   3.316e+04        7.4%   2.804e+04   1.000e+04
+    1e+04    3.00     768    5.539e-05   2.027e+04        4.7%   1.805e+04   1.000e+04
+    1e+04    5.00    1280    7.224e-05   1.495e+04        2.7%   1.384e+04   1.000e+04
+    1e+04    8.00    2048    8.249e-05   1.276e+04        2.0%   1.212e+04   1.000e+04
+    1e+04   12.00    3072    8.800e-05   1.175e+04        1.2%   1.136e+04   1.000e+04
+    1e+04   20.00    5120    9.286e-05   1.100e+04        0.8%   1.077e+04   1.000e+04
+    1e+06    0.75     192   -2.800e-18  singuliere       43.0%  non defini   1.000e+04
+    1e+06    1.00     256    1.330e-21   8.543e+18       39.8%   6.767e+18   1.000e+04
+    1e+06    1.50     384    2.214e-07   5.238e+06       37.1%   4.508e+06   1.000e+04
+    1e+06    2.00     512    3.936e-07   2.854e+06       36.3%   2.536e+06   1.000e+04
+    1e+06    3.00     768    5.887e-07   1.852e+06       35.2%   1.698e+06   1.000e+04
+    1e+06    5.00    1280    7.485e-07   1.403e+06       34.4%   1.336e+06   1.000e+04
+    1e+06    8.00    2048    8.393e-07   1.232e+06       34.0%   1.191e+06   1.000e+04
+    1e+06   12.00    3072    8.942e-07   1.143e+06       34.0%   1.118e+06   1.000e+04
+    1e+06   20.00    5120    9.342e-07   1.083e+06       33.6%   1.070e+06   1.000e+04
+</div>
+</details>
+<details class="exp-log">
+<summary>stderr</summary>
+<div class="exp-log-text">   Building simulations @ file://~/runs/hdr_spdnet/.qanat/cache/959b9b75cf90a390503c44680a010b7c25b5ea4f
+      Built simulations @ file://~/runs/hdr_spdnet/.qanat/cache/959b9b75cf90a390503c44680a010b7c25b5ea4f
+Uninstalled 1 package in 0.60ms
+Installed 1 package in 0.89ms
+</div>
+</details>
+</div>
+
 ## Config
 
 `4-deeplearning/experiments/spdnet_reeig_spectrum.yaml`

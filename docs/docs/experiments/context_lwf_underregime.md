@@ -243,7 +243,7 @@ commit 5dd225a · 2026-07-02</div>
 <div class="exp-log-text">Launching simulation
 Working... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
 Done.
-Saved cov error in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_lwf_underregime/run_3/cond.tex
+Saved cov error in results/context_lwf_underregime/run_3/cond.tex
 </div>
 </details>
 </div>

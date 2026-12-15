@@ -158,6 +158,148 @@ bash 2-detection/sar_experiments/benchmarks/memory_benchmark.sh
 </div>
 </details>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sar_bench_memory.json" data-title="sar_bench_memory"></div>
+<details class="exp-params" open>
+<summary>commands · sar_bench_memory (1)</summary>
+<div class="exp-log-text"># commit 4781012
+SAR_BENCH_DATA=&lt;data&gt;/scene1_crop1200.npy bash 2-detection/sar_experiments/benchmarks/memory_benchmark.sh</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">
+[1/10] === cpu_gaussian_no_wavelet (CPU memray) ===
+Downloading memray (10.9MiB)
+ Downloading memray
+Installed 12 packages in 8ms
+Memray WARNING: Correcting symbol for malloc from 0x420620 to 0x72505d0ad650
+Memray WARNING: Correcting symbol for free from 0x420ab0 to 0x72505d0add30
+Writing profile results into results/bench_20261211/memory_offline/cpu_gaussian_no_wavelet.bin
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+~/.cache/uv/archive-v0/AetaGYuT8gRHpD9DxYltY/bin/python3 -m memray flamegraph results/bench_20261211/memory_offline/cpu_gaussian_no_wavelet.bin
+
+
+Wrote results/bench_20261211/memory_offline/cpu_gaussian_no_wavelet.html
+  Flamegraph: results/bench_20261211/memory_offline/cpu_gaussian_no_wavelet.html
+  Peak memory: 7.211GB
+
+[2/10] === cpu_gaussian_wavelet (CPU memray) ===
+Memray WARNING: Correcting symbol for malloc from 0x420620 to 0x72c1aa6ad650
+Memray WARNING: Correcting symbol for free from 0x420ab0 to 0x72c1aa6add30
+Writing profile results into results/bench_20261211/memory_offline/cpu_gaussian_wavelet.bin
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+~/.cache/uv/archive-v0/AetaGYuT8gRHpD9DxYltY/bin/python3 -m memray flamegraph results/bench_20261211/memory_offline/cpu_gaussian_wavelet.bin
+
+
+Wrote results/bench_20261211/memory_offline/cpu_gaussian_wavelet.html
+  Flamegraph: results/bench_20261211/memory_offline/cpu_gaussian_wavelet.html
+  Peak memory: 7.662GB
+
+[3/10] === cpu_dcg_no_wavelet (CPU memray) ===
+Memray WARNING: Correcting symbol for malloc from 0x420620 to 0x7c5b43aad650
+Memray WARNING: Correcting symbol for free from 0x420ab0 to 0x7c5b43aadd30
+Writing profile results into results/bench_20261211/memory_offline/cpu_dcg_no_wavelet.bin
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+~/.cache/uv/archive-v0/AetaGYuT8gRHpD9DxYltY/bin/python3 -m memray flamegraph results/bench_20261211/memory_offline/cpu_dcg_no_wavelet.bin
+
+⚠  This capture file is large and may take a long time to process  ⚠
+
+Next time, consider using the `--aggregate` option to `memray run` to reduce the
+size of the file.
+Check https://bloomberg.github.io/memray/run.html#aggregated-capture-files for 
+more information.
+
+
+Wrote results/bench_20261211/memory_offline/cpu_dcg_no_wavelet.html
+  Flamegraph: results/bench_20261211/memory_offline/cpu_dcg_no_wavelet.html
+  Peak memory: 17.523GB
+
+[4/10] === cpu_dcg_wavelet (CPU memray) ===
+Memray WARNING: Correcting symbol for malloc from 0x420620 to 0x7614da2ad650
+Memray WARNING: Correcting symbol for free from 0x420ab0 to 0x7614da2add30
+Writing profile results into results/bench_20261211/memory_offline/cpu_dcg_wavelet.bin
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+~/.cache/uv/archive-v0/AetaGYuT8gRHpD9DxYltY/bin/python3 -m memray flamegraph results/bench_20261211/memory_offline/cpu_dcg_wavelet.bin
+
+⚠  This capture file is large and may take a long time to process  ⚠
+
+Next time, consider using the `--aggregate` option to `memray run` to reduce the
+size of the file.
+Check https://bloomberg.github.io/memray/run.html#aggregated-capture-files for 
+more information.
+
+
+Wrote results/bench_20261211/memory_offline/cpu_dcg_wavelet.html
+  Flamegraph: results/bench_20261211/memory_offline/cpu_dcg_wavelet.html
+  Peak memory: 18.161GB
+
+[5/10] === cpu_kronecker_wavelet (CPU memray) ===
+Memray WARNING: Correcting symbol for malloc from 0x420620 to 0x792dd54ad650
+Memray WARNING: Correcting symbol for free from 0x420ab0 to 0x792dd54add30
+Writing profile results into results/bench_20261211/memory_offline/cpu_kronecker_wavelet.bin
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+~/.cache/uv/archive-v0/AetaGYuT8gRHpD9DxYltY/bin/python3 -m memray flamegraph results/bench_20261211/memory_offline/cpu_kronecker_wavelet.bin
+
+
+Wrote results/bench_20261211/memory_offline/cpu_kronecker_wavelet.html
+  Flamegraph: results/bench_20261211/memory_offline/cpu_kronecker_wavelet.html
+  Peak memory: 21.126GB
+
+[6/10] === gpu_gaussian_no_wavelet (GPU torch) ===
+  Peak GPU memory: 6566.9 MB (6885917696 bytes)
+
+[7/10] === gpu_gaussian_wavelet (GPU torch) ===
+  Peak GPU memory: 7044.1 MB (7386300416 bytes)
+
+[8/10] === gpu_dcg_no_wavelet (GPU torch) ===
+  Peak GPU memory: 1831.9 MB (1920982528 bytes)
+
+[9/10] === gpu_dcg_wavelet (GPU torch) ===
+  Peak GPU memory: 655.2 MB (687127552 bytes)
+
+[10/10] === gpu_kronecker_wavelet (GPU torch) ===
+  Peak GPU memory: 8771.5 MB (9197628928 bytes)
+
+Memory benchmark done. Summary:
+label,peak_memory
+cpu_gaussian_no_wavelet,7.211GB
+cpu_gaussian_wavelet,7.662GB
+cpu_dcg_no_wavelet,17.523GB
+cpu_dcg_wavelet,18.161GB
+cpu_kronecker_wavelet,21.126GB
+gpu_gaussian_no_wavelet,6566.9 MB
+gpu_gaussian_wavelet,7044.1 MB
+gpu_dcg_no_wavelet,1831.9 MB
+gpu_dcg_wavelet,655.2 MB
+gpu_kronecker_wavelet,8771.5 MB
+
+Flamegraphs and raw .bin profiles saved in results/bench_20261211/memory_offline/
+</div>
+</details>
+</div>
+
 ## Config
 
 `2-detection/experiments/sar/sar_bench_memory.yaml`

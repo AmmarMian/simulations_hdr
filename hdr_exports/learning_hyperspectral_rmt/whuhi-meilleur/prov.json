@@ -1,0 +1,136 @@
+{
+  "git_sha": "e14b429",
+  "script": "3-learning/hyperspectral-rmt/collect_whuhi.py",
+  "args": {
+    "sources": "runs qanat 61, 65, 69",
+    "graines": "10",
+    "fenetres": "5x5, 7x7, 9x9",
+    "reglages": "reference, depart sur pixels, fenetres centrees"
+  },
+  "commands": [
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/collect_whuhi.py <out>",
+      "commit": "e14b429"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 4 --scene whuhi-hanchuan --data_path <data>/hyperspectral --n_features 6 --window_size 5 --stride 4 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT",
+      "commit": "ae6f286"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 4 --scene whuhi-hanchuan --data_path <data>/hyperspectral --n_features 6 --window_size 7 --stride 4 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT",
+      "commit": "ae6f286"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 4 --scene whuhi-hanchuan --data_path <data>/hyperspectral --n_features 6 --window_size 9 --stride 4 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT",
+      "commit": "ae6f286"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 11 --scene whuhi-honghu --data_path <data>/hyperspectral --n_features 12 --window_size 5 --stride 5 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT",
+      "commit": "ae6f286"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 11 --scene whuhi-honghu --data_path <data>/hyperspectral --n_features 12 --window_size 7 --stride 5 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT",
+      "commit": "ae6f286"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 11 --scene whuhi-honghu --data_path <data>/hyperspectral --n_features 12 --window_size 9 --stride 5 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT",
+      "commit": "ae6f286"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 6 --scene whuhi-longkou --data_path <data>/hyperspectral --n_features 8 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT",
+      "commit": "ae6f286"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 6 --scene whuhi-longkou --data_path <data>/hyperspectral --n_features 8 --window_size 7 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT",
+      "commit": "ae6f286"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --backend numpy --n-workers 6 --scene whuhi-longkou --data_path <data>/hyperspectral --n_features 8 --window_size 9 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --methods SCM LW LW-NL RMT",
+      "commit": "ae6f286"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --n_init 5 --scene whuhi-hanchuan --n_features 6 --stride 4 --methods SCM,LW,LW-NL,RMT --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --n_init 5 --scene whuhi-hanchuan --n_features 6 --stride 4 --methods SCM,LW,LW-NL,RMT --init points",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --n_init 5 --scene whuhi-honghu --n_features 12 --stride 5 --methods SCM,LW,LW-NL,RMT --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --n_init 5 --scene whuhi-honghu --n_features 12 --stride 5 --methods SCM,LW,LW-NL,RMT --init points",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --n_init 5 --scene whuhi-longkou --n_features 8 --stride 3 --methods SCM,LW,LW-NL,RMT --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --n_init 5 --scene whuhi-longkou --n_features 8 --stride 3 --methods SCM,LW,LW-NL,RMT --init points",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-hanchuan --n_features 6 --stride 4 --window_size 7 --methods SCM,LW,LW-NL,RMT --n_init 5 --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-hanchuan --n_features 6 --stride 4 --window_size 9 --methods SCM,LW,LW-NL,RMT --n_init 5 --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-hanchuan --n_features 6 --stride 4 --window_size 7 --methods SCM,LW,LW-NL,RMT --n_init 5 --init points",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-hanchuan --n_features 6 --stride 4 --window_size 9 --methods SCM,LW,LW-NL,RMT --n_init 5 --init points",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-honghu --n_features 12 --stride 5 --window_size 7 --methods SCM,LW,LW-NL,RMT --n_init 5 --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-honghu --n_features 12 --stride 5 --window_size 9 --methods SCM,LW,LW-NL,RMT --n_init 5 --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-honghu --n_features 12 --stride 5 --window_size 7 --methods SCM,LW,LW-NL,RMT --n_init 5 --init points",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-honghu --n_features 12 --stride 5 --window_size 9 --methods SCM,LW,LW-NL,RMT --n_init 5 --init points",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-longkou --n_features 8 --stride 3 --window_size 7 --methods SCM,LW,LW-NL,RMT --n_init 5 --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-longkou --n_features 8 --stride 3 --window_size 9 --methods SCM,LW,LW-NL,RMT --n_init 5 --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-longkou --n_features 8 --stride 3 --window_size 7 --methods SCM,LW,LW-NL,RMT --n_init 5 --init points",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --scene whuhi-longkou --n_features 8 --stride 3 --window_size 9 --methods SCM,LW,LW-NL,RMT --n_init 5 --init points",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    }
+  ],
+  "hdr": {
+    "id": "whuhi-meilleur",
+    "exp": "learning_hyperspectral_rmt",
+    "run_id": "whuhi_figure_20261214",
+    "commit_sha": "e14b429",
+    "sha_short": "e14b429",
+    "run_date": "2026-12-14",
+    "run_month": "2026-12",
+    "seed": "10 graines",
+    "embed_npy": false,
+    "registered_at": "2026-12-15T11:54:26Z"
+  }
+}

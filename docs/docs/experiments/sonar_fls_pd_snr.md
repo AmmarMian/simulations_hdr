@@ -43,7 +43,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_fls_pd_snr.py
   <code>--tol 0.0001</code><br>
   <code>--iter-max 100</code><br>
   <code>--inner-iter 5</code><br>
-  <span class="mn-date">8727b4a · 2026-12-09</span>
+  <span class="mn-date">8727b4a + uncommitted changes · 2026-12-09</span>
 </span>
 
 
@@ -474,7 +474,7 @@ converged one, 20x below its error to the truth; the H0 quantile moves by 2e-4).
 --iter-max 100
 --inner-iter 5
 
-commit 8727b4a · 2026-12-09</div>
+commit 8727b4a + uncommitted changes · 2026-12-09</div>
 </details>
 </div>
 

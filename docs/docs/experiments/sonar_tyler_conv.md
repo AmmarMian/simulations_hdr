@@ -343,14 +343,14 @@ commit 9512517 · 2026-08-25</div>
 <summary>stderr</summary>
 <div class="exp-log-text">INFO 2TYL convergence: m=64, K_conv=256, clutter=gaussian, n_trials=1000, iter_max=500, backend=numpy
 INFO Secondary data generated: (1000, 256, 128)
-/Users/ammarmian/Research/HDR/simulations_hdr/.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: divide by zero encountered in slogdet
+.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: divide by zero encountered in slogdet
   sign, logdet = _umath_linalg.slogdet(a, signature=signature)
-/Users/ammarmian/Research/HDR/simulations_hdr/.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: overflow encountered in slogdet
+.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: overflow encountered in slogdet
   sign, logdet = _umath_linalg.slogdet(a, signature=signature)
-/Users/ammarmian/Research/HDR/simulations_hdr/.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: invalid value encountered in slogdet
+.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: invalid value encountered in slogdet
   sign, logdet = _umath_linalg.slogdet(a, signature=signature)
 INFO Done in 484.2s
-INFO Exported to /Users/ammarmian/Research/HDR/simulations_hdr/results/sonar_tyler_conv/run_38/
+INFO Exported to results/sonar_tyler_conv/run_38/
 INFO   sonar_tyler_conv_m64_K256_gaussian_n1000.npz      — stats arrays
 INFO   sonar_tyler_conv_m64_K256_gaussian_n1000.json     — provenance sidecar
 INFO   sonar_tyler_conv_m64_K256_gaussian_n1000_plot.py  — standalone plot script

@@ -20,14 +20,8 @@ bash 2-detection/sar_experiments/benchmarks/time_benchmark.sh
 
 <span class="marginnote">
   <span class="mn-label">Run · benchmark-sar</span>
-  <code>--scene scene1 1200x600</code><br>
-  <code>--dates 4</code><br>
-  <code>--window 7x7</code><br>
-  <code>--runs 10</code><br>
-  <code>--warmup 5</code><br>
-  <code>--cpu 28 coeurs (torch-cpu)</code><br>
-  <code>--gpu RTX 4000 Ada (torch-cuda)</code><br>
-  <span class="mn-date">8727b4a · 2026-12-09</span>
+  <code>1 command, listed below</code><br>
+  <span class="mn-date">8727b4a + uncommitted changes · 2026-12-09</span>
 </span>
 
 
@@ -223,16 +217,9 @@ bash 2-detection/sar_experiments/benchmarks/time_benchmark.sh
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/sar_bench_time.json" data-title="sar_bench_time"></div>
 <details class="exp-params" open>
-<summary>parameters · benchmark-sar</summary>
-<div class="exp-log-text">--scene scene1 1200x600
---dates 4
---window 7x7
---runs 10
---warmup 5
---cpu 28 coeurs (torch-cpu)
---gpu RTX 4000 Ada (torch-cuda)
-
-commit 8727b4a · 2026-12-09</div>
+<summary>commands · benchmark-sar (1)</summary>
+<div class="exp-log-text"># commit 8727b4a + uncommitted changes
+SAR_BENCH_DATA=&lt;data&gt;/scene1_crop1200.npy bash 2-detection/sar_experiments/benchmarks/time_benchmark.sh</div>
 </details>
 </div>
 

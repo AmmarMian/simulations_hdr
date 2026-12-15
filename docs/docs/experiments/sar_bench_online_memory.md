@@ -157,6 +157,135 @@ bash 2-detection/sar_experiments/benchmarks/memory_benchmark_online.sh
 </div>
 </details>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sar_bench_online_memory.json" data-title="sar_bench_online_memory"></div>
+<details class="exp-params" open>
+<summary>commands · sar_bench_online_memory (1)</summary>
+<div class="exp-log-text"># commit 4781012
+SAR_BENCH_DATA=&lt;data&gt;/scene1_crop1200.npy bash 2-detection/sar_experiments/benchmarks/memory_benchmark_online.sh</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">
+[1/10] === cpu_gaussian_no_wavelet (CPU memray) ===
+Memray WARNING: Correcting symbol for malloc from 0x420620 to 0x7a4efcead650
+Memray WARNING: Correcting symbol for free from 0x420ab0 to 0x7a4efceadd30
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+Writing profile results into results/bench_20261211/memory_online/cpu_gaussian_no_wavelet.bin
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+~/.cache/uv/archive-v0/AetaGYuT8gRHpD9DxYltY/bin/python3 -m memray flamegraph results/bench_20261211/memory_online/cpu_gaussian_no_wavelet.bin
+
+
+Wrote results/bench_20261211/memory_online/cpu_gaussian_no_wavelet.html
+  Flamegraph: results/bench_20261211/memory_online/cpu_gaussian_no_wavelet.html
+  Peak memory: 3.741GB
+
+[2/10] === cpu_gaussian_wavelet (CPU memray) ===
+Memray WARNING: Correcting symbol for malloc from 0x420620 to 0x7cc199cad650
+Memray WARNING: Correcting symbol for free from 0x420ab0 to 0x7cc199cadd30
+Writing profile results into results/bench_20261211/memory_online/cpu_gaussian_wavelet.bin
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+~/.cache/uv/archive-v0/AetaGYuT8gRHpD9DxYltY/bin/python3 -m memray flamegraph results/bench_20261211/memory_online/cpu_gaussian_wavelet.bin
+
+
+Wrote results/bench_20261211/memory_online/cpu_gaussian_wavelet.html
+  Flamegraph: results/bench_20261211/memory_online/cpu_gaussian_wavelet.html
+  Peak memory: 3.965GB
+
+[3/10] === cpu_dcg_no_wavelet (CPU memray) ===
+Memray WARNING: Correcting symbol for malloc from 0x420620 to 0x775342aad650
+Memray WARNING: Correcting symbol for free from 0x420ab0 to 0x775342aadd30
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+Writing profile results into results/bench_20261211/memory_online/cpu_dcg_no_wavelet.bin
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+~/.cache/uv/archive-v0/AetaGYuT8gRHpD9DxYltY/bin/python3 -m memray flamegraph results/bench_20261211/memory_online/cpu_dcg_no_wavelet.bin
+
+
+Wrote results/bench_20261211/memory_online/cpu_dcg_no_wavelet.html
+  Flamegraph: results/bench_20261211/memory_online/cpu_dcg_no_wavelet.html
+  Peak memory: 10.243GB
+
+[4/10] === cpu_dcg_wavelet (CPU memray) ===
+Memray WARNING: Correcting symbol for malloc from 0x420620 to 0x7fbea8aad650
+Memray WARNING: Correcting symbol for free from 0x420ab0 to 0x7fbea8aadd30
+Writing profile results into results/bench_20261211/memory_online/cpu_dcg_wavelet.bin
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+~/.cache/uv/archive-v0/AetaGYuT8gRHpD9DxYltY/bin/python3 -m memray flamegraph results/bench_20261211/memory_online/cpu_dcg_wavelet.bin
+
+
+Wrote results/bench_20261211/memory_online/cpu_dcg_wavelet.html
+  Flamegraph: results/bench_20261211/memory_online/cpu_dcg_wavelet.html
+  Peak memory: 32.061GB
+
+[5/10] === cpu_kronecker_wavelet (CPU memray) ===
+Memray WARNING: Correcting symbol for malloc from 0x420620 to 0x71fe192ad650
+Memray WARNING: Correcting symbol for free from 0x420ab0 to 0x71fe192add30
+Writing profile results into results/bench_20261211/memory_online/cpu_kronecker_wavelet.bin
+[memray] Successfully generated profile results.
+
+You can now generate reports from the stored allocation records.
+Some example commands to generate reports:
+
+~/.cache/uv/archive-v0/AetaGYuT8gRHpD9DxYltY/bin/python3 -m memray flamegraph results/bench_20261211/memory_online/cpu_kronecker_wavelet.bin
+
+
+Wrote results/bench_20261211/memory_online/cpu_kronecker_wavelet.html
+  Flamegraph: results/bench_20261211/memory_online/cpu_kronecker_wavelet.html
+  Peak memory: 31.470GB
+
+[6/10] === gpu_gaussian_no_wavelet (GPU torch) ===
+  Peak GPU memory: 3287.8 MB (3447526400 bytes)
+
+[7/10] === gpu_gaussian_wavelet (GPU torch) ===
+  Peak GPU memory: 3525.8 MB (3697124352 bytes)
+
+[8/10] === gpu_dcg_no_wavelet (GPU torch) ===
+  Peak GPU memory: 1059.5 MB (1111002624 bytes)
+
+[9/10] === gpu_dcg_wavelet (GPU torch) ===
+  Peak GPU memory: 845.2 MB (886269440 bytes)
+
+[10/10] === gpu_kronecker_wavelet (GPU torch) ===
+  Peak GPU memory: 3162.0 MB (3315652608 bytes)
+
+Memory benchmark done. Summary:
+label,peak_memory
+cpu_gaussian_no_wavelet,3.741GB
+cpu_gaussian_wavelet,3.965GB
+cpu_dcg_no_wavelet,10.243GB
+cpu_dcg_wavelet,32.061GB
+cpu_kronecker_wavelet,31.470GB
+gpu_gaussian_no_wavelet,3287.8 MB
+gpu_gaussian_wavelet,3525.8 MB
+gpu_dcg_no_wavelet,1059.5 MB
+gpu_dcg_wavelet,845.2 MB
+gpu_kronecker_wavelet,3162.0 MB
+
+Flamegraphs and raw .bin profiles saved in results/bench_20261211/memory_online/
+</div>
+</details>
+</div>
+
 ## Config
 
 `2-detection/experiments/sar/sar_bench_online_memory.yaml`

@@ -344,7 +344,7 @@ commit 7dfc9eb · 2026-08-17</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>
-<div class="exp-log-text">Saved elliptical examples in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_elliptical_examples/run_13/elliptical_tails.tex
+<div class="exp-log-text">Saved elliptical examples in results/context_elliptical_examples/run_13/elliptical_tails.tex
 </div>
 </details>
 </div>

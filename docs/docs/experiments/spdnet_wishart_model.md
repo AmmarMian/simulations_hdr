@@ -364,6 +364,77 @@ the classes at chance; 0.3 gives 50 to 95 %% across df (calibrated 2026-12-14).<
 </div>
 </div>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/spdnet_wishart_model.json" data-title="spdnet_wishart_model"></div>
+<details class="exp-params" open>
+<summary>commands · spdnet_wishart_model (1)</summary>
+<div class="exp-log-text"># commit 959b9b7
+uv run python 4-deeplearning/wishart_model/df_sweep.py</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">300 fits on 8 processes
+
+    df              loi   arithmétique     harmonique   \textsc{gah}   \textsc{arma    géométrique   log-euclidie
+    72          Wishart          45.8%          50.0%          44.7%          49.2%          45.0%          44.7%
+    72  Wishart inverse          48.9%          40.3%          46.7%          45.6%          46.9%          46.1%
+    96          Wishart          51.9%          56.4%          54.7%          53.6%          53.3%          54.4%
+    96  Wishart inverse          56.9%          52.8%          55.6%          54.2%          55.3%          55.6%
+   160          Wishart          62.8%          64.7%          66.1%          67.8%          66.4%          64.4%
+   160  Wishart inverse          65.8%          62.8%          66.1%          66.7%          65.6%          65.6%
+   320          Wishart          75.3%          75.8%          73.9%          75.3%          76.4%          76.4%
+   320  Wishart inverse          77.8%          73.9%          76.9%          72.8%          72.2%          72.8%
+   640          Wishart          91.7%          91.7%          91.1%          91.9%          92.2%          92.2%
+   640  Wishart inverse          91.4%          91.4%          91.4%          93.1%          93.1%          92.2%
+</div>
+</details>
+<details class="exp-log">
+<summary>stderr</summary>
+<div class="exp-log-text">Uninstalled 1 package in 0.62ms
+Installed 1 package in 47ms
+[Parallel(n_jobs=8)]: Using backend LokyBackend with 8 concurrent workers.
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:1113: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12020). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /__w/pytorch/pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:1113: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12020). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /__w/pytorch/pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:1113: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12020). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /__w/pytorch/pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:1113: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12020). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /__w/pytorch/pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:1113: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12020). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /__w/pytorch/pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:1113: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12020). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /__w/pytorch/pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:1113: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12020). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /__w/pytorch/pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+.venv/lib/python3.12/site-packages/torch/autograd/graph.py:1113: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12020). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /__w/pytorch/pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[Parallel(n_jobs=8)]: Done   2 tasks      | elapsed:   35.4s
+[Parallel(n_jobs=8)]: Done   9 tasks      | elapsed:  1.1min
+[Parallel(n_jobs=8)]: Done  16 tasks      | elapsed:  1.5min
+[Parallel(n_jobs=8)]: Done  25 tasks      | elapsed:  2.7min
+[Parallel(n_jobs=8)]: Done  34 tasks      | elapsed:  3.3min
+[Parallel(n_jobs=8)]: Done  45 tasks      | elapsed:  4.1min
+[Parallel(n_jobs=8)]: Done  56 tasks      | elapsed:  5.6min
+[Parallel(n_jobs=8)]: Done  69 tasks      | elapsed:  6.7min
+[Parallel(n_jobs=8)]: Done  82 tasks      | elapsed:  8.3min
+[Parallel(n_jobs=8)]: Done  97 tasks      | elapsed:  9.6min
+[Parallel(n_jobs=8)]: Done 112 tasks      | elapsed: 11.2min
+[Parallel(n_jobs=8)]: Done 129 tasks      | elapsed: 12.4min
+[Parallel(n_jobs=8)]: Done 146 tasks      | elapsed: 14.5min
+[Parallel(n_jobs=8)]: Done 165 tasks      | elapsed: 16.0min
+[Parallel(n_jobs=8)]: Done 184 tasks      | elapsed: 17.8min
+[Parallel(n_jobs=8)]: Done 205 tasks      | elapsed: 19.9min
+[Parallel(n_jobs=8)]: Done 226 tasks      | elapsed: 21.4min
+[Parallel(n_jobs=8)]: Done 249 tasks      | elapsed: 23.5min
+[Parallel(n_jobs=8)]: Done 272 tasks      | elapsed: 26.1min
+[Parallel(n_jobs=8)]: Done 300 out of 300 | elapsed: 29.1min finished
+</div>
+</details>
+</div>
+
 ## Config
 
 `4-deeplearning/experiments/spdnet_wishart_model.yaml`

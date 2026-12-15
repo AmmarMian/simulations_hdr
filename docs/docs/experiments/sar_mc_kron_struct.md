@@ -542,7 +542,7 @@ INFO   N= 20: kron 0.00716 (ICRB 0.00717) | full 0.0278 (ICRB 0.0272) | gain x3.
 INFO   N= 30: kron 0.00589 (ICRB 0.00589) | full 0.0196 (ICRB 0.0192) | gain x3.32
 INFO   N= 45: kron 0.00511 (ICRB 0.00504) | full 0.0142 (ICRB 0.0139) | gain x2.78
 INFO   N= 70: kron 0.00442 (ICRB 0.00443) | full 0.0102 (ICRB 0.0101) | gain x2.30
-INFO Exported to /Users/ammarmian/Research/HDR/simulations_hdr/results/sar_mc_kron_struct/run_37/
+INFO Exported to results/sar_mc_kron_struct/run_37/
 INFO   mc_kron_struct_a3_b4_T25_n1000.npz      — stats arrays
 INFO   mc_kron_struct_a3_b4_T25_n1000.json     — provenance sidecar
 INFO   mc_kron_struct_a3_b4_T25_n1000_plot.py  — standalone plot script

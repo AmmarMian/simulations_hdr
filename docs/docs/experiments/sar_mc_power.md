@@ -20,61 +20,13 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py
 
 <span class="marginnote">
   <span class="mn-label">Run · puissance-gaussien</span>
-  <code>--n-trials 1000</code><br>
-  <code>--seed 42</code><br>
-  <code>--backend numpy</code><br>
-  <code>--n-workers 64</code><br>
-  <code>--n-features 8</code><br>
-  <code>--T-max 500</code><br>
-  <code>--T-min 2</code><br>
-  <code>--n-T 12</code><br>
-  <code>--sigma-seed 0</code><br>
-  <code>--sigma2-seed 1</code><br>
-  <code>--change-fraction 0.5</code><br>
-  <code>--pfa 0.01</code><br>
-  <code>--a 3</code><br>
-  <code>--b 4</code><br>
-  <code>--texture gaussian</code><br>
-  <code>--nu 1.0</code><br>
-  <code>--rho-a0 0.3+0.7j</code><br>
-  <code>--rho-b0 0.3+0.6j</code><br>
-  <code>--rho-a1 0.3+0.5j</code><br>
-  <code>--rho-b1 0.4+0.5j</code><br>
-  <code>--step-rule fixed</code><br>
-  <code>--init-mode mm</code><br>
-  <code>--alpha-0 1.0</code><br>
-  <code>--iter-max 30</code><br>
-  <code>--tol 0.0001</code><br>
-  <span class="mn-date">8727b4a · 2026-12-09</span>
+  <code>1 command, listed below</code><br>
+  <span class="mn-date">c3b50e2 · 2026-12-10</span>
 </span>
 <span class="marginnote">
   <span class="mn-label">Run · puissance-k</span>
-  <code>--n-trials 1000</code><br>
-  <code>--seed 42</code><br>
-  <code>--backend numpy</code><br>
-  <code>--n-workers 13</code><br>
-  <code>--n-features 8</code><br>
-  <code>--T-max 500</code><br>
-  <code>--T-min 2</code><br>
-  <code>--n-T 12</code><br>
-  <code>--sigma-seed 0</code><br>
-  <code>--sigma2-seed 1</code><br>
-  <code>--change-fraction 0.5</code><br>
-  <code>--pfa 0.01</code><br>
-  <code>--a 3</code><br>
-  <code>--b 4</code><br>
-  <code>--texture k</code><br>
-  <code>--nu 1.0</code><br>
-  <code>--rho-a0 0.3+0.7j</code><br>
-  <code>--rho-b0 0.3+0.6j</code><br>
-  <code>--rho-a1 0.3+0.5j</code><br>
-  <code>--rho-b1 0.4+0.5j</code><br>
-  <code>--step-rule fixed</code><br>
-  <code>--init-mode mm</code><br>
-  <code>--alpha-0 1.0</code><br>
-  <code>--iter-max 30</code><br>
-  <code>--tol 0.0001</code><br>
-  <span class="mn-date">8727b4a · 2026-12-09</span>
+  <code>1 command, listed below</code><br>
+  <span class="mn-date">c3b50e2 · 2026-12-10</span>
 </span>
 
 
@@ -591,128 +543,28 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/sar_mc_power.gaussien.json" data-title="sar_mc_power — gaussien"></div>
 <details class="exp-params" open>
-<summary>parameters · puissance-gaussien</summary>
-<div class="exp-log-text">--n-trials 1000
---seed 42
---backend numpy
---n-workers 64
---n-features 8
---T-max 500
---T-min 2
---n-T 12
---sigma-seed 0
---sigma2-seed 1
---change-fraction 0.5
---pfa 0.01
---a 3
---b 4
---texture gaussian
---nu 1.0
---rho-a0 0.3+0.7j
---rho-b0 0.3+0.6j
---rho-a1 0.3+0.5j
---rho-b1 0.4+0.5j
---step-rule fixed
---init-mode mm
---alpha-0 1.0
---iter-max 30
---tol 0.0001
-
-commit 8727b4a · 2026-12-09</div>
+<summary>commands · puissance-gaussien (1)</summary>
+<div class="exp-log-text"># commit c3b50e2
+uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 1000 --seed 42 --backend numpy --n-workers 12 --n-features 8 --T-max 500 --T-min 2 --n-T 12 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture gaussian --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000</div>
 </details>
 <details class="exp-params" open>
-<summary>parameters · puissance-k</summary>
-<div class="exp-log-text">--n-trials 1000
---seed 42
---backend numpy
---n-workers 13
---n-features 8
---T-max 500
---T-min 2
---n-T 12
---sigma-seed 0
---sigma2-seed 1
---change-fraction 0.5
---pfa 0.01
---a 3
---b 4
---texture k
---nu 1.0
---rho-a0 0.3+0.7j
---rho-b0 0.3+0.6j
---rho-a1 0.3+0.5j
---rho-b1 0.4+0.5j
---step-rule fixed
---init-mode mm
---alpha-0 1.0
---iter-max 30
---tol 0.0001
-
-commit 8727b4a · 2026-12-09</div>
+<summary>commands · puissance-k (1)</summary>
+<div class="exp-log-text"># commit c3b50e2
+uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 1000 --seed 42 --backend numpy --n-workers 12 --n-features 8 --T-max 500 --T-min 2 --n-T 12 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture k --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000</div>
 </details>
 </div>
 
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/sar_mc_power.k.json" data-title="sar_mc_power — k"></div>
 <details class="exp-params" open>
-<summary>parameters · puissance-gaussien</summary>
-<div class="exp-log-text">--n-trials 1000
---seed 42
---backend numpy
---n-workers 64
---n-features 8
---T-max 500
---T-min 2
---n-T 12
---sigma-seed 0
---sigma2-seed 1
---change-fraction 0.5
---pfa 0.01
---a 3
---b 4
---texture gaussian
---nu 1.0
---rho-a0 0.3+0.7j
---rho-b0 0.3+0.6j
---rho-a1 0.3+0.5j
---rho-b1 0.4+0.5j
---step-rule fixed
---init-mode mm
---alpha-0 1.0
---iter-max 30
---tol 0.0001
-
-commit 8727b4a · 2026-12-09</div>
+<summary>commands · puissance-gaussien (1)</summary>
+<div class="exp-log-text"># commit c3b50e2
+uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 1000 --seed 42 --backend numpy --n-workers 12 --n-features 8 --T-max 500 --T-min 2 --n-T 12 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture gaussian --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000</div>
 </details>
 <details class="exp-params" open>
-<summary>parameters · puissance-k</summary>
-<div class="exp-log-text">--n-trials 1000
---seed 42
---backend numpy
---n-workers 13
---n-features 8
---T-max 500
---T-min 2
---n-T 12
---sigma-seed 0
---sigma2-seed 1
---change-fraction 0.5
---pfa 0.01
---a 3
---b 4
---texture k
---nu 1.0
---rho-a0 0.3+0.7j
---rho-b0 0.3+0.6j
---rho-a1 0.3+0.5j
---rho-b1 0.4+0.5j
---step-rule fixed
---init-mode mm
---alpha-0 1.0
---iter-max 30
---tol 0.0001
-
-commit 8727b4a · 2026-12-09</div>
+<summary>commands · puissance-k (1)</summary>
+<div class="exp-log-text"># commit c3b50e2
+uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 1000 --seed 42 --backend numpy --n-workers 12 --n-features 8 --T-max 500 --T-min 2 --n-T 12 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture k --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000</div>
 </details>
 </div>
 

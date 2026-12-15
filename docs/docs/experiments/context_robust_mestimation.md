@@ -437,7 +437,7 @@ commit f81a05e · 2026-08-17</div>
   student   scm=0.504  mle=0.089  tyler=0.048
   k         scm=0.694  mle=0.144  tyler=0.158
   gengauss  scm=0.322  mle=0.151  tyler=0.103
-Saved ellipses in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_robust_mestimation/run_15/scmvstyler.tex
+Saved ellipses in results/context_robust_mestimation/run_15/scmvstyler.tex
 </div>
 </details>
 </div>

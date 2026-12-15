@@ -206,6 +206,146 @@ bash 2-detection/sar_experiments/benchmarks/time_benchmark_online.sh
 </div>
 </details>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sar_bench_online_time.json" data-title="sar_bench_online_time"></div>
+<details class="exp-params" open>
+<summary>commands · sar_bench_online_time (1)</summary>
+<div class="exp-log-text"># commit 4781012
+SAR_BENCH_DATA=&lt;data&gt;/scene1_crop1200.npy bash 2-detection/sar_experiments/benchmarks/time_benchmark_online.sh</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">… (truncated) …
+. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+  Time (mean ± σ):     452.577 s ±  2.211 s    [User: 5363.608 s, System: 1694.554 s]
+  Range (min … max):   449.384 s … 456.048 s    10 runs
+ 
+
+[4/10] === cpu_dcg_wavelet ===
+Benchmark 1: uv run 2-detection/sar_experiments/benchmarks/../compute_detection_real_data/online_dcg.py --data-path 2-detection/data/SAR/scene1_crop1200.npy --window-size 7 --backend torch-cpu --wavelet --no-export --quiet
+  Time (mean ± σ):     748.394 s ±  1.985 s    [User: 6941.565 s, System: 2105.785 s]
+  Range (min … max):   743.983 s … 751.485 s    10 runs
+ 
+
+[5/10] === cpu_kronecker_wavelet ===
+Benchmark 1: uv run 2-detection/sar_experiments/benchmarks/../compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1_crop1200.npy --window-size 7 --backend torch-cpu --wavelet --no-export --quiet
+  Time (mean ± σ):     72.942 s ±  0.351 s    [User: 631.358 s, System: 218.464 s]
+  Range (min … max):   72.457 s … 73.435 s    10 runs
+ 
+
+[6/10] === gpu_gaussian_no_wavelet ===
+Benchmark 1: uv run 2-detection/sar_experiments/benchmarks/../compute_detection_real_data/online_gaussian.py --data-path 2-detection/data/SAR/scene1_crop1200.npy --window-size 7 --backend torch-cuda --splitting &#x27;(1,1)&#x27; --no-export --quiet
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+hdrlib/core/devices.py:223: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  t = x if isinstance(x, torch.Tensor) else torch.from_numpy(np.ascontiguousarray(to_numpy(x)))
+  Time (mean ± σ):      1.480 s ±  0.014 s    [User: 3.229 s, System: 0.346 s]
+  Range (min … max):    1.459 s …  1.510 s    10 runs
+ 
+
+[7/10] === gpu_gaussian_wavelet ===
+Benchmark 1: uv run 2-detection/sar_experiments/benchmarks/../compute_detection_real_data/online_gaussian.py --data-path 2-detection/data/SAR/scene1_crop1200.npy --window-size 7 --backend torch-cuda --wavelet --splitting &#x27;(1,1)&#x27; --no-export --quiet
+  Time (mean ± σ):      2.350 s ±  0.046 s    [User: 3.855 s, System: 0.583 s]
+  Range (min … max):    2.302 s …  2.439 s    10 runs
+ 
+
+[8/10] === gpu_dcg_no_wavelet ===
+Benchmark 1: uv run 2-detection/sar_experiments/benchmarks/../compute_detection_real_data/online_dcg.py --data-path 2-detection/data/SAR/scene1_crop1200.npy --window-size 7 --backend torch-cuda --splitting &#x27;(3,3)&#x27; --no-export --quiet
+  Time (mean ± σ):     78.141 s ±  0.019 s    [User: 79.501 s, System: 0.785 s]
+  Range (min … max):   78.122 s … 78.176 s    10 runs
+ 
+
+[9/10] === gpu_dcg_wavelet ===
+Benchmark 1: uv run 2-detection/sar_experiments/benchmarks/../compute_detection_real_data/online_dcg.py --data-path 2-detection/data/SAR/scene1_crop1200.npy --window-size 7 --backend torch-cuda --wavelet --splitting &#x27;(6,6)&#x27; --no-export --quiet
+  Time (mean ± σ):     60.007 s ±  0.037 s    [User: 60.319 s, System: 1.819 s]
+  Range (min … max):   59.943 s … 60.077 s    10 runs
+ 
+
+[10/10] === gpu_kronecker_wavelet ===
+Benchmark 1: uv run 2-detection/sar_experiments/benchmarks/../compute_detection_real_data/online_kronecker.py --data-path 2-detection/data/SAR/scene1_crop1200.npy --window-size 7 --backend torch-cuda --wavelet --splitting &#x27;(6,6)&#x27; --no-export --quiet
+  Time (mean ± σ):     24.664 s ±  0.072 s    [User: 24.579 s, System: 2.185 s]
+  Range (min … max):   24.565 s … 24.789 s    10 runs
+ 
+
+All benchmarks done. Aggregating results and generating chart...
+  cpu_gaussian_no_wavelet: 2.15 +/- 0.02 s
+  cpu_gaussian_wavelet: 3.26 +/- 0.06 s
+  cpu_dcg_no_wavelet: 452.58 +/- 2.21 s
+  cpu_dcg_wavelet: 748.39 +/- 1.98 s
+  gpu_gaussian_no_wavelet: 1.48 +/- 0.01 s
+  gpu_gaussian_wavelet: 2.35 +/- 0.05 s
+  gpu_dcg_no_wavelet: 78.14 +/- 0.02 s
+  gpu_dcg_wavelet: 60.01 +/- 0.04 s
+  cpu_kronecker_wavelet: 72.94 +/- 0.35 s
+  gpu_kronecker_wavelet: 24.66 +/- 0.07 s
+
+CSV saved to results/bench_20261211/time_online/benchmark_summary.csv
+Chart saved to results/bench_20261211/time_online/benchmark_gaussian.png
+TikZ saved to results/bench_20261211/time_online/benchmark_gaussian.tex
+Chart saved to results/bench_20261211/time_online/benchmark_dcg.png
+TikZ saved to results/bench_20261211/time_online/benchmark_dcg.tex
+Chart saved to results/bench_20261211/time_online/benchmark_kronecker.png
+TikZ saved to results/bench_20261211/time_online/benchmark_kronecker.tex
+Done. Results in results/bench_20261211/time_online/
+</div>
+</details>
+</div>
+
 ## Config
 
 `2-detection/experiments/sar/sar_bench_online_time.yaml`

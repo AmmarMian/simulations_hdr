@@ -15,7 +15,7 @@ Did the published ECML23 optimiser converge? Cost and gradient norm along the pu
 ## Run
 
 ```sh
-uv run python 3-learning/graph_factor/convergence/main.py
+uv run python 3-learning/graph_factor/convergence/main.py --storage_path <dir>
 ```
 
 <span class="marginnote">
@@ -354,6 +354,44 @@ uv run python 3-learning/graph_factor/convergence/main.py
 </div>
 <p class="param-help">An edge is |partial correlation| above this value.</p>
 </div>
+</div>
+
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/learning_graph_convergence.json" data-title="learning_graph_convergence"></div>
+<details class="exp-params" open>
+<summary>parameters · convergence-ecml</summary>
+<div class="exp-log-text">--reference graphfactormodel@c9489d3
+--max-iterations 20000
+--homotopy 0.001 1e-05 1e-07 1e-09 1e-12
+--edge-tol 0.01
+--backend numpy
+
+commit 9587274 · 2026-12-14</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">animals_GGM    published:  999 it (Terminated - max iterations reached after 2.61 seconds.), |grad| 6.6e+00, gap 1.67, edges 125 -&gt; continued: 0 it (min_step), edges 125; best edges 22
+animals_EGM    published:    1 it (Terminated - min stepsize reached after 2 iterations, 0.03 seconds.), |grad| 1.7e+01, gap 17.3, edges 140 -&gt; continued: 0 it (min_step), edges 140; best edges 0
+animals_GGFM   published:  999 it (Terminated - max iterations reached after 2.45 seconds.), |grad| 2.5e+01, gap 36.6, edges 56 -&gt; continued: 172 it (min_step), edges 6; best edges 0
+animals_EGFM   published:  999 it (Terminated - max iterations reached after 2.22 seconds.), |grad| 8.0e+01, gap 65.3, edges 67 -&gt; continued: 164 it (min_step), edges 2; best edges 0
+gnss_GGM       published:  947 it (Terminated - min stepsize reached after 948 iterations, 1.99 seconds.), |grad| 1.5e+01, gap 5.6, edges 48 -&gt; continued: 0 it (min_step), edges 48; best edges 0
+gnss_EGM       published:  984 it (Terminated - min stepsize reached after 985 iterations, 2.11 seconds.), |grad| 8.7e+00, gap 3.9, edges 65 -&gt; continued: 0 it (min_step), edges 65; best edges 0
+gnss_GGFM      published:  370 it (Terminated - min stepsize reached after 371 iterations, 0.67 seconds.), |grad| 3.5e+00, gap 2.03, edges 51 -&gt; continued: 203 it (min_step), edges 33; best edges 0
+gnss_EGFM      published:  999 it (Terminated - max iterations reached after 1.74 seconds.), |grad| 1.1e+01, gap 6.44, edges 45 -&gt; continued: 200 it (min_step), edges 0; best edges 0
+</div>
+</details>
+<details class="exp-log">
+<summary>stderr</summary>
+<div class="exp-log-text">.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: divide by zero encountered in slogdet
+  sign, logdet = _umath_linalg.slogdet(a, signature=signature)
+.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: overflow encountered in slogdet
+  sign, logdet = _umath_linalg.slogdet(a, signature=signature)
+.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: invalid value encountered in slogdet
+  sign, logdet = _umath_linalg.slogdet(a, signature=signature)
+</div>
+</details>
 </div>
 
 ## Config

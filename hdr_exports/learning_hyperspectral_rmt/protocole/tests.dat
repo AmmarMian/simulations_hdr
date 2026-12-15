@@ -1,0 +1,17 @@
+hypothesis	scene	comparison	mean_diff	std_diff	wins	n	alternative	p_value
+H1	indianpines	R-rmt RMT - R-base SCM	+0.0287	0.0471	7	10	greater	0.05273
+H2	indianpines	P-raw SCM - P-centred SCM	+0.0615	0.0297	9	10	greater	0.001953
+H2	indianpines	P-raw LW - P-centred LW	+0.0845	0.0190	10	10	greater	0.0009766
+H2	indianpines	P-raw LW-NL - P-centred LW-NL	+0.0536	0.0295	10	10	greater	0.0009766
+H2	indianpines	P-raw RMT - P-centred RMT	+0.0497	0.0238	10	10	greater	0.0009766
+H3	indianpines	P-raw RMT - P-raw SCM	+0.0033	0.0224	7	10	greater	0.2783
+H3	indianpines	P-centred RMT - P-centred LW-NL	+0.0117	0.0248	8	10	greater	0.08008
+H4	indianpines	R-rmt RMT - P-raw RMT	-0.0037	0.0187	4	10	two-sided	0.8203
+H1	salinas	R-rmt RMT - R-base SCM	+0.2392	0.0312	10	10	greater	0.0009766
+H2	salinas	P-raw SCM - P-centred SCM	+0.2360	0.0125	10	10	greater	0.0009766
+H2	salinas	P-raw LW - P-centred LW	+0.2456	0.0290	10	10	greater	0.0009766
+H2	salinas	P-raw LW-NL - P-centred LW-NL	+0.2305	0.0348	10	10	greater	0.0009766
+H2	salinas	P-raw RMT - P-centred RMT	+0.2235	0.0250	10	10	greater	0.0009766
+H3	salinas	P-raw RMT - P-raw SCM	+0.0041	0.0195	6	10	greater	0.2783
+H3	salinas	P-centred RMT - P-centred SCM	+0.0166	0.0131	8	10	greater	0.006836
+H4	salinas	R-rmt RMT - P-raw RMT	+0.0026	0.0072	3	10	two-sided	0.625

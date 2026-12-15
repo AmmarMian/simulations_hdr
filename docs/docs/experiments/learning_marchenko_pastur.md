@@ -344,7 +344,7 @@ commit 3acd057 · 2026-08-27</div>
 <div class="exp-log-text">c = 0.1: d = 200, N = 2000, support [0.468, 1.732], observed [0.455, 1.758]
 c = 0.5: d = 200, N = 400, support [0.086, 2.914], observed [0.075, 3.014]
 c = 1: d = 200, N = 200, support [0.000, 4.000], observed [0.000, 4.242]
-Saved Marchenko-Pastur figure in /Users/ammarmian/Research/HDR/simulations_hdr/results/learning_marchenko_pastur/run_41/marchenko.tex
+Saved Marchenko-Pastur figure in results/learning_marchenko_pastur/run_41/marchenko.tex
 </div>
 </details>
 </div>

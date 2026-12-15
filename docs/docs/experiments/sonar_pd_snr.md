@@ -38,7 +38,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pd_snr.py
   <code>--n-trials-h0 10000</code><br>
   <code>--n-trials-h1 2000</code><br>
   <code>--chunk-size 200</code><br>
-  <span class="mn-date">a5d445d · 2026-12-07</span>
+  <span class="mn-date">a5d445d + uncommitted changes · 2026-12-07</span>
 </span>
 <span class="marginnote">
   <span class="mn-label">Run · pd-rsb</span>
@@ -60,7 +60,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pd_snr.py
   <code>--n-trials-h0 10000</code><br>
   <code>--n-trials-h1 2000</code><br>
   <code>--chunk-size 200</code><br>
-  <span class="mn-date">a5d445d · 2026-12-07</span>
+  <span class="mn-date">a5d445d + uncommitted changes · 2026-12-07</span>
 </span>
 
 
@@ -567,7 +567,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pd_snr.py
 --n-trials-h1 2000
 --chunk-size 200
 
-commit a5d445d · 2026-12-07</div>
+commit a5d445d + uncommitted changes · 2026-12-07</div>
 </details>
 <details class="exp-params" open>
 <summary>parameters · pd-rsb</summary>
@@ -590,7 +590,7 @@ commit a5d445d · 2026-12-07</div>
 --n-trials-h1 2000
 --chunk-size 200
 
-commit a5d445d · 2026-12-07</div>
+commit a5d445d + uncommitted changes · 2026-12-07</div>
 </details>
 </div>
 
@@ -617,7 +617,7 @@ commit a5d445d · 2026-12-07</div>
 --n-trials-h1 2000
 --chunk-size 200
 
-commit a5d445d · 2026-12-07</div>
+commit a5d445d + uncommitted changes · 2026-12-07</div>
 </details>
 <details class="exp-params" open>
 <summary>parameters · pd-rsb</summary>
@@ -640,7 +640,7 @@ commit a5d445d · 2026-12-07</div>
 --n-trials-h1 2000
 --chunk-size 200
 
-commit a5d445d · 2026-12-07</div>
+commit a5d445d + uncommitted changes · 2026-12-07</div>
 </details>
 </div>
 

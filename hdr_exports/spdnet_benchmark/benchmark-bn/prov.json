@@ -1,0 +1,29 @@
+{
+  "git_sha": "1aa9e62",
+  "script": "4-deeplearning/benchmark_e1/collect_e1.py",
+  "args": {
+    "source": "spdnet-benchmark-demo@1aa9e62, results/E1_batchnorm et diag_hyperleaf_random",
+    "graines": "5 (CI4R : 20 exécutions)",
+    "metrique": "F1 macro de test",
+    "decoupage": "groupé (recommended) ; HyperLeaf aussi aléatoire (fuyant)"
+  },
+  "commands": [
+    {
+      "cmd": "uv run python 4-deeplearning/benchmark_e1/collect_e1.py <spdnet-benchmark-demo>/results/E1_batchnorm <out>",
+      "commit": "26672d7"
+    }
+  ],
+  "hdr": {
+    "id": "benchmark-bn",
+    "exp": "spdnet_benchmark",
+    "run_id": "E1_batchnorm_1aa9e62",
+    "commit_sha": "26672d7",
+    "sha_short": "26672d7",
+    "run_date": "2026-11-25",
+    "run_month": "2026-11",
+    "seed": "5 graines",
+    "embed_npy": false,
+    "registered_at": "2026-12-15T11:54:26Z"
+  },
+  "note": "Nothing is trained here: results imported from spdnet-benchmark-demo at commit 1aa9e62 and redrawn. Rerunning them needs that repository."
+}

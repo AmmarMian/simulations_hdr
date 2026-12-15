@@ -1,0 +1,10 @@
+condition	centred	scm_acc	scm_miou	rmt_acc	rmt_miou
+A_ours	0	0.720	0.575	0.728	0.559
+B_points	0	0.755	0.597	0.780	0.623
+C_norevive	0	0.720	0.575	nan	nan
+D_points_norevive	0	0.755	0.597	nan	nan
+E_pyriemann	0	0.736	0.516	0.780	0.623
+F_icmlrmt	0	0.745	0.503	0.735	0.586
+G_centred	1	0.514	0.301	nan	nan
+H_centred_pyriemann	1	0.499	0.251	nan	nan
+I_centred	1	nan	nan	0.492	0.267

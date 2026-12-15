@@ -371,7 +371,7 @@ commit 7812a73 · 2026-08-18</div>
   |C|/Gamma=0.5  arg C=0      pi  Gamma_hat=0.998  C_hat=0.510 exp(j0.000pi)
   |C|/Gamma=0.5  arg C=0.3333 pi  Gamma_hat=0.953  C_hat=0.444 exp(j0.376pi)
   |C|/Gamma=0.9  arg C=0.3333 pi  Gamma_hat=0.995  C_hat=0.889 exp(j0.337pi)
-Saved circularity panels in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_complex_circularity/run_18/circularity.tex
+Saved circularity panels in results/context_complex_circularity/run_18/circularity.tex
 </div>
 </details>
 </div>

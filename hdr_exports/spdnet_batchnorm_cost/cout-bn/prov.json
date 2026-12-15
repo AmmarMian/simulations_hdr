@@ -1,0 +1,59 @@
+{
+  "git_sha": "959b9b7",
+  "script": "4-deeplearning/batchnorm_cost/main.py ; collect_cost.py",
+  "args": {
+    "sweep": "size",
+    "values": null,
+    "means": [
+      "affine_invariant",
+      "arithmetic",
+      "bures_wasserstein",
+      "geometric_arithmetic_harmonic",
+      "harmonic",
+      "log_euclidean"
+    ],
+    "n_features": 64,
+    "batch_size": 64,
+    "n_iterations": 5,
+    "cond": 100000.0,
+    "n_repeats": 5,
+    "storage_path": "/home/ammarmian/runs/hdr_spdnet/results/spdnet_batchnorm_cost/run_5",
+    "show_interactive": false,
+    "export": true,
+    "axis_width": "0.45\\textwidth",
+    "axis_height": "4.6cm",
+    "device": "cuda",
+    "seed": 42
+  },
+  "commands": [
+    {
+      "cmd": "uv run python 4-deeplearning/batchnorm_cost/main.py --sweep size --device cuda",
+      "commit": "959b9b75cf90a390503c44680a010b7c25b5ea4f"
+    },
+    {
+      "cmd": "uv run python 4-deeplearning/batchnorm_cost/main.py --sweep batch --device cuda",
+      "commit": "959b9b75cf90a390503c44680a010b7c25b5ea4f"
+    },
+    {
+      "cmd": "uv run python 4-deeplearning/batchnorm_cost/main.py --sweep depth --device cuda",
+      "commit": "959b9b75cf90a390503c44680a010b7c25b5ea4f"
+    },
+    {
+      "cmd": "uv run python 4-deeplearning/batchnorm_cost/main.py --sweep iterations --device cuda",
+      "commit": "959b9b75cf90a390503c44680a010b7c25b5ea4f"
+    }
+  ],
+  "hdr": {
+    "id": "cout-bn",
+    "exp": "spdnet_batchnorm_cost",
+    "run_id": 5,
+    "commit_sha": "959b9b75cf90a390503c44680a010b7c25b5ea4f",
+    "sha_short": "959b9b7",
+    "run_date": "2026-12-14",
+    "run_month": "2026-12",
+    "seed": "graine 42, 5 répétitions",
+    "embed_npy": false,
+    "collect_sha": "db8ed85",
+    "registered_at": "2026-12-15T11:54:26Z"
+  }
+}

@@ -399,7 +399,7 @@ commit 590ac0f · 2026-08-19</div>
   euclidienne        det at t=1/2: 3.791   max: 3.791
   affine invariante  det at t=1/2: 1.000   max: 1.000
   log-euclidienne    det at t=1/2: 1.000   max: 1.000
-Saved interpolation paths in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_riemann_interpolation/run_29/interpolation.tex
+Saved interpolation paths in results/context_riemann_interpolation/run_29/interpolation.tex
 </div>
 </details>
 </div>

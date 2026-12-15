@@ -42,7 +42,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pd_angle.py
   <code>--n-trials-h0 20000</code><br>
   <code>--chunk-size 200</code><br>
   <code>--detectors SA-1,SA-2,M-NMF-G,M-NMF-R</code><br>
-  <span class="mn-date">a5d445d · 2026-12-07</span>
+  <span class="mn-date">a5d445d + uncommitted changes · 2026-12-07</span>
 </span>
 
 
@@ -610,7 +610,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pd_angle.py
 --chunk-size 200
 --detectors SA-1,SA-2,M-NMF-G,M-NMF-R
 
-commit a5d445d · 2026-12-07</div>
+commit a5d445d + uncommitted changes · 2026-12-07</div>
 </details>
 </div>
 

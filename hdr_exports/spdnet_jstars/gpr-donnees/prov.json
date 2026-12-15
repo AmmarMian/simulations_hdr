@@ -1,0 +1,28 @@
+{
+  "git_sha": "db8ed85",
+  "script": "4-deeplearning/jstars25_figures/extract.py",
+  "args": {
+    "source": "sources LaTeX de JSTARS25 (exports tikzplotlib, figures/Multi*.tex)",
+    "tirages": "100 partitions apprentissage / test",
+    "note": "valeurs tracées dans l'article ; résultats bruts non conservés, données non distribuables"
+  },
+  "commands": [
+    {
+      "cmd": "uv run python 4-deeplearning/jstars25_figures/extract.py <JSTARS25 sources>/figures <out>",
+      "commit": "db8ed85476bf588078f8b57c36355e2ecc1b1cb7"
+    }
+  ],
+  "hdr": {
+    "id": "gpr-donnees",
+    "exp": "spdnet_jstars",
+    "run_id": "JSTARS25",
+    "commit_sha": "db8ed85476bf588078f8b57c36355e2ecc1b1cb7",
+    "sha_short": "db8ed85",
+    "run_date": "2026-12-14",
+    "run_month": "2026-12",
+    "seed": "100 tirages",
+    "embed_npy": false,
+    "registered_at": "2026-12-15T11:54:27Z"
+  },
+  "note": "Not a rerun: values read back from the figures of the JSTARS25 article. The raw draws were not kept and the GPR data cannot be distributed."
+}

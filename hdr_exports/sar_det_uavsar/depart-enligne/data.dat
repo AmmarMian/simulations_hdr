@@ -1,0 +1,11 @@
+config	critere	valeur	critere2	valeur2
+zone_T68_identity	rho	0.7708	top1	0.000
+zone_T68_mm	rho	0.9996	top1	0.966
+zone_T340_identity	rho	0.9375	top1	0.000
+zone_T340_mm	rho	0.9997	top1	0.955
+scene1_identity	auc	0.6201	pd5	0.016
+scene1_mm	auc	0.9485	pd5	0.763
+scene1_offline	auc	0.9467	pd5	0.741
+scene2_identity	auc	0.6302	pd5	0.002
+scene2_mm	auc	0.9848	pd5	0.962
+scene2_offline	auc	0.9899	pd5	0.975

@@ -1,11 +1,14 @@
 {
-  "git_sha": "8727b4a*",
+  "git_sha": "c3b50e2",
   "script": "2-detection/sar_experiments/mc_simulations/mc_power_detectors.py",
   "args": {
     "n_trials": 1000,
     "seed": 42,
     "backend": "numpy",
-    "n_workers": 64,
+    "n_workers": 12,
+    "export": true,
+    "export_path": "/home/ammarmian/runs/hdr_c3b50e2/results/sar_mc_power/run_20261210_gaussian",
+    "show_interactive": false,
     "n_features": 8,
     "T_max": 500,
     "T_min": 2,
@@ -16,6 +19,7 @@
     "pfa": 0.01,
     "a": 3,
     "b": 4,
+    "n_samples": null,
     "texture": "gaussian",
     "nu": 1.0,
     "rho_a0": "0.3+0.7j",
@@ -26,19 +30,29 @@
     "init_mode": "mm",
     "alpha_0": 1.0,
     "iter_max": 30,
-    "tol": 0.0001
+    "tol": 0.0001,
+    "with_gaussian": false,
+    "detectors": null,
+    "n_boot": 2000,
+    "debug": false
   },
+  "commands": [
+    {
+      "cmd": "uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 1000 --seed 42 --backend numpy --n-workers 12 --n-features 8 --T-max 500 --T-min 2 --n-T 12 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture gaussian --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000",
+      "commit": "c3b50e2"
+    }
+  ],
   "hdr": {
     "id": "puissance-gaussien",
     "exp": "sar_mc_power",
-    "run_id": "20261209_gaussian",
-    "commit_sha": "8727b4a*",
-    "sha_short": "8727b4a",
-    "run_date": "2026-12-09",
+    "run_id": "20261210_gaussian",
+    "commit_sha": "c3b50e2",
+    "sha_short": "c3b50e2",
+    "run_date": "2026-12-10",
     "run_month": "2026-12",
     "seed": "42",
     "embed_npy": false,
-    "registered_at": "2026-12-09T21:13:16Z",
-    "host": "lst-pa55"
+    "host": "ame",
+    "registered_at": "2026-12-15T11:54:21Z"
   }
 }

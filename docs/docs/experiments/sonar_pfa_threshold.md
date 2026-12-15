@@ -38,7 +38,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pfa_threshold.py
   <code>--debug</code><br>
   <code>--n-thresh 60</code><br>
   <code>--chunk-size 200</code><br>
-  <span class="mn-date">2052344 · 2026-08-25</span>
+  <span class="mn-date">2052344 + uncommitted changes · 2026-08-25</span>
 </span>
 
 
@@ -428,7 +428,7 @@ uv run python 2-detection/sonar_experiments/mc_simulations/mc_pfa_threshold.py
 --n-thresh 60
 --chunk-size 200
 
-commit 2052344 · 2026-08-25</div>
+commit 2052344 + uncommitted changes · 2026-08-25</div>
 </details>
 </div>
 

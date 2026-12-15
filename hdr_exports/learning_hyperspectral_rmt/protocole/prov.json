@@ -1,0 +1,61 @@
+{
+  "git_sha": "4384c53",
+  "script": "3-learning/hyperspectral-rmt/main.py",
+  "args": {
+    "scene": "indianpines, salinas",
+    "n_features": 5,
+    "window_size": 5,
+    "stride": "1 (Indian Pines), 3 (Salinas)",
+    "n_init": "10 (Indian Pines), 5 (Salinas)",
+    "seeds": "42,123,456,789,1011,1213,1415,1617,1819,2021",
+    "conditions": "P-raw, P-centred, R-base, R-rmt",
+    "tests": "paired Wilcoxon signed-rank, collect_protocol.py"
+  },
+  "commands": [
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n_features 5 --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 8 --data_path <data>/hyperspectral --stride 1 --n_init 10 --scene indianpines --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n_features 5 --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 8 --data_path <data>/hyperspectral --stride 1 --n_init 10 --scene indianpines",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n_features 5 --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 8 --data_path <data>/hyperspectral --stride 1 --n_init 10 --scene indianpines --methods SCM,LW --center-windows --init points --no-revive-empty --tol 1e-6 --max_iter 100",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n_features 5 --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 8 --data_path <data>/hyperspectral --stride 1 --n_init 10 --scene indianpines --methods RMT --init labels --no-revive-empty --tol 1e-3 --max_iter 100",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n_features 5 --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --stride 3 --n_init 5 --scene salinas --center-windows",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n_features 5 --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --stride 3 --n_init 5 --scene salinas",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n_features 5 --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 8 --data_path <data>/hyperspectral --stride 3 --n_init 5 --scene salinas --methods SCM,LW --center-windows --init points --no-revive-empty --tol 1e-6 --max_iter 100",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n_features 5 --window_size 5 --seeds 42,123,456,789,1011,1213,1415,1617,1819,2021 --n-workers 16 --data_path <data>/hyperspectral --stride 3 --n_init 5 --scene salinas --methods RMT --init labels --no-revive-empty --tol 1e-3 --max_iter 100",
+      "commit": "4384c5331086f022526e8a11603b13f2cf07ebbc"
+    }
+  ],
+  "hdr": {
+    "id": "protocole",
+    "exp": "learning_hyperspectral_rmt",
+    "run_id": "protocole_rmt_20261210",
+    "commit_sha": "4384c5331086f022526e8a11603b13f2cf07ebbc",
+    "sha_short": "4384c53",
+    "run_date": "2026-12-10",
+    "run_month": "2026-12",
+    "seed": "10 graines",
+    "embed_npy": false,
+    "host": "ame, lst-pa55",
+    "registered_at": "2026-12-15T11:54:25Z"
+  }
+}

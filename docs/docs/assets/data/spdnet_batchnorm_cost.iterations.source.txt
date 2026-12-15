@@ -1,0 +1,1 @@
+results/spdnet_batchnorm_cost/run_79/results.npz

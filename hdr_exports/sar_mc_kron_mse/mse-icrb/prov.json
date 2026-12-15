@@ -1,13 +1,13 @@
 {
-  "git_sha": "9512517",
+  "git_sha": "313dbaf",
   "script": "/Users/ammarmian/Research/HDR/simulations_hdr/2-detection/sar_experiments/mc_simulations/mc_kron_mse_icrb.py",
   "args": {
     "n_trials": 1000,
     "seed": 42,
     "backend": "numpy",
-    "n_workers": null,
+    "n_workers": 10,
     "export": true,
-    "export_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/sar_mc_kron_mse/run_36",
+    "export_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/sar_mc_kron_mse/run_55",
     "show_interactive": false,
     "n_features": 8,
     "T_max": 1000,
@@ -30,21 +30,27 @@
     "gd_tol": 1e-08,
     "debug": false
   },
-  "elapsed_s": 48.535,
-  "title": "Estimation Kronecker gaussienne \u00e0 \u00e9chelle  (a=3, b=4, n=13, nu=1.0)",
+  "elapsed_s": 59.299,
+  "title": "Estimation Kronecker gaussienne à échelle  (a=3, b=4, n=13, nu=1.0)",
   "T_min": 2,
   "T_max": 1000,
   "n_T": 12,
+  "commands": [
+    {
+      "cmd": "uv run python 2-detection/sar_experiments/mc_simulations/mc_kron_mse_icrb.py --n-trials 1000 --seed 42 --T-min 2 --T-max 1000 --n-T 12 --offline mm --step-rule fixed --init-mode mm --n-workers 10",
+      "commit": "313dbaf8464eaada3b2e6aa3391f5f927e299169"
+    }
+  ],
   "hdr": {
     "id": "mse-icrb",
     "exp": "sar_mc_kron_mse",
-    "run_id": 36,
-    "commit_sha": "9512517ccb491240113376278795ea74023baaae",
-    "sha_short": "9512517",
-    "run_date": "2026-08-25",
-    "run_month": "2026-08",
+    "run_id": 55,
+    "commit_sha": "313dbaf8464eaada3b2e6aa3391f5f927e299169",
+    "sha_short": "313dbaf",
+    "run_date": "2026-12-10",
+    "run_month": "2026-12",
     "seed": "42",
     "embed_npy": false,
-    "registered_at": "2026-08-26T07:23:00Z"
+    "registered_at": "2026-12-15T11:54:22Z"
   }
 }

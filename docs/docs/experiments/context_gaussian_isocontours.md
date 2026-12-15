@@ -286,7 +286,7 @@ commit 5d050cb · 2026-08-17</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>
-<div class="exp-log-text">Saved isocontours in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_gaussian_isocontours/run_12/gaussian_isocontours.tex
+<div class="exp-log-text">Saved isocontours in results/context_gaussian_isocontours/run_12/gaussian_isocontours.tex
 </div>
 </details>
 </div>

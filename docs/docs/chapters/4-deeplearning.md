@@ -38,7 +38,7 @@ Use `--device cpu` or `--device cuda`.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">spdnet_batchnorm_cost</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">Time and retained autograd memory of the SPD batch-norm layer, hand-written backward against automatic differentiation</div>
 <div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">batchnorm</span><span class="exp-tag">cost</span></div>
@@ -49,29 +49,29 @@ Use `--device cpu` or `--device cuda`.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">spdnet_benchmark</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">Batch-norm benchmark E1 of spdnet-benchmark-demo (pinned commit 1aa9e62) read back and drawn for the SPDnet chapter, grouped and leaky HyperLeaf splits</div>
 <div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">batchnorm</span><span class="exp-tag">benchmark</span></div>
-<div class="exp-run"><code>uv run python 4-deeplearning/benchmark_e1/collect_e1.py</code></div>
+<div class="exp-run"><code>uv run python 4-deeplearning/benchmark_e1/collect_e1.py &lt;E1 dir&gt; &lt;out dir&gt;</code></div>
 <a class="exp-details-link" href="../../experiments/spdnet_benchmark/">Parameters &amp; details →</a>
 </div>
 
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">spdnet_jstars</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">GPR results of JSTARS25 (RCNet, SRCNet) read back from the article's tikzplotlib exports and redrawn in the dissertation's style</div>
 <div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">covariance-pooling</span><span class="exp-tag">gpr</span></div>
-<div class="exp-run"><code>uv run python 4-deeplearning/jstars25_figures/extract.py</code></div>
+<div class="exp-run"><code>uv run python 4-deeplearning/jstars25_figures/extract.py &lt;figures dir&gt; &lt;out dir&gt;</code></div>
 <a class="exp-details-link" href="../../experiments/spdnet_jstars/">Parameters &amp; details →</a>
 </div>
 
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">spdnet_real_backward</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">One forward and backward pass of BiMap-BatchNorm-ReEig-LogEig at the sizes of HDM05 and HyperLeaf, hand-written backward against autograd (NaN, out of memory or neither)</div>
 <div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">batchnorm</span><span class="exp-tag">autograd</span></div>
@@ -82,7 +82,7 @@ Use `--device cpu` or `--device cuda`.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">spdnet_reeig_real</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">ReEig threshold against the spectra of HDM05 and HyperLeaf, and the Loewner factor of LogEig it caps</div>
 <div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">reeig</span></div>
@@ -93,7 +93,7 @@ Use `--device cpu` or `--device cuda`.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">spdnet_reeig_spectrum</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">What the ReEig threshold does to the spectrum of a CovPool matrix, and the 1/eps bound it puts on the Loewner factor of the backward pass</div>
 <div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">reeig</span><span class="exp-tag">covariance</span></div>
@@ -104,7 +104,7 @@ Use `--device cpu` or `--device cuda`.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">spdnet_stiefel_aggregation</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">Order at which the projavg and rlavg aggregations coincide on the Stiefel manifold</div>
 <div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">stiefel</span><span class="exp-tag">federated</span></div>
@@ -115,7 +115,7 @@ Use `--device cpu` or `--device cuda`.
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">spdnet_wishart_model</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">Does the batch-norm mean matched to the Wishart model win, and by how much, as the degrees of freedom grow</div>
 <div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">batchnorm</span><span class="exp-tag">wishart</span></div>

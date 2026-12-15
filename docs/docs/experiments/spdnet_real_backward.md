@@ -245,6 +245,83 @@ uv run python 4-deeplearning/batchnorm_cost/real_backward.py
 </div>
 </div>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/spdnet_real_backward.json" data-title="spdnet_real_backward"></div>
+<details class="exp-params" open>
+<summary>commands · spdnet_real_backward (1)</summary>
+<div class="exp-log-text"># commit 959b9b7
+uv run python 4-deeplearning/batchnorm_cost/real_backward.py --device cuda</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">hdm05: 19491 matrices 93x93
+  float64  h=  93 arithmetic                       manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      56.2 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      67.3 Mo
+  float64  h=  93 harmonic                         manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      60.4 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      73.6 Mo
+  float64  h=  93 geometric_arithmetic_harmonic    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      61.4 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      75.1 Mo
+  float64  h=  93 log_euclidean                    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      60.0 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      73.3 Mo
+  float64  h=  93 affine_invariant                 manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      72.1 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     111.0 Mo
+  float64  h=  93 bures_wasserstein                manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     125.1 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     151.6 Mo
+  float64  h=  46 arithmetic                       manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      38.8 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      38.4 Mo
+  float64  h=  46 harmonic                         manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      35.1 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      40.4 Mo
+  float64  h=  46 geometric_arithmetic_harmonic    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      35.7 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      40.9 Mo
+  float64  h=  46 log_euclidean                    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      34.9 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      40.2 Mo
+  float64  h=  46 affine_invariant                 manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      38.3 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      49.9 Mo
+  float64  h=  46 bures_wasserstein                manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      51.0 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      59.7 Mo
+  float32  h=  93 arithmetic                       manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      31.4 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      36.5 Mo
+  float32  h=  93 harmonic                         manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      31.7 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      38.1 Mo
+  float32  h=  93 geometric_arithmetic_harmonic    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      32.7 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      39.1 Mo
+  float32  h=  93 log_euclidean                    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      31.5 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      38.0 Mo
+  float32  h=  93 affine_invariant                 manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      37.6 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      57.2 Mo
+  float32  h=  93 bures_wasserstein                manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     122.7 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     146.8 Mo
+  float32  h=  46 arithmetic                       manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      20.9 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      23.1 Mo
+  float32  h=  46 harmonic                         manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      19.2 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      21.8 Mo
+  float32  h=  46 geometric_arithmetic_harmonic    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      19.7 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      22.3 Mo
+  float32  h=  46 log_euclidean                    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      19.1 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      21.7 Mo
+  float32  h=  46 affine_invariant                 manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      20.8 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      26.7 Mo
+  float32  h=  46 bures_wasserstein                manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      49.8 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      56.8 Mo
+hyperleaf: 1590 matrices 204x204
+  float64  h= 204 arithmetic                       manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     163.4 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     212.6 Mo
+  float64  h= 204 harmonic                         manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     182.5 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     242.2 Mo
+  float64  h= 204 geometric_arithmetic_harmonic    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     193.3 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     255.0 Mo
+  float64  h= 204 log_euclidean                    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     180.6 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     240.4 Mo
+  float64  h= 204 affine_invariant                 manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     238.7 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     425.1 Mo
+  float64  h= 204 bures_wasserstein                manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     651.8 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     764.9 Mo
+  float64  h= 102 arithmetic                       manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     101.7 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     123.8 Mo
+  float64  h= 102 harmonic                         manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      86.6 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     111.3 Mo
+  float64  h= 102 geometric_arithmetic_harmonic    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      91.3 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     116.5 Mo
+  float64  h= 102 log_euclidean                    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      91.8 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     116.6 Mo
+  float64  h= 102 affine_invariant                 manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     102.3 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     158.7 Mo
+  float64  h= 102 bures_wasserstein                manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     166.7 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     207.0 Mo
+  float32  h= 204 arithmetic                       manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     100.9 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     125.5 Mo
+  float32  h= 204 harmonic                         manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      99.8 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     129.7 Mo
+  float32  h= 204 geometric_arithmetic_harmonic    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     105.3 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     136.1 Mo
+  float32  h= 204 log_euclidean                    manuel {&#x27;ok&#x27;: 6, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 4}     104.3 Mo | auto {&#x27;ok&#x27;: 6, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 4}     136.1 Mo
+  float32  h= 204 affine_invariant                 manuel {&#x27;ok&#x27;: 6, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 4}     127.0 Mo | auto {&#x27;ok&#x27;: 6, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 4}     220.2 Mo
+  float32  h= 204 bures_wasserstein                manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     638.3 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     746.2 Mo
+  float32  h= 102 arithmetic                       manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      58.9 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      70.0 Mo
+  float32  h= 102 harmonic                         manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      60.7 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      73.0 Mo
+  float32  h= 102 geometric_arithmetic_harmonic    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      55.0 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      67.6 Mo
+  float32  h= 102 log_euclidean                    manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      56.1 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      68.5 Mo
+  float32  h= 102 affine_invariant                 manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      60.5 Mo | auto {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}      88.7 Mo
+  float32  h= 102 bures_wasserstein                manuel {&#x27;ok&#x27;: 10, &#x27;nan&#x27;: 0, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     161.8 Mo | auto {&#x27;ok&#x27;: 0, &#x27;nan&#x27;: 10, &#x27;oom&#x27;: 0, &#x27;error&#x27;: 0}     195.0 Mo
+</div>
+</details>
+<details class="exp-log">
+<summary>stderr</summary>
+<div class="exp-log-text">Uninstalled 1 package in 0.29ms
+Installed 1 package in 2ms
+4-deeplearning/batchnorm_cost/real_backward.py:53: AutogradOnlyWarning: use_autograd=False: yetanotherspdnet.nn.BiMap(parametrization_mode=&#x27;static&#x27;) has no manual backward and is differentiated by autograd (the static Stiefel parametrization is torch.nn.utils.parametrizations.orthogonal (Householder product / matrix exponential, differentiated by autograd; no eigenvalue gap appears in its backward). parametrization_mode=&#x27;dynamic&#x27; uses the manual QR / polar retractions.) See yetanotherspdnet.functions.dispatch.AUTOGRAD_ONLY.
+  self.bimap = BiMap(p, h, use_autograd=autograd, device=device, dtype=dtype, generator=generator)
+.venv/lib/python3.12/site-packages/spdnet_datasets/core/config.py:50: UserWarning: SPDNET_DATA_ROOT is not set: the datasets are looked for under ~/spdnet_data. Set SPDNET_DATA_ROOT, or pass data_dir=, to use another copy.
+  return get_data_root() / domain / name
+4-deeplearning/batchnorm_cost/real_backward.py:46: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  return torch.as_tensor(np.asarray(bunch.covariances))
+</div>
+</details>
+</div>
+
 ## Config
 
 `4-deeplearning/experiments/spdnet_real_backward.yaml`

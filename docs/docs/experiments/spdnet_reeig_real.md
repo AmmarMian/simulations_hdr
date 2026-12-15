@@ -389,6 +389,74 @@ uv run python 4-deeplearning/reeig_spectrum/real_data.py
 </div>
 </div>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/spdnet_reeig_real.hdm05.json" data-title="spdnet_reeig_real — hdm05"></div>
+<details class="exp-params" open>
+<summary>commands · hdm05 (1)</summary>
+<div class="exp-log-text"># commit 959b9b7
+uv run python 4-deeplearning/reeig_spectrum/real_data.py --dataset hdm05</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">hdm05: 19491 matrices de taille 93
+  lambda_max median  : 5.924e-02
+  lambda_min median  : 7.719e-05
+  conditionnement    : 8.364e+02   (chapitre: 9.1e+05)
+
+      eps  % ecretees     Loewner      +ReEig      gain
+    1e-06        0.0%   1.296e+04   1.296e+04      1.0x
+    1e-05        0.0%   1.296e+04   1.296e+04      1.0x
+    1e-04       89.2%   1.296e+04   1.000e+04      1.3x
+    1e-03       96.8%   1.296e+04   1.000e+03     13.0x
+    1e-02       98.9%   1.296e+04   1.000e+02    129.6x
+    1e-01      100.0%   1.296e+04   1.000e+01   1295.6x
+</div>
+</details>
+<details class="exp-log">
+<summary>stderr</summary>
+<div class="exp-log-text">Uninstalled 1 package in 0.29ms
+Installed 1 package in 2ms
+</div>
+</details>
+</div>
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/spdnet_reeig_real.hyperleaf.json" data-title="spdnet_reeig_real — hyperleaf"></div>
+<details class="exp-params" open>
+<summary>commands · hyperleaf (1)</summary>
+<div class="exp-log-text"># commit 959b9b7
+uv run python 4-deeplearning/reeig_spectrum/real_data.py --dataset hyperleaf</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">hyperleaf: 1590 matrices de taille 204
+  lambda_max median  : 5.442e+09
+  lambda_min median  : 1.285e+03
+  conditionnement    : 3.979e+06   (chapitre: 6.0e+06)
+
+      eps  % ecretees     Loewner      +ReEig      gain
+    1e-06        0.0%   7.768e-04   7.768e-04      1.0x
+    1e-05        0.0%   7.768e-04   7.768e-04      1.0x
+    1e-04        0.0%   7.768e-04   7.768e-04      1.0x
+    1e-03        0.0%   7.768e-04   7.768e-04      1.0x
+    1e-02        0.0%   7.768e-04   7.768e-04      1.0x
+    1e-01        0.0%   7.768e-04   7.768e-04      1.0x
+</div>
+</details>
+<details class="exp-log">
+<summary>stderr</summary>
+<div class="exp-log-text">Uninstalled 1 package in 0.20ms
+Installed 1 package in 2ms
+.venv/lib/python3.12/site-packages/spdnet_datasets/core/config.py:50: UserWarning: SPDNET_DATA_ROOT is not set: the datasets are looked for under ~/spdnet_data. Set SPDNET_DATA_ROOT, or pass data_dir=, to use another copy.
+  return get_data_root() / domain / name
+4-deeplearning/reeig_spectrum/real_data.py:59: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:208.)
+  covariances = torch.as_tensor(np.asarray(bunch.covariances))
+</div>
+</details>
+</div>
+
 ## Config
 
 `4-deeplearning/experiments/spdnet_reeig_real.yaml`

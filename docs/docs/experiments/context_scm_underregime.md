@@ -262,9 +262,9 @@ commit 5dd225a · 2026-07-02</div>
 <div class="exp-log-text">Launching simulation
 Working... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
 Done.
-Saved mean error in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_scm_underregime/run_2/mean.tex
-Saved cov error in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_scm_underregime/run_2/cov.tex
-Saved cov error in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_scm_underregime/run_2/cond.tex
+Saved mean error in results/context_scm_underregime/run_2/mean.tex
+Saved cov error in results/context_scm_underregime/run_2/cov.tex
+Saved cov error in results/context_scm_underregime/run_2/cond.tex
 </div>
 </details>
 </div>

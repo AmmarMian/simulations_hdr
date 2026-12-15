@@ -251,15 +251,15 @@ commit 7e9acc6 · 2026-07-02</div>
 <div class="exp-log-text">Launching simulation
 Working... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
 Done.
-Saved mean error in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_scm_grandnombres/run_4/mean.tex
-Saved cov error in /Users/ammarmian/Research/HDR/simulations_hdr/results/context_scm_grandnombres/run_4/cov.tex
+Saved mean error in results/context_scm_grandnombres/run_4/mean.tex
+Saved cov error in results/context_scm_grandnombres/run_4/cov.tex
 </div>
 </details>
 <details class="exp-log">
 <summary>stderr</summary>
-<div class="exp-log-text">/Users/ammarmian/Research/HDR/simulations_hdr/.venv/lib/python3.12/site-packages/matplot2tikz/_cleanfigure.py:149: UserWarning: Cleaning Line Collections (scatter plot) is not supported yet.
+<div class="exp-log-text">.venv/lib/python3.12/site-packages/matplot2tikz/_cleanfigure.py:149: UserWarning: Cleaning Line Collections (scatter plot) is not supported yet.
   _recursive_cleanfigure(child, target_resolution, scale_precision)
-/Users/ammarmian/Research/HDR/simulations_hdr/.venv/lib/python3.12/site-packages/matplot2tikz/_cleanfigure.py:149: UserWarning: Cleaning Line Collections (scatter plot) is not supported yet.
+.venv/lib/python3.12/site-packages/matplot2tikz/_cleanfigure.py:149: UserWarning: Cleaning Line Collections (scatter plot) is not supported yet.
   _recursive_cleanfigure(child, target_resolution, scale_precision)
 </div>
 </details>
