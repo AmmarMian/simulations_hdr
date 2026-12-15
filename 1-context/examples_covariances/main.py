@@ -42,11 +42,14 @@ if __name__ == "__main__":
     # Covariance matrices
     cov_id = np.eye(d)
     cov_toeplitz = toeplitz(np.power(rho, np.arange(0, d)))
-    cov_rd = np.empty((d, d))
-    cov_rd[np.tril_indices(d)] = 2 * rng.random(int(d * (d + 1) / 2)) - 1
-    cov_rd[np.triu_indices(d)] = cov_rd[np.tril_indices(d)]
-    cov_rd[np.diag_indices(d)] = 1
-    cov_rd = 0.5 * (cov_rd + cov_rd.T)
+    # Correlation matrix of a Wishart draw: no pattern, but positive definite by
+    # construction (a symmetric matrix of uniform entries is not a covariance).
+    factor = rng.standard_normal((d, d + 2))
+    cov_rd = factor @ factor.T
+    scale = np.sqrt(np.diag(cov_rd))
+    cov_rd = cov_rd / np.outer(scale, scale)
+    np.savez(os.path.join(_args.storage_path, "results.npz"), seed=_args.seed, rho=rho,
+             identite=cov_id, toeplitz=cov_toeplitz, quelconque=cov_rd)
 
     # Single figure with all three matrices
     fig, axes = plt.subplots(1, 3, figsize=(12, 4))
