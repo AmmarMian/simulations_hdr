@@ -5,7 +5,7 @@
       "cmd": "uv run python 3-learning/graph_factor/protocol.py run gnss <out>/gnss --workers 24"
     },
     {
-      "commit": "54670bb",
+      "commit": "9fabcb1",
       "cmd": "uv run python 3-learning/graph_factor/gnss_graphs.py <out>/gnss <tables>"
     }
   ],
@@ -17,7 +17,7 @@
     "sha_short": "55da3c8",
     "run_date": "2026-12-11",
     "run_month": "2026-12",
-    "registered_at": "2026-12-15T20:52:02Z",
+    "registered_at": "2026-12-15T21:42:06Z",
     "seed": "deterministic",
     "embed_npy": false
   }

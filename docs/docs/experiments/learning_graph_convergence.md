@@ -19,6 +19,11 @@ uv run python 3-learning/graph_factor/convergence/main.py --storage_path <dir>
 ```
 
 <span class="marginnote">
+  <span class="mn-label">Run · graphes-animals-converges</span>
+  <code>2 commands, listed below</code><br>
+  <span class="mn-date">a58f97a · 2026-12-15</span>
+</span>
+<span class="marginnote">
   <span class="mn-label">Run · graphes-animals</span>
   <code>1 command, listed below</code><br>
   <span class="mn-date">a58f97a · 2026-12-15</span>
@@ -412,6 +417,17 @@ gnss_EGFM      published:  999 it (Terminated - max iterations reached after 1.7
 .venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py:2373: RuntimeWarning: invalid value encountered in slogdet
   sign, logdet = _umath_linalg.slogdet(a, signature=signature)
 </div>
+</details>
+</div>
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/learning_graph_convergence.graphes-animals-converges.json" data-title="learning_graph_convergence — graphes-animals-converges"></div>
+<details class="exp-params" open>
+<summary>commands · graphes-animals-converges (2)</summary>
+<div class="exp-log-text"># commit a58f97a
+uv run python 3-learning/graph_factor/convergence/main.py
+# commit 9fabcb1
+uv run python 3-learning/graph_factor/convergence/converged_graphs.py &lt;out&gt; &lt;tables&gt;</div>
 </details>
 </div>
 

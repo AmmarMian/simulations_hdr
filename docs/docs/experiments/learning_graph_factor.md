@@ -392,7 +392,7 @@ uv run python 3-learning/graph_factor/aggregate.py synth &lt;out&gt;/synth &lt;t
 <summary>commands · graphes-valides (2)</summary>
 <div class="exp-log-text"># commit 55da3c8
 uv run python 3-learning/graph_factor/protocol.py run gnss &lt;out&gt;/gnss --workers 24
-# commit 54670bb
+# commit 9fabcb1
 uv run python 3-learning/graph_factor/gnss_graphs.py &lt;out&gt;/gnss &lt;tables&gt;</div>
 </details>
 </div>
