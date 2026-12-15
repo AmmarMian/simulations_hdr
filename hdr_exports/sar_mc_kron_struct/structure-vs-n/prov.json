@@ -1,13 +1,13 @@
 {
   "git_sha": "9512517",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/2-detection/sar_experiments/mc_simulations/mc_kron_structure_vs_n.py",
+  "script": "2-detection/sar_experiments/mc_simulations/mc_kron_structure_vs_n.py",
   "args": {
     "n_trials": 1000,
     "seed": 42,
     "backend": "numpy",
     "n_workers": null,
     "export": true,
-    "export_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/sar_mc_kron_struct/run_37",
+    "export_path": "results/sar_mc_kron_struct/run_37",
     "show_interactive": false,
     "a": 3,
     "b": 4,
@@ -33,7 +33,7 @@
     "debug": false
   },
   "elapsed_s": 50.588,
-  "title": "Ce que la structure ach\u00e8te  (a=3, b=4, T=25, nu=1.0)",
+  "title": "Ce que la structure achète  (a=3, b=4, T=25, nu=1.0)",
   "hdr": {
     "id": "structure-vs-n",
     "exp": "sar_mc_kron_struct",

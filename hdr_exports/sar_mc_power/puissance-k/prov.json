@@ -7,7 +7,7 @@
     "backend": "numpy",
     "n_workers": 12,
     "export": true,
-    "export_path": "/home/ammarmian/runs/hdr_c3b50e2/results/sar_mc_power/run_20261210_k",
+    "export_path": "results/sar_mc_power/run_20261210_k",
     "show_interactive": false,
     "n_features": 8,
     "T_max": 500,
@@ -52,7 +52,6 @@
     "run_month": "2026-12",
     "seed": "42",
     "embed_npy": false,
-    "host": "ame",
     "registered_at": "2026-12-15T11:54:21Z"
   }
 }

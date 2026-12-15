@@ -1,4 +1,4 @@
-"""Clean protocol for ECML23 graph models (see PROTOCOLE.md).
+"""Clean protocol for ECML23 graph models under nested cross-validation.
 
 One *job* fits one lambda path for one (data set, fold, geometry, nu, k) and
 writes its raw results to ``<out>/<job id>.pkl``. Selection and scoring are done

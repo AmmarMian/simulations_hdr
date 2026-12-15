@@ -1,6 +1,6 @@
 {
   "git_sha": "590ac0f",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/1-context/riemann_frobenius_rao/main.py",
+  "script": "1-context/riemann_frobenius_rao/main.py",
   "args": {
     "n_features": 7,
     "n_samples": [
@@ -19,7 +19,7 @@
     "dof": 3.0,
     "condition": 50.0,
     "iter_max": 300,
-    "storage_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_riemann_frobenius_rao/run_33",
+    "storage_path": "results/context_riemann_frobenius_rao/run_33",
     "show_interactive": false,
     "export": true,
     "axis_width": "0.45\\textwidth",

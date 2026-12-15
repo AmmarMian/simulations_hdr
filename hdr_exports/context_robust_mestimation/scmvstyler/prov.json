@@ -1,6 +1,6 @@
 {
   "git_sha": "f81a05e",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/1-context/robust_mestimation/main.py",
+  "script": "1-context/robust_mestimation/main.py",
   "args": {
     "distributions": [
       "gaussian",
@@ -15,7 +15,7 @@
     "shape_gengauss": 0.15,
     "iter_max": 100,
     "tol": 1e-08,
-    "storage_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_robust_mestimation/run_15",
+    "storage_path": "results/context_robust_mestimation/run_15",
     "show_interactive": false,
     "export": true,
     "backend": "numpy",

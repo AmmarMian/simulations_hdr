@@ -1,6 +1,6 @@
 {
   "git_sha": "a5d445d*",
-  "script": "/home/ammarmian/runs/simulations_hdr_pdsnr/2-detection/sonar_experiments/mc_simulations/mc_pd_snr.py",
+  "script": "2-detection/sonar_experiments/mc_simulations/mc_pd_snr.py",
   "args": {
     "n_trials": 10000,
     "seed": 42,
@@ -28,7 +28,7 @@
     "chunk_size": 200
   },
   "elapsed_s": 2450.051,
-  "title": "PD vs SNR \u2014 sonar (m=64, K=256, k clutter, PFA=0.01)",
+  "title": "PD vs SNR — sonar (m=64, K=256, k clutter, PFA=0.01)",
   "hdr": {
     "id": "pd-rsb-k",
     "exp": "sonar_pd_snr",

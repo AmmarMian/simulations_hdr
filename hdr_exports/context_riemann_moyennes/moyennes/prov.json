@@ -1,6 +1,6 @@
 {
   "git_sha": "0264bed",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/1-context/riemann_moyennes/main.py",
+  "script": "1-context/riemann_moyennes/main.py",
   "args": {
     "n_matrices": 15,
     "dispersion": 0.9,
@@ -8,7 +8,7 @@
     "radius": 1.0,
     "iter_max": 100,
     "tol": 1e-10,
-    "storage_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_riemann_moyennes/run_39",
+    "storage_path": "results/context_riemann_moyennes/run_39",
     "show_interactive": false,
     "export": true,
     "axis_width": "0.45\\textwidth",

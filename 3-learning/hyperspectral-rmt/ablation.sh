@@ -2,7 +2,7 @@
 # Single-seed ablation of the gap published in ICML24 on Salinas: start from
 # the matched chain and change, one at a time, what differed between the two
 # published pipelines (K-means start, empty clusters, stopping, centring of
-# each window). Run on ame, 2026-12-10, at commits e947ed5 (A-F) and 313dbaf
+# each window). Run on 2026-12-10, at commits e947ed5 (A-F) and 313dbaf
 # (G-I, --center-windows). Then collect_ablation.py builds the table.
 #   bash ablation.sh <out_dir>
 set -e

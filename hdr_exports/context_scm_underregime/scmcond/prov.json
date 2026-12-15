@@ -1,14 +1,14 @@
 {
   "git_sha": "5dd225a",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/1-context/scm_underregime/main.py",
+  "script": "1-context/scm_underregime/main.py",
   "args": {
     "N": 30,
     "n_trials": 10000,
-    "storage_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_scm_underregime/run_2",
+    "storage_path": "results/context_scm_underregime/run_2",
     "show_interactive": false,
     "export": true,
     "seed": 42,
-    "output_dir": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_scm_underregime/run_2"
+    "output_dir": "results/context_scm_underregime/run_2"
   },
   "hdr": {
     "id": "scmcond",

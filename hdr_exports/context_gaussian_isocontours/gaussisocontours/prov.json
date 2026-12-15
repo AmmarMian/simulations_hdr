@@ -1,11 +1,11 @@
 {
   "git_sha": "5d050cb",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/1-context/probability_densities/main.py",
+  "script": "1-context/probability_densities/main.py",
   "args": {
     "n_samples": 50,
     "rho": 0.8,
     "condition": 50.0,
-    "storage_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_gaussian_isocontours/run_12",
+    "storage_path": "results/context_gaussian_isocontours/run_12",
     "show_interactive": false,
     "export": true,
     "seed": 42

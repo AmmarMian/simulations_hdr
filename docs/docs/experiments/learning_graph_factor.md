@@ -8,7 +8,7 @@
 
 # learning_graph_factor
 
-ECML23 graph models (GGM, EGM, GGFM, EGFM) under a pre-registered protocol — nested cross-validation, full normalised densities, GNSS held-out likelihood and synthetic edge recovery (see <a href="#protocol">full protocol</a>)
+ECML23 graph models (GGM, EGM, GGFM, EGFM) under a pre-registered protocol — nested cross-validation, full normalised densities, GNSS held-out likelihood and synthetic edge recovery
 
 **Tags:** `learning`  `graphs`  `elliptical`  `factor-model`
 
@@ -37,7 +37,7 @@ uv run python 3-learning/graph_factor/protocol.py run {gnss,synth} <out dir> --w
 <summary><span class="src-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Source code</span><span class="param-alias">288 lines</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
 <div class="src-body">
 <p class="src-path">3-learning/graph_factor/protocol.py</p>
-<div class="highlight"><pre><span></span><span class="sd">&quot;&quot;&quot;Clean protocol for ECML23 graph models (see PROTOCOLE.md).</span>
+<div class="highlight"><pre><span></span><span class="sd">&quot;&quot;&quot;Clean protocol for ECML23 graph models under nested cross-validation.</span>
 
 <span class="sd">One *job* fits one lambda path for one (data set, fold, geometry, nu, k) and</span>
 <span class="sd">writes its raw results to ``&lt;out&gt;/&lt;job id&gt;.pkl``. Selection and scoring are done</span>
@@ -412,118 +412,129 @@ uv run python 3-learning/graph_factor/aggregate.py synth &lt;out&gt;/synth &lt;t
 
 ## Protocol
 
-Source: [`3-learning/graph_factor/PROTOCOLE.md`](https://github.com/AmmarMian/simulations_hdr/blob/main/3-learning/graph_factor/PROTOCOLE.md) (in French).
-
-Rédigé le 2026-12-11, **avant** les calculs. Tout écart au protocole sera
-signalé comme tel dans les résultats.
+Ce protocole a été fixé le 11 décembre 2026, avant les calculs. Les
+modifications apportées ensuite sont décrites et datées dans la dernière
+section.
 
 ### Questions
 
 1. La vraisemblance elliptique (loi t) décrit-elle mieux les données que la
-      gaussienne ? Est-ce qu'elle retrouve mieux le graphe ?
-2. La contrainte factorielle (Σ = U S Uᵀ + diag(d), rang k) apporte-t-elle
-      quelque chose une fois que λ est choisi correctement ?
+      vraisemblance gaussienne, et retrouve-t-elle mieux le graphe ?
+2. La contrainte factorielle Σ = U S Uᵀ + diag(d), de rang k, apporte-t-elle un
+      gain lorsque la pénalité λ est choisie par validation croisée ?
 
-Quatre méthodes : GGM (gaussien, Σ SPD quelconque), EGM (t, SPD), GGFM
-(gaussien, factoriel), EGFM (t, factoriel). Elles sont toutes estimées par
-`hdrlib.learning.graphs.learn_graph` (géométrie corrigée, ε = 1e-3), avec un
-chemin en λ croissant démarré à chaud.
+### Méthodes comparées
+
+| Méthode | Vraisemblance | Contrainte sur Σ |
+|---|---|---|
+| GGM | gaussienne | aucune |
+| EGM | loi t | aucune |
+| GGFM | gaussienne | factorielle, rang k |
+| EGFM | loi t | factorielle, rang k |
+
+Les quatre méthodes minimisent la log-vraisemblance négative pénalisée de
+l'article ECML 2023, avec un lissage ε = 10⁻³ de la valeur absolue. Les solutions sont
+calculées le long d'un chemin en λ croissant, chaque problème étant initialisé
+par la solution du précédent.
 
 ### Règles communes
 
-- **Une seule grille pour toutes les méthodes d'un même jeu.**
-    - λ ∈ {0} ∪ geomspace(1e-3, 0.3, 7) ;
-    - ν = ∞ pour les méthodes gaussiennes ; pour les méthodes t, ν ∈ {30, 10, 5, 3} sur GNSS et {10, 3} sur les données synthétiques, grille réduite pour des raisons de coût ;
-    - k ∈ {1, 2, 3, 4, 6, 8, 12, 16} sur GNSS (12 et 16 ajoutés le 2026-12-11, voir « Écarts »), {5, 10, 20} sur les données synthétiques (p = 50).
-- **Sélection par validation croisée imbriquée.** Pour chaque méthode, chaque
-    bloc externe choisit les hyperparamètres qui maximisent la log-vraisemblance
-    moyenne de validation dans les blocs internes. L'ajustement est ensuite
-    refait sur tout l'apprentissage externe, puis évalué sur le test. Le test ne
-    sert jamais au choix.
-- **Score : densités normalisées complètes.** Gaussienne N(0, Σ) ou t_ν(0, Σ),
-    constantes comprises, sinon les deux familles ne sont pas comparables.
-- **Convergence.** 20 000 itérations au plus par λ, grad_tol = 1e-6. Le
-    plafond a été relevé de 5000 à 20 000 après un essai de temps de calcul,
-    avant tout résultat : à 5000 itérations, les ajustements synthétiques avec
-    k = 20 gardaient un gradient de l'ordre de 0,1. La norme du
-    gradient finale est enregistrée, et les runs au-dessus de 1e-3 sont comptés
-    et signalés.
-- **Incertitude.** La moyenne ± l'écart-type porte sur les blocs externes (ou
-    sur les tirages), pas sur les échantillons. Les comparaisons sont des
-    différences **appariées** par bloc ou par tirage. Les valeurs brutes sont
-    conservées.
+**Grilles d'hyperparamètres.** Pour un jeu de données, toutes les méthodes
+partagent les mêmes grilles.
 
-### Exécution
+| Hyperparamètre | Données GNSS | Données synthétiques |
+|---|---|---|
+| λ | 0 et 7 valeurs géométriques de 10⁻³ à 0,3 | identique |
+| ν (EGM, EGFM) | 30, 10, 5, 3 | 10, 3 |
+| k (GGFM, EGFM) | 1, 2, 3, 4, 6, 8, 12, 16 | 5, 10, 20 |
 
-`protocol.py` (une tâche = un chemin en λ), sur ame, 24 processus. Modèles factoriels : voir « Écarts ». La
-projection horizontale est calculée dans la base propre de S, en O(k³), et
-coïncide avec le code publié (tests/test_graphs.py).
+Les grilles des données synthétiques sont réduites pour limiter le coût de
+calcul. Les rangs 12 et 16 des données GNSS ont été ajoutés après un premier
+passage (voir « Modifications du protocole »).
 
-### GNSS (Piton de la Fournaise)
+**Sélection.** La validation croisée est imbriquée. Pour chaque méthode et
+chaque bloc externe, on retient les hyperparamètres qui maximisent la
+log-vraisemblance moyenne de validation sur les blocs internes. Le modèle est
+ensuite réestimé sur tout l'ensemble d'apprentissage externe, puis évalué sur le
+bloc de test, qui n'intervient jamais dans le choix.
 
-- **Variable.** Incrément journalier d'altitude, x_t − x_{t−1}, défini seulement si
-    les deux jours sont observés. Les positions cumulées (autocorrélation
-    0,997) ne sont pas des tirages.
-- **Stations.** Celles qui ont plus de 20 % d'incréments manquants sont
-    exclues (règle fixée avant d'avoir regardé les résultats). Pas
-    d'imputation.
-- **Découpage.**
-    - 5 blocs externes contigus dans le temps.
-    - 10 jours retirés de l'apprentissage de chaque côté du bloc de test, car l'incrément a une autocorrélation de −0,29 à un jour.
-    - Les blocs internes suivent la même règle : 4 blocs, même marge.
-- **Ajustement.** Sur les jours complets de l'apprentissage. Centrage et échelle
-    par station sont calculés sur ces mêmes jours, puis appliqués au test.
-- **Score de test.** Densité marginale sur les stations observées chaque jour
-    (Σ_OO, exacte pour les deux familles).
-- **Analyse de sensibilité (secondaire).** Le score est recalculé en séparant
-    les jours calmes des jours dont la norme d'incrément dépasse le quantile
-    99 % de l'apprentissage.
-- **Stabilité du graphe.** Aux hyperparamètres choisis, comparer les 2p arêtes
-    de plus forte |corrélation partielle| entre blocs externes (indice de
-    Jaccard moyen).
+**Score.** Les densités sont normalisées, constantes comprises : N(0, Σ) dans le
+cas gaussien, t_ν(0, Σ) dans le cas elliptique. Les deux familles sont ainsi
+comparables.
 
-### Données synthétiques (cadre du supplément ECML23)
+**Convergence.** Chaque problème est résolu jusqu'à une norme de gradient de
+10⁻⁶, avec au plus 20 000 itérations. Cette limite a été fixée après un essai de
+temps de calcul, avant tout résultat. La norme finale est enregistrée, et les
+ajustements qui restent au-dessus de 10⁻³ sont comptés et signalés.
 
-- **Vérité.** Θ = L + 0,1 I, avec L le laplacien pondéré (poids U(2, 5)) d'un graphe
-    BA, ER(0,1), WS(5, 0,1) ou RG(0,2) sur p = 50 nœuds.
-- **Données.** Gaussiennes ou t3, de matrice d'échelle Θ⁻¹ ; n ∈ {105, 500} ;
-    10 tirages par configuration.
-- **Sélection.** Validation croisée à 4 blocs aléatoires (les tirages sont
-    i.i.d.), même grille, sur l'échantillon seul.
-- **Scores, calculés contre la vérité.**
-    - L'AUC du classement des |corrélations partielles|.
-    - Le F1 des |E| plus fortes.
-    - Les deux sont rapportés au λ choisi par les données (résultat principal) et au meilleur λ connaissant la vérité (borne optimiste, secondaire).
+**Incertitude.** On donne la moyenne et l'écart type sur les blocs externes, ou
+sur les tirages pour les données synthétiques. Les méthodes sont comparées par
+différences appariées, bloc par bloc ou tirage par tirage. Les valeurs
+individuelles sont conservées.
+
+### Données GNSS du Piton de la Fournaise
+
+- **Variable.** Incrément journalier d'altitude x_t − x_{t−1}, défini lorsque les
+    deux jours sont observés. Les positions elles-mêmes ont une autocorrélation de
+    0,997 à un jour et ne peuvent pas être traitées comme des tirages indépendants.
+- **Stations.** Les stations auxquelles il manque plus de 20 % des incréments sont
+    exclues. Les valeurs manquantes ne sont pas imputées.
+- **Découpage.** Cinq blocs externes contigus dans le temps, et quatre blocs
+    internes construits de la même façon. Dix jours sont retirés de l'apprentissage
+    de part et d'autre de chaque bloc évalué, car les incréments ont une
+    autocorrélation de −0,29 à un jour.
+- **Estimation.** Elle porte sur les jours complets de l'apprentissage. Le centrage
+    et l'échelle de chaque station sont calculés sur ces jours, puis appliqués au
+    test.
+- **Score de test.** Densité marginale des stations observées chaque jour, obtenue
+    en restreignant Σ à ces stations, ce qui est exact pour les deux familles.
+- **Analyse secondaire.** Le score est recalculé en séparant les jours dont la
+    norme de l'incrément dépasse le quantile à 99 % de l'apprentissage.
+- **Stabilité du graphe.** Indice de Jaccard moyen, entre blocs externes, des 2p
+    arêtes de plus forte corrélation partielle en valeur absolue.
+
+### Données synthétiques
+
+- **Graphes.** Barabási-Albert (BA), Erdős-Rényi (ER, probabilité 0,1),
+    Watts-Strogatz (WS, 5 voisins, probabilité 0,1) et géométrique aléatoire (RG,
+    rayon 0,2), sur p = 50 nœuds, comme dans le supplément de l'article.
+- **Matrice de précision.** Θ = L + 0,1 I, où L est le laplacien du graphe, avec des
+    poids uniformes entre 2 et 5.
+- **Tirages.** Loi gaussienne ou loi t à 3 degrés de liberté, de matrice d'échelle
+    Θ⁻¹, avec n = 105 ou 500 observations et dix tirages par configuration.
+- **Sélection.** Validation croisée à quatre blocs aléatoires, les observations
+    étant indépendantes.
+- **Scores.** Aire sous la courbe ROC du classement des corrélations partielles en
+    valeur absolue, et F1 des |E| plus fortes, par rapport au graphe vrai. Le résultat
+    principal est donné au λ choisi par validation croisée. Le score au meilleur λ
+    connaissant le graphe vrai est donné à titre de borne optimiste.
 
 ### Données animals
 
-Elles sont binaires et leurs observations ne sont pas i.i.d. : aucun critère
-de vraisemblance n'y est valable. Elles ne servent qu'à une description
-(modularité à nombre d'arêtes fixé, comparée à un graphe aléatoire de même
-taille), sans conclusion sur l'intérêt des modèles.
+Ces données sont binaires et leurs observations ne sont pas des tirages
+indépendants, si bien qu'aucun critère de vraisemblance ne s'y applique. Elles ne
+font l'objet que d'une description des graphes obtenus, sans conclusion sur
+l'intérêt des modèles.
 
-### Écarts au protocole
+### Modifications du protocole
 
-**2026-12-11, après le premier passage (gradient conjugué, départ ACP unique).**
-Le passage synthétique a été arrêté à 1 343 tâches sur 9 600 et archivé dans
-`results/graph_protocol_cg_20261211`. Le passage GNSS était complet. Deux
-écarts, puis tout est relancé :
+Les deux modifications suivantes datent du 11 décembre 2026. Elles font suite à un
+premier passage, complet sur les données GNSS et interrompu après 1 343 des 9 600
+ajustements synthétiques. Tous les calculs ont ensuite été repris avec le protocole
+modifié.
 
-1. **Solveur et départs multiples des modèles factoriels.** Avec k ≥ 10, le coût
-      a plusieurs minima locaux. Sur RG, t3, n = 105, 16 départs donnent 6 à 8
-      minima distincts, avec un F1 de 0,71 à 0,85, et le départ ACP n'est pas le
-      meilleur. Le gradient conjugué sur la variété quotient (U, S, d) ne converge
-      pas en 20 000 itérations : les facteurs faibles y laissent des directions
-      presque plates. Le modèle est désormais écrit Σ = L Lᵀ + diag(e^s), avec le
-      même coût, et résolu par L-BFGS (`hdrlib`, géométrie `lowrank`). Pour
-      k ≥ 10, le chemin en λ part de 5 points (ACP et 4 tirages, graine fixe) ;
-      pour chaque λ, on garde le point de plus faible coût **d'apprentissage**.
-      Le choix ne regarde donc ni la validation ni le test.
-2. **Grille de rang GNSS étendue à 12 et 16.** Au premier passage, EGFM
-      choisissait k = 8, le bord de la grille, dans les 5 blocs. Cet ajout est
-      décidé après avoir vu ce choix, et le signaler est la seule façon de le
-      rendre honnête. Les résultats du premier passage sont conservés pour
-      comparaison.
+1. **Résolution des modèles factoriels.** Pour k ≥ 10, le coût a plusieurs minima
+      locaux : sur un graphe RG avec la loi t et n = 105, seize points de départ
+      conduisent à six à huit minima distincts, de F1 compris entre 0,71 et 0,85. Le
+      gradient conjugué sur la variété quotient n'atteignait pas non plus la tolérance
+      en 20 000 itérations. Le même coût est désormais minimisé par L-BFGS avec la
+      paramétrisation Σ = L Lᵀ + diag(eˢ). Pour k ≥ 10, le chemin en λ est calculé
+      depuis cinq points de départ (une analyse en composantes principales et quatre
+      tirages aléatoires), et on garde pour chaque λ la solution de plus faible coût
+      d'apprentissage. Ce choix n'utilise ni la validation ni le test.
+2. **Rangs 12 et 16 sur les données GNSS.** Lors du premier passage, EGFM retenait
+      k = 8, la plus grande valeur de la grille, dans les cinq blocs. La grille a donc
+      été étendue après l'observation de ce choix.
 
 ## Config
 

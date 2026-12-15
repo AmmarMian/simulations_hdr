@@ -1,6 +1,6 @@
 {
   "git_sha": "2052344*",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/2-detection/sonar_experiments/mc_simulations/mc_pfa_threshold.py",
+  "script": "2-detection/sonar_experiments/mc_simulations/mc_pfa_threshold.py",
   "args": {
     "n_trials": 200,
     "seed": 42,
@@ -27,7 +27,7 @@
     "chunk_size": 200
   },
   "elapsed_s": 4.332,
-  "title": "PFA vs threshold \u2014 sonar (m=64, K=256, gaussian clutter)",
+  "title": "PFA vs threshold — sonar (m=64, K=256, gaussian clutter)",
   "hdr": {
     "id": "seuil-pfa",
     "exp": "sonar_pfa_threshold",

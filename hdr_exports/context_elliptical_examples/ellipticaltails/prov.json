@@ -1,6 +1,6 @@
 {
   "git_sha": "7dfc9eb",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/1-context/elliptical_examples/main.py",
+  "script": "1-context/elliptical_examples/main.py",
   "args": {
     "distributions": [
       "gaussian",
@@ -13,7 +13,7 @@
     "dof_student": 3.0,
     "dof_k": 2.0,
     "shape_gengauss": 0.5,
-    "storage_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_elliptical_examples/run_13",
+    "storage_path": "results/context_elliptical_examples/run_13",
     "show_interactive": false,
     "export": true,
     "backend": "numpy",

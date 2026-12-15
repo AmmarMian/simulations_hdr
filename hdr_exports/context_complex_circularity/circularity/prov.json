@@ -1,6 +1,6 @@
 {
   "git_sha": "7812a73",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/1-context/complex_circularity/main.py",
+  "script": "1-context/complex_circularity/main.py",
   "args": {
     "rho": [
       0.0,
@@ -17,7 +17,7 @@
     "gamma": 1.0,
     "n_samples": 600,
     "probability": 0.9,
-    "storage_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_complex_circularity/run_18",
+    "storage_path": "results/context_complex_circularity/run_18",
     "show_interactive": false,
     "export": true,
     "axis_width": "0.45\\textwidth",

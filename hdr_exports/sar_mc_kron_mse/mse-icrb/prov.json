@@ -1,13 +1,13 @@
 {
   "git_sha": "313dbaf",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/2-detection/sar_experiments/mc_simulations/mc_kron_mse_icrb.py",
+  "script": "2-detection/sar_experiments/mc_simulations/mc_kron_mse_icrb.py",
   "args": {
     "n_trials": 1000,
     "seed": 42,
     "backend": "numpy",
     "n_workers": 10,
     "export": true,
-    "export_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/sar_mc_kron_mse/run_55",
+    "export_path": "results/sar_mc_kron_mse/run_55",
     "show_interactive": false,
     "n_features": 8,
     "T_max": 1000,

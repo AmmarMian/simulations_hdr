@@ -1,8 +1,8 @@
 {
   "git_sha": "9bcab17",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/1-context/examples_covariances/main.py",
+  "script": "1-context/examples_covariances/main.py",
   "args": {
-    "storage_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_example_covariances/run_5",
+    "storage_path": "results/context_example_covariances/run_5",
     "show_interactive": false,
     "export": true,
     "seed": 42

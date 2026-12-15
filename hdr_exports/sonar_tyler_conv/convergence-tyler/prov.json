@@ -1,13 +1,13 @@
 {
   "git_sha": "9512517",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/2-detection/sonar_experiments/mc_simulations/tyler_convergence.py",
+  "script": "2-detection/sonar_experiments/mc_simulations/tyler_convergence.py",
   "args": {
     "n_trials": 1000,
     "seed": 42,
     "backend": "numpy",
     "n_workers": null,
     "export": true,
-    "export_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/sonar_tyler_conv/run_38",
+    "export_path": "results/sonar_tyler_conv/run_38",
     "show_interactive": false,
     "m": 64,
     "beta": 0.0003,

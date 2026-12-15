@@ -75,6 +75,21 @@ parser.add_argument("--export-dir", default="hdr_exports", dest="export_dir",
     help="Local staging directory for LaTeX exports. Default: ./hdr_exports")
 args = parser.parse_args()
 
+
+
+def public(v):
+    """Provenance without machine paths: this repository is public."""
+    if isinstance(v, dict):
+        return {k: public(x) for k, x in v.items() if k != "host"}
+    if isinstance(v, list):
+        return [public(x) for x in v]
+    if isinstance(v, str):
+        v = re.sub(re.escape(str(Path(__file__).resolve().parent)) + r"/?", "", v)
+        return re.sub(r"/(?:Users|home)/\S*?(?:(results/\S+)|([^/\s]+))(?=\s|$)",
+                      lambda m: m.group(1) or f"<data>/{m.group(2)}", v)
+    return v
+
+
 # ── Resolve paths ─────────────────────────────────────────────────────────────
 run_dir = Path(args.storage_path).resolve()
 if not run_dir.is_dir():
@@ -131,7 +146,7 @@ if args.assets:
         prov["note"] = args.note
     prov["hdr"].setdefault("seed", args.seed_label or "deterministic")
     prov["hdr"].setdefault("embed_npy", False)
-    (dest_dir / "prov.json").write_text(json.dumps(prov, indent=2, default=str, ensure_ascii=False))
+    (dest_dir / "prov.json").write_text(json.dumps(public(prov), indent=2, default=str, ensure_ascii=False))
     print(f"Staged '{fig_id}' ({len(commands)} command(s)) in {dest_dir}/")
     sys.exit(0)
 
@@ -224,7 +239,7 @@ prov = {
 dest_dir = export_base / exp_name / fig_id
 dest_dir.mkdir(parents=True, exist_ok=True)
 
-(dest_dir / "prov.json").write_text(json.dumps(prov, indent=2, default=str))
+(dest_dir / "prov.json").write_text(json.dumps(public(prov), indent=2, default=str))
 
 # Copy assets referenced by the .tex (PNGs from matplot2tikz, etc.)
 # Sanitize filenames (_ -> -) and rewrite paths relative to dissertation root.

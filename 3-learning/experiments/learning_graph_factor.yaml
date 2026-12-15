@@ -1,5 +1,5 @@
 name: learning_graph_factor
-description: ECML23 graph models (GGM, EGM, GGFM, EGFM) under a pre-registered protocol — nested cross-validation, full normalised densities, GNSS held-out likelihood and synthetic edge recovery (see 3-learning/graph_factor/PROTOCOLE.md)
+description: ECML23 graph models (GGM, EGM, GGFM, EGFM) under a pre-registered protocol — nested cross-validation, full normalised densities, GNSS held-out likelihood and synthetic edge recovery
 path: 3-learning/graph_factor
 executable: 3-learning/graph_factor/protocol.py
 executable_command: uv run python

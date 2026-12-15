@@ -17,7 +17,7 @@
     "n_iterations": 5,
     "cond": 100000.0,
     "n_repeats": 5,
-    "storage_path": "/home/ammarmian/runs/hdr_spdnet/results/spdnet_batchnorm_cost/run_5",
+    "storage_path": "results/spdnet_batchnorm_cost/run_5",
     "show_interactive": false,
     "export": true,
     "axis_width": "0.45\\textwidth",

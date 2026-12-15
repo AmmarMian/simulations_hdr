@@ -1,15 +1,15 @@
 {
   "git_sha": "5dd225a*",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/1-context/lwf_underregime/main.py",
+  "script": "1-context/lwf_underregime/main.py",
   "args": {
     "N": 30,
     "n_trials": 10000,
-    "storage_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_lwf_underregime/run_3",
+    "storage_path": "results/context_lwf_underregime/run_3",
     "alpha": 0.1,
     "show_interactive": false,
     "export": true,
     "seed": 42,
-    "output_dir": "/Users/ammarmian/Research/HDR/simulations_hdr/results/context_lwf_underregime/run_3"
+    "output_dir": "results/context_lwf_underregime/run_3"
   },
   "hdr": {
     "id": "lwfcond",

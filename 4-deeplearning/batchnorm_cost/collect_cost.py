@@ -1,6 +1,6 @@
 # Cost of the batch-norm backward pass, drawn for the SPDnet chapter.
 #
-# Reads the four sweeps of spdnet_batchnorm_cost (qanat runs 76 to 79, ame, CUDA,
+# Reads the four sweeps of spdnet_batchnorm_cost (qanat runs 76 to 79, CUDA,
 # float64): memory retained by the autograd graph (saved_tensors_hooks) for the
 # geometric (affine-invariant) and GAH means, explicit backward against automatic
 # differentiation, along the matrix size, the batch size, the depth and the number
@@ -47,7 +47,7 @@ def main(out):
         "script": "4-deeplearning/batchnorm_cost/main.py ; collect_cost.py",
         "args": {
             "runs": "qanat 76 (taille), 77 (batch), 78 (profondeur), 79 (itérations)",
-            "machine": "ame, CUDA, float64",
+            "machine": "CUDA, float64",
             "defauts": "p = 64, batch 64, 1 couche, 5 itérations, conditionnement 1e5",
             "mesure": "mémoire retenue par le graphe (saved_tensors_hooks), moyenne de 5 répétitions",
         },

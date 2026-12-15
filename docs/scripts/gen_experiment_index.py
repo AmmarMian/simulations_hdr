@@ -671,8 +671,7 @@ def _protocol_section(exp: dict) -> list[str]:
     text = re.sub(r"^(#+ )", r"#\1", text, flags=re.M)
     # GitHub nests lists on 2 spaces, python-markdown on 4.
     text = re.sub(r"^( +)(?=\S)", lambda m: m.group(1) * 2, text, flags=re.M)
-    return ["## Protocol", "",
-            f'Source: [`{path}`]({GITHUB_BLOB}/{path}) (in French).', "", text.strip(), ""]
+    return ["## Protocol", "", text.strip(), ""]
 
 
 def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None:

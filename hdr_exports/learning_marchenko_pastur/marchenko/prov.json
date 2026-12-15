@@ -1,13 +1,13 @@
 {
   "git_sha": "3acd057",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/3-learning/marchenko_pastur/main.py",
+  "script": "3-learning/marchenko_pastur/main.py",
   "args": {
     "n_trials": 400,
     "seed": 42,
     "backend": "numpy",
     "n_workers": null,
     "export": true,
-    "export_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/learning_marchenko_pastur/run_41",
+    "export_path": "results/learning_marchenko_pastur/run_41",
     "show_interactive": false,
     "n_features": 200,
     "ratios": [
@@ -18,7 +18,7 @@
     "n_bins": 80,
     "axis_width": "0.31\\textwidth",
     "axis_height": "4.4cm",
-    "storage_path": "/Users/ammarmian/Research/HDR/simulations_hdr/results/learning_marchenko_pastur/run_41"
+    "storage_path": "results/learning_marchenko_pastur/run_41"
   },
   "hdr": {
     "id": "marchenko",

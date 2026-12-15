@@ -1,6 +1,6 @@
 {
   "git_sha": "a5d445d*",
-  "script": "/Users/ammarmian/Research/HDR/simulations_hdr/2-detection/sonar_experiments/mc_simulations/mc_pd_angle.py",
+  "script": "2-detection/sonar_experiments/mc_simulations/mc_pd_angle.py",
   "args": {
     "n_trials": 1000,
     "seed": 42,
@@ -32,7 +32,7 @@
     "detectors": "SA-1,SA-2,M-NMF-G,M-NMF-R"
   },
   "elapsed_s": 620.082,
-  "title": "PD angle map \u2014 sonar (m=64, K=256, gaussian, SNR=-5.0 dB)",
+  "title": "PD angle map — sonar (m=64, K=256, gaussian, SNR=-5.0 dB)",
   "hdr": {
     "id": "pd-angle",
     "exp": "sonar_pd_angle",
