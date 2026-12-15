@@ -16,6 +16,11 @@ actions:
       executable: 3-learning/graph_factor/action_add_to_docs.py
       executable_command: uv run python
       description: Export the GNSS and synthetic results as Plotly JSON for the docs
+  - add_gnss_graphs_to_docs:
+      name: add_gnss_graphs_to_docs
+      executable: 3-learning/graph_factor/action_gnss_graphs_to_docs.py
+      executable_command: uv run python
+      description: Export the GNSS graphs at the cross-validated hyperparameters as Plotly JSON for the docs
   - register:
       name: register
       executable: register_latex.py

@@ -24,6 +24,11 @@ actions:
       executable: 3-learning/hyperspectral-rmt/action_maps_to_docs.py
       executable_command: uv run python
       description: Export the Salinas maps, windows centred or not, as Plotly JSON for docs
+  - add_whuhi_maps_to_docs:
+      name: add_whuhi_maps_to_docs
+      executable: 3-learning/hyperspectral-rmt/action_whuhi_maps_to_docs.py
+      executable_command: uv run python
+      description: Export the WHU-Hi maps, windows centred or not, as Plotly JSON for docs
   - register:
       name: register
       executable: register_latex.py
