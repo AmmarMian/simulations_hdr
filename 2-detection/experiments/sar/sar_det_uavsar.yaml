@@ -36,3 +36,5 @@ actions:
       executable: 2-detection/sar_experiments/compute_detection_real_data/action_scenes_to_docs.py
       executable_command: uv run python
       description: Export the offline / online comparison on scenes 1 and 2 (AUC, Pd at 5 %) as Plotly JSON for the docs
+# Plots of the data itself: shown apart from the results on the docs page.
+input_plots: [serie]

@@ -112,6 +112,18 @@ bash 2-detection/sar_experiments/compute_detection_real_data/uavsar_maps.sh
 </div>
 </details>
 
+## Input data
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/sar_det_uavsar.serie.json" data-title="sar_det_uavsar — serie"></div>
+<details class="exp-params" open>
+<summary>commands · serie-uavsar (1)</summary>
+<div class="exp-log-text">Drawn for the dissertation on 2026-12-09 by its own script, sar_its.py. The command above is a port of that script; its output has not been compared with the published figure.
+# commit d57bf6c
+uv run python 2-detection/sar_experiments/compute_detection_real_data/pauli_series.py &lt;data&gt;/Scene4_cropped.npy 12</div>
+</details>
+</div>
+
 ## Results
 
 <div class="exp-result-card">
@@ -207,16 +219,6 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kr
 uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene1.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001
 uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 1 --iter-max 5 --tol 0.0001
 uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_kronecker.py --data-path &lt;data&gt;/scene2.npy --window-size 7 --backend torch-cuda --wavelet --wavelet-R 2 --wavelet-L 2 --repeat-times 5 --iter-max 5 --tol 0.0001</div>
-</details>
-</div>
-
-<div class="exp-result-card">
-<div class="plotly-wrap" data-src="../../assets/data/sar_det_uavsar.serie.json" data-title="sar_det_uavsar — serie"></div>
-<details class="exp-params" open>
-<summary>commands · serie-uavsar (1)</summary>
-<div class="exp-log-text">Drawn for the dissertation on 2026-12-09 by its own script, sar_its.py. The command above is a port of that script; its output has not been compared with the published figure.
-# commit d57bf6c
-uv run python 2-detection/sar_experiments/compute_detection_real_data/pauli_series.py &lt;data&gt;/Scene4_cropped.npy 12</div>
 </details>
 </div>
 

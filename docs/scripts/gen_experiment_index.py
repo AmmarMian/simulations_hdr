@@ -739,9 +739,13 @@ def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None
 
     # Embed interactive figures for all published runs
     figures = _figure_stems(name)
-    if figures:
-        lines += ["## Results", ""]
-        for stem, label in figures:
+    inputs = [f for f in figures if f[1] in exp.get("input_plots", [])]
+    outputs = [f for f in figures if f not in inputs]
+    for heading, group in (("## Input data", inputs), ("## Results", outputs)):
+        if not group:
+            continue
+        lines += [heading, ""]
+        for stem, label in group:
             fig_title = f"{name} — {label}" if label else name
             logs = _load_run_logs(stem)
             # Each plot shows its own commands; when no figure of the dissertation
