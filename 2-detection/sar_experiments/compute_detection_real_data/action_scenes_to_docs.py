@@ -29,7 +29,7 @@ fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.1,
                     subplot_titles=("AUC", "probabilité de détection à 5 % de fausse alarme"))
 for col, crit in ((1, "auc"), (2, "pd5")):
     for det, label, colour in DETS:
-        x = [g.replace("scene", "scène ").replace("_T", ", T = ") for g in groups if f"{g}_{det}" in rows]
+        x = [g.replace("scene", "scène ").replace("_T", "<br>T = ") for g in groups if f"{g}_{det}" in rows]
         y = [rows[f"{g}_{det}"][crit] for g in groups if f"{g}_{det}" in rows]
         fig.add_trace(go.Bar(x=x, y=y, name=label, marker_color=colour, legendgroup=det,
                              showlegend=(col == 1),

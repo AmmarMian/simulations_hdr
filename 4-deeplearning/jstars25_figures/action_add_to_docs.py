@@ -30,7 +30,7 @@ for j, f in enumerate(("ratio.dat", "erreurs.dat")):
     for m, (label, colour) in METHODS.items():
         r = sorted((float(q["x"]), float(q["mean"]), float(q["q05"]), float(q["q95"])) for q in rows if q["method"] == m)
         x, y, lo, hi = map(list, zip(*r))
-        fig.add_trace(go.Scatter(x=x + x[::-1], y=hi + lo[::-1], fill="toself", fillcolor=hex_to_rgba(colour, .12), line=dict(width=0),
+        fig.add_trace(go.Scatter(x=x + x[::-1], y=hi + lo[::-1], mode="lines", fill="toself", fillcolor=hex_to_rgba(colour, .12), line=dict(width=0),
                                  legendgroup=m, showlegend=False, hoverinfo="skip"), row=1, col=j + 1)
         fig.add_trace(line(x, y, label, colour, markers=True, legendgroup=m, showlegend=j == 0), row=1, col=j + 1)
 style(fig, height=460, xaxis=axis("fraction of the base used for training"), xaxis2=axis("fraction of wrong labels"),

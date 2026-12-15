@@ -417,6 +417,20 @@ def _params_block(name: str, params: list[dict]) -> str:
     return "".join(blocks)
 
 
+def _run_commands_block(stem: str, label: str) -> str:
+    """Command lines of the run behind one published plot, read from results/."""
+    source_txt = DATA_DIR / f"{stem}.source.txt"
+    if not source_txt.exists():
+        return ""
+    from run_commands import collect
+    src = REPO_ROOT / source_txt.read_text().strip()
+    run_dir = next((d for d in (src, *src.parents) if (d / "info.yaml").exists()), None)
+    commands = collect(run_dir) if run_dir else []
+    if not commands:
+        return ""
+    return _commands_block({"fig": label, "note": "", "commands": commands}, "")
+
+
 LOG_MAX_CHARS = 20000
 
 
@@ -437,6 +451,7 @@ def _load_run_logs(stem: str) -> dict:
             continue
         text = log_path.read_text(errors="replace")
         text = re.sub(r"/(?:home|Users)/[^\s:'\"]*?/((?:results|[1-4]-[a-z]+|hdrlib|\.venv)/)", r"\1", text)
+        text = re.sub(r"/(?:home|Users)/[^/\s]+", "~", text)
         if len(text) > LOG_MAX_CHARS:
             text = "… (truncated) …\n" + text[-LOG_MAX_CHARS:]
         logs[kind] = text
@@ -668,12 +683,14 @@ def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None
     # Embed interactive figures for all published runs
     figures = _figure_stems(name)
     if figures:
-        _INFRA = {"storage_path", "export_path"}
         lines += ["## Results", ""]
         params_html = _params_block(name, params)
         for stem, label in figures:
             fig_title = f"{name} — {label}" if label else name
             logs = _load_run_logs(stem)
+            # No figure of the dissertation to speak for this experiment: show the
+            # command of the run the plot was drawn from.
+            card_params = params_html or _run_commands_block(stem, label or name)
             log_blocks = ""
             for kind in ("stdout", "stderr"):
                 text = logs.get(kind)
@@ -690,7 +707,7 @@ def _write_exp_page(exp: dict, chapter: "tuple[str, str] | None" = None) -> None
                 f'<div class="plotly-wrap" '
                 f'data-src="../../assets/data/{stem}.json" '
                 f'data-title="{fig_title}"></div>\n'
-                f'{params_html}'
+                f'{card_params}'
                 f'{log_blocks}'
                 '</div>',
                 "",

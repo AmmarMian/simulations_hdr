@@ -45,7 +45,7 @@ for j, s in enumerate(SCENES):
                       row=1, col=j + 1)
 style(fig, height=460, **{f"xaxis{k}": axis("window", type="category") for k in ("", "2", "3")},
       **{f"yaxis{k}": axis("overall accuracy (10 seeds)" if not k else "", range=[0, 1]) for k in ("", "2", "3")})
-fig.update_layout(barmode="group", boxmode="group", legend=dict(orientation="h", y=-.24, x=.5, xanchor="center"), margin=dict(b=100))
+fig.update_layout(barmode="group", boxmode="group", bargap=.2, boxgap=.2, boxgroupgap=0, legend=dict(orientation="h", y=-.24, x=.5, xanchor="center"), margin=dict(b=100))
 export(fig, name, "whuhi-meilleur", source=src)
 
 cells = sorted(ratio, key=lambda k: ratio[k])
