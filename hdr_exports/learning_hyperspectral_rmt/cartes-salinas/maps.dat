@@ -1,0 +1,5 @@
+condition	method	centred	acc
+SCM_A_ours	SCM	0	0.720
+RMT_A_ours	RMT	0	0.728
+SCM_G_centred	SCM	1	0.514
+RMT_I_centred	RMT	1	0.492

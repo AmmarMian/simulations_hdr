@@ -1,0 +1,33 @@
+{
+  "commands": [
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --init labels --tol 0.001 --center-windows --methods RMT",
+      "commit": "313dbaf*"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --init labels --tol 0.001 --center-windows --methods SCM",
+      "commit": "313dbaf*"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --init labels --tol 0.001 --methods RMT",
+      "commit": "e947ed5*"
+    },
+    {
+      "cmd": "uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --init labels --tol 0.001 --methods SCM",
+      "commit": "e947ed5*"
+    }
+  ],
+  "hdr": {
+    "id": "cartes-salinas",
+    "exp": "learning_hyperspectral_rmt",
+    "run_id": "ablation_salinas_seed42",
+    "commit_sha": "8acfc2a",
+    "sha_short": "8acfc2a",
+    "run_date": "2026-12-10",
+    "run_month": "2026-12",
+    "registered_at": "2026-12-15T20:28:05Z",
+    "seed": "42",
+    "embed_npy": false
+  },
+  "note": "The maps are then drawn from these four runs by collect_maps.py."
+}

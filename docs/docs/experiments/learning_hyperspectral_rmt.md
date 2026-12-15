@@ -19,6 +19,11 @@ uv run python 3-learning/hyperspectral-rmt/main.py
 ```
 
 <span class="marginnote">
+  <span class="mn-label">Run · cartes-salinas</span>
+  <code>4 commands, listed below</code><br>
+  <span class="mn-date">8acfc2a · 2026-12-10</span>
+</span>
+<span class="marginnote">
   <span class="mn-label">Run · whuhi-meilleur</span>
   <code>28 commands, listed below</code><br>
   <span class="mn-date">e14b429 · 2026-12-14</span>
@@ -547,6 +552,20 @@ uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --
 uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --no-revive-empty --init points --tol 0.001 --methods SCM
 uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 100 --mean_iterations 50 --no-revive-empty --init points --tol 1e-06 --methods SCM
 uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 100 --mean_iterations 50 --no-revive-empty --init labels --tol 0.001 --methods SCM</div>
+</details>
+</div>
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/learning_hyperspectral_rmt.cartes-salinas.json" data-title="learning_hyperspectral_rmt — cartes-salinas"></div>
+<details class="exp-params" open>
+<summary>commands · cartes-salinas (4)</summary>
+<div class="exp-log-text">The maps are then drawn from these four runs by collect_maps.py.
+# commit 313dbaf + uncommitted changes
+uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --init labels --tol 0.001 --center-windows --methods RMT
+uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --init labels --tol 0.001 --center-windows --methods SCM
+# commit e947ed5 + uncommitted changes
+uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --init labels --tol 0.001 --methods RMT
+uv run python 3-learning/hyperspectral-rmt/main.py --n-trials 10000 --seed 42 --backend numpy --scene salinas --data_path data/hyperspectral --n_features 5 --window_size 5 --stride 3 --n_init 5 --max_iter 30 --mean_iterations 50 --init labels --tol 0.001 --methods SCM</div>
 </details>
 </div>
 
