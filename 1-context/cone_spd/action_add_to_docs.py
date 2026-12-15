@@ -23,6 +23,6 @@ fig.add_trace(go.Scatter3d(x=[top / 2], y=[top / 2], z=[0], mode="markers", mark
                            name="α = β, γ = 0", hovertemplate="α = β = %{x:.2f}, γ = 0<extra></extra>"))
 style(fig, height=560)
 ax = lambda title: dict(title=dict(text=title, font=TITLE_FONT), backgroundcolor="rgba(0,0,0,0)", gridcolor="rgba(120,110,100,.25)")
-fig.update_layout(scene=dict(xaxis=ax("α"), yaxis=ax("β"), zaxis=ax("γ"), aspectmode="data", camera=dict(eye=dict(x=1.5, y=-1.5, z=.9))),
+fig.update_layout(scene=dict(xaxis=ax("α"), yaxis=ax("β"), zaxis=ax("γ"), aspectmode="data", camera=dict(eye=dict(x=2.1, y=.7, z=.8))),
                   margin=dict(t=10, r=10, b=60, l=10), legend=dict(orientation="h", y=-.02, x=.5, xanchor="center"), dragmode="orbit")
 export(fig, name, args.label, source=run_dir / "results.npz")

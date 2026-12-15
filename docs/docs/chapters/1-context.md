@@ -38,6 +38,17 @@ statistical power. The two Monte-Carlo ones (`context_scm_grandnombres` and
 
 <div class="exp-card">
 <div class="exp-card-head">
+<div class="exp-name">context_cone_spd</div>
+<span class="exp-results-badge">Results available</span>
+</div>
+<div class="exp-desc">Cone of the 2x2 covariance matrices, whose boundary holds the matrices of rank at most one</div>
+<div class="exp-tags"><span class="exp-tag">context</span><span class="exp-tag">covariance</span><span class="exp-tag">illustration</span></div>
+<div class="exp-run"><code>uv run python 1-context/cone_spd/main.py</code></div>
+<a class="exp-details-link" href="../../experiments/context_cone_spd/">Parameters &amp; details →</a>
+</div>
+
+<div class="exp-card">
+<div class="exp-card-head">
 <div class="exp-name">context_elliptical_examples</div>
 <span class="exp-results-badge">Results available</span>
 </div>
@@ -181,7 +192,7 @@ statistical power. The two Monte-Carlo ones (`context_scm_grandnombres` and
 <div class="exp-card">
 <div class="exp-card-head">
 <div class="exp-name">context_wishart_mse</div>
-
+<span class="exp-results-badge">Results available</span>
 </div>
 <div class="exp-desc">Monte-Carlo check of the closed-form MSE of the SCM under a Gaussian model, swept in the sample support and in the dimension</div>
 <div class="exp-tags"><span class="exp-tag">context</span><span class="exp-tag">scm</span><span class="exp-tag">wishart</span><span class="exp-tag">monte-carlo</span></div>

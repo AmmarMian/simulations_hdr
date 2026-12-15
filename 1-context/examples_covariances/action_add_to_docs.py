@@ -69,6 +69,7 @@ axis_common = dict(
     title=dict(text="variable i", font=dict(family=FONT_SANS, size=12, color=INK2)),
 )
 yaxis_common = dict(
+    autorange="reversed",
     showgrid=False,
     zeroline=False,
     tickfont=dict(family=FONT_MONO, size=11, color=MUTED),

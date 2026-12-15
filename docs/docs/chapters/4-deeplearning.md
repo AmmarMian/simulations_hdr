@@ -59,6 +59,17 @@ Use `--device cpu` or `--device cuda`.
 
 <div class="exp-card">
 <div class="exp-card-head">
+<div class="exp-name">spdnet_federated</div>
+<span class="exp-results-badge">Results available</span>
+</div>
+<div class="exp-desc">Test F1 score along the communication rounds in federated learning of SPDnet on EEG (FedSPDnet, EUSIPCO 2026), read back from the article's figures</div>
+<div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">federated</span><span class="exp-tag">eeg</span></div>
+<div class="exp-run"><code>uv run python 4-deeplearning/fedspdnet_figures/extract.py &lt;convergence_figure.tex&gt; &lt;out dir&gt;</code></div>
+<a class="exp-details-link" href="../../experiments/spdnet_federated/">Parameters &amp; details →</a>
+</div>
+
+<div class="exp-card">
+<div class="exp-card-head">
 <div class="exp-name">spdnet_jstars</div>
 <span class="exp-results-badge">Results available</span>
 </div>

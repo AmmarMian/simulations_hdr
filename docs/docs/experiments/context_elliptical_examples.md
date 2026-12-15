@@ -20,14 +20,7 @@ uv run python 1-context/elliptical_examples/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · ellipticaltails</span>
-  <code>--distributions gaussian student k gengauss</code><br>
-  <code>--n_samples 50</code><br>
-  <code>--rho 0.8</code><br>
-  <code>--dof_student 3.0</code><br>
-  <code>--dof_k 2.0</code><br>
-  <code>--shape_gengauss 0.5</code><br>
-  <code>--backend numpy</code><br>
-  <code>--seed 42</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">7dfc9eb · 2026-08-17</span>
 </span>
 
@@ -330,17 +323,9 @@ uv run python 1-context/elliptical_examples/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_elliptical_examples.json" data-title="context_elliptical_examples"></div>
 <details class="exp-params" open>
-<summary>parameters · ellipticaltails</summary>
-<div class="exp-log-text">--distributions gaussian student k gengauss
---n_samples 50
---rho 0.8
---dof_student 3.0
---dof_k 2.0
---shape_gengauss 0.5
---backend numpy
---seed 42
-
-commit 7dfc9eb · 2026-08-17</div>
+<summary>commands · ellipticaltails (1)</summary>
+<div class="exp-log-text"># commit 7dfc9eb
+uv run python 1-context/elliptical_examples/main.py</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

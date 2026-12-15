@@ -20,14 +20,7 @@ uv run python 1-context/riemann_interpolation/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · interpolation</span>
-  <code>--condition 16.0</code><br>
-  <code>--angle 0.35</code><br>
-  <code>--n_steps 7</code><br>
-  <code>--radius 1.0</code><br>
-  <code>--axis_width 0.45\textwidth</code><br>
-  <code>--axis_height 4.6cm</code><br>
-  <code>--backend numpy</code><br>
-  <code>--seed 42</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">590ac0f · 2026-08-19</span>
 </span>
 
@@ -381,17 +374,9 @@ uv run python 1-context/riemann_interpolation/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_interpolation.json" data-title="context_riemann_interpolation"></div>
 <details class="exp-params" open>
-<summary>parameters · interpolation</summary>
-<div class="exp-log-text">--condition 16.0
---angle 0.35
---n_steps 7
---radius 1.0
---axis_width 0.45\textwidth
---axis_height 4.6cm
---backend numpy
---seed 42
-
-commit 590ac0f · 2026-08-19</div>
+<summary>commands · interpolation (1)</summary>
+<div class="exp-log-text"># commit 590ac0f
+uv run python 1-context/riemann_interpolation/main.py</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

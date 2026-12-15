@@ -20,16 +20,7 @@ uv run python 1-context/riemann_moyennes/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · moyennes</span>
-  <code>--n_matrices 15</code><br>
-  <code>--dispersion 0.9</code><br>
-  <code>--condition 4.0</code><br>
-  <code>--radius 1.0</code><br>
-  <code>--iter_max 100</code><br>
-  <code>--tol 1e-10</code><br>
-  <code>--axis_width 0.45\textwidth</code><br>
-  <code>--axis_height 4.6cm</code><br>
-  <code>--backend numpy</code><br>
-  <code>--seed 42</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">0264bed · 2026-08-27</span>
 </span>
 
@@ -449,19 +440,9 @@ uv run python 1-context/riemann_moyennes/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_moyennes.json" data-title="context_riemann_moyennes"></div>
 <details class="exp-params" open>
-<summary>parameters · moyennes</summary>
-<div class="exp-log-text">--n_matrices 15
---dispersion 0.9
---condition 4.0
---radius 1.0
---iter_max 100
---tol 1e-10
---axis_width 0.45\textwidth
---axis_height 4.6cm
---backend numpy
---seed 42
-
-commit 0264bed · 2026-08-27</div>
+<summary>commands · moyennes (1)</summary>
+<div class="exp-log-text"># commit 0264bed
+uv run python 1-context/riemann_moyennes/main.py</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

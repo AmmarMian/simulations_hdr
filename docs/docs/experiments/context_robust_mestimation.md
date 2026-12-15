@@ -20,16 +20,7 @@ uv run python 1-context/robust_mestimation/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · scmvstyler</span>
-  <code>--distributions gaussian student k gengauss</code><br>
-  <code>--n_samples 50</code><br>
-  <code>--rho 0.8</code><br>
-  <code>--dof_student 2.1</code><br>
-  <code>--dof_k 0.1</code><br>
-  <code>--shape_gengauss 0.15</code><br>
-  <code>--iter_max 100</code><br>
-  <code>--tol 1e-08</code><br>
-  <code>--backend numpy</code><br>
-  <code>--seed 42</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">f81a05e · 2026-08-17</span>
 </span>
 
@@ -416,19 +407,9 @@ uv run python 1-context/robust_mestimation/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_robust_mestimation.json" data-title="context_robust_mestimation"></div>
 <details class="exp-params" open>
-<summary>parameters · scmvstyler</summary>
-<div class="exp-log-text">--distributions gaussian student k gengauss
---n_samples 50
---rho 0.8
---dof_student 2.1
---dof_k 0.1
---shape_gengauss 0.15
---iter_max 100
---tol 1e-08
---backend numpy
---seed 42
-
-commit f81a05e · 2026-08-17</div>
+<summary>commands · scmvstyler (1)</summary>
+<div class="exp-log-text"># commit f81a05e
+uv run python 1-context/robust_mestimation/main.py</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

@@ -365,6 +365,26 @@ uv run python 1-context/wishart_mse/main.py
 </div>
 </div>
 
+## Results
+
+<div class="exp-result-card">
+<div class="plotly-wrap" data-src="../../assets/data/context_wishart_mse.json" data-title="context_wishart_mse"></div>
+<details class="exp-params" open>
+<summary>commands · context_wishart_mse (1)</summary>
+<div class="exp-log-text"># commit 4ad137e
+uv run python 1-context/wishart_mse/main.py --n_trials 10000 --covariance toeplitz --rho 0.8 --n_points 12</div>
+</details>
+<details class="exp-log">
+<summary>stdout</summary>
+<div class="exp-log-text">Launching simulation
+Working... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
+Done.
+Largest relative deviation from theory: 2.02%
+Saved MSE verification in results/context_wishart_mse/run_91/wishart_mse.tex
+</div>
+</details>
+</div>
+
 ## Config
 
 `1-context/experiments/context_wishart_mse.yaml`

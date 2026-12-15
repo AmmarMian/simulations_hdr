@@ -20,16 +20,7 @@ uv run python 1-context/riemann_frobenius_rao/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · erreurrao</span>
-  <code>--n_features 7</code><br>
-  <code>--n_samples 9 10 12 14 18 25 40 70 120 200</code><br>
-  <code>--n_trials 500</code><br>
-  <code>--dof 3.0</code><br>
-  <code>--condition 50.0</code><br>
-  <code>--iter_max 300</code><br>
-  <code>--axis_width 0.45\textwidth</code><br>
-  <code>--axis_height 4.6cm</code><br>
-  <code>--backend numpy</code><br>
-  <code>--seed 42</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">590ac0f · 2026-08-19</span>
 </span>
 
@@ -358,19 +349,9 @@ uv run python 1-context/riemann_frobenius_rao/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_frobenius_rao.json" data-title="context_riemann_frobenius_rao"></div>
 <details class="exp-params" open>
-<summary>parameters · erreurrao</summary>
-<div class="exp-log-text">--n_features 7
---n_samples 9 10 12 14 18 25 40 70 120 200
---n_trials 500
---dof 3.0
---condition 50.0
---iter_max 300
---axis_width 0.45\textwidth
---axis_height 4.6cm
---backend numpy
---seed 42
-
-commit 590ac0f · 2026-08-19</div>
+<summary>commands · erreurrao (1)</summary>
+<div class="exp-log-text"># commit 590ac0f
+uv run python 1-context/riemann_frobenius_rao/main.py</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

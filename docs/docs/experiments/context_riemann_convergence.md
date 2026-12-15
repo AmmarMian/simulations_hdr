@@ -20,17 +20,7 @@ uv run python 1-context/riemann_convergence/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · convergence</span>
-  <code>--n_features 10</code><br>
-  <code>--n_samples 100</code><br>
-  <code>--dof 3.0</code><br>
-  <code>--condition 100.0</code><br>
-  <code>--iter_max 150</code><br>
-  <code>--tol 1e-12</code><br>
-  <code>--floor 1e-14</code><br>
-  <code>--axis_width 0.45\textwidth</code><br>
-  <code>--axis_height 4.6cm</code><br>
-  <code>--backend numpy</code><br>
-  <code>--seed 42</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">590ac0f · 2026-08-19</span>
 </span>
 
@@ -382,20 +372,9 @@ uv run python 1-context/riemann_convergence/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_convergence.json" data-title="context_riemann_convergence"></div>
 <details class="exp-params" open>
-<summary>parameters · convergence</summary>
-<div class="exp-log-text">--n_features 10
---n_samples 100
---dof 3.0
---condition 100.0
---iter_max 150
---tol 1e-12
---floor 1e-14
---axis_width 0.45\textwidth
---axis_height 4.6cm
---backend numpy
---seed 42
-
-commit 590ac0f · 2026-08-19</div>
+<summary>commands · convergence (1)</summary>
+<div class="exp-log-text"># commit 590ac0f
+uv run python 1-context/riemann_convergence/main.py</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

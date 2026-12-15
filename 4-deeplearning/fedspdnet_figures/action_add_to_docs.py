@@ -25,10 +25,15 @@ for k, (table, _) in enumerate(PANELS):
     rows = list(csv.DictReader((run_dir / f"{table}.dat").open(), delimiter=" "))
     x = [float(r["round"]) for r in rows]
     for m, (label, colour) in METHODS.items():
+        if m == "rlavg":            # on top of ProjAvg at this scale: markers only
+            fig.add_trace(go.Scatter(x=x[::5], y=[float(r["rlavg_mean"]) for r in rows[::5]], mode="markers", name=label, legendgroup=m, showlegend=k == 0,
+                                     marker=dict(symbol="circle-open", size=8, color=colour, line=dict(width=1.5)),
+                                     hovertemplate=f"<b>{label}</b><br>round = %{{x}}<br>%{{y:.4g}}<extra></extra>"), **pos)
+            continue
         mean, lo, hi = ([float(r[f"{m}_{s}"]) for r in rows] for s in ("mean", "lo", "hi"))
         fig.add_trace(go.Scatter(x=x + x[::-1], y=hi + lo[::-1], mode="lines", fill="toself", fillcolor=hex_to_rgba(colour, .12),
                                  line=dict(width=0), legendgroup=m, showlegend=False, hoverinfo="skip"), **pos)
-        fig.add_trace(line(x, mean, label, colour, dash="dot" if m == "rlavg" else "solid", hover_x="round",
+        fig.add_trace(line(x, mean, label, colour, hover_x="round",
                            legendgroup=m, showlegend=k == 0), **pos)
 a = axis("")
 style(fig, height=640, xaxis=a, xaxis2=a, xaxis3=axis("communication round"), xaxis4=axis("communication round"),

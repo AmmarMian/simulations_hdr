@@ -386,7 +386,10 @@ def _commands_block(record: dict, stamp: str) -> str:
         by_commit.setdefault(_commit_label(c["commit"]), []).append(c["cmd"])
     body = [record["note"]] if record["note"] else []
     for commit, cmds in by_commit.items():
-        body.append(f"# commit {commit}\n" + "\n".join(cmds))
+        text = "\n".join(cmds)
+        # Sources of an article, kept outside this repository.
+        text = re.sub(r"\.\./Dissertation/(?:[^\s/]+/)*", "<article sources>/", text)
+        body.append(f"# commit {commit}\n{text}")
     n = len(record["commands"])
     return (
         f'<details class="exp-params"{" open" if n <= 4 else ""}>\n'

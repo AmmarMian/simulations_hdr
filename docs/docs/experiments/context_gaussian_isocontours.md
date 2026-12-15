@@ -20,10 +20,7 @@ uv run python 1-context/probability_densities/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · gaussisocontours</span>
-  <code>--n_samples 50</code><br>
-  <code>--rho 0.8</code><br>
-  <code>--condition 50.0</code><br>
-  <code>--seed 42</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">5d050cb · 2026-08-17</span>
 </span>
 
@@ -276,13 +273,9 @@ uv run python 1-context/probability_densities/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_gaussian_isocontours.json" data-title="context_gaussian_isocontours"></div>
 <details class="exp-params" open>
-<summary>parameters · gaussisocontours</summary>
-<div class="exp-log-text">--n_samples 50
---rho 0.8
---condition 50.0
---seed 42
-
-commit 5d050cb · 2026-08-17</div>
+<summary>commands · gaussisocontours (1)</summary>
+<div class="exp-log-text"># commit 5d050cb
+uv run python 1-context/probability_densities/main.py</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

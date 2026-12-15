@@ -19,17 +19,8 @@ uv run python 1-context/scm_grandnombres/main.py
 ```
 
 <span class="marginnote">
-  <span class="mn-label">Run · scmcov</span>
-  <code>--d 7</code><br>
-  <code>--n_trials 10000</code><br>
-  <code>--seed 42</code><br>
-  <span class="mn-date">7e9acc6 · 2026-07-02</span>
-</span>
-<span class="marginnote">
   <span class="mn-label">Run · scmmean</span>
-  <code>--d 7</code><br>
-  <code>--n_trials 10000</code><br>
-  <code>--seed 42</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">7e9acc6 · 2026-07-02</span>
 </span>
 
@@ -231,36 +222,17 @@ uv run python 1-context/scm_grandnombres/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_scm_grandnombres.json" data-title="context_scm_grandnombres"></div>
 <details class="exp-params" open>
-<summary>parameters · scmcov</summary>
-<div class="exp-log-text">--d 7
---n_trials 10000
---seed 42
-
-commit 7e9acc6 · 2026-07-02</div>
-</details>
-<details class="exp-params" open>
-<summary>parameters · scmmean</summary>
-<div class="exp-log-text">--d 7
---n_trials 10000
---seed 42
-
-commit 7e9acc6 · 2026-07-02</div>
+<summary>commands · scmmean (1)</summary>
+<div class="exp-log-text"># commit 7e9acc6
+uv run python 1-context/scm_grandnombres/main.py</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>
 <div class="exp-log-text">Launching simulation
 Working... ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
 Done.
-Saved mean error in results/context_scm_grandnombres/run_4/mean.tex
-Saved cov error in results/context_scm_grandnombres/run_4/cov.tex
-</div>
-</details>
-<details class="exp-log">
-<summary>stderr</summary>
-<div class="exp-log-text">.venv/lib/python3.12/site-packages/matplot2tikz/_cleanfigure.py:149: UserWarning: Cleaning Line Collections (scatter plot) is not supported yet.
-  _recursive_cleanfigure(child, target_resolution, scale_precision)
-.venv/lib/python3.12/site-packages/matplot2tikz/_cleanfigure.py:149: UserWarning: Cleaning Line Collections (scatter plot) is not supported yet.
-  _recursive_cleanfigure(child, target_resolution, scale_precision)
+Saved mean error in results/context_scm_grandnombres/run_7/mean.tex
+Saved cov error in results/context_scm_grandnombres/run_7/cov.tex
 </div>
 </details>
 </div>

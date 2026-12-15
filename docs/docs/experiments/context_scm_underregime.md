@@ -20,9 +20,7 @@ uv run python 1-context/scm_underregime/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · scmcond</span>
-  <code>--N 30</code><br>
-  <code>--n_trials 10000</code><br>
-  <code>--seed 42</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">5dd225a · 2026-07-02</span>
 </span>
 
@@ -250,12 +248,9 @@ uv run python 1-context/scm_underregime/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_scm_underregime.json" data-title="context_scm_underregime"></div>
 <details class="exp-params" open>
-<summary>parameters · scmcond</summary>
-<div class="exp-log-text">--N 30
---n_trials 10000
---seed 42
-
-commit 5dd225a · 2026-07-02</div>
+<summary>commands · scmcond (1)</summary>
+<div class="exp-log-text"># commit 5dd225a
+uv run python 1-context/scm_underregime/main.py --n_trials 10000</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

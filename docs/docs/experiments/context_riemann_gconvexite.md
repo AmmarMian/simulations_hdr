@@ -20,15 +20,7 @@ uv run python 1-context/riemann_gconvexite/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · gconvexite</span>
-  <code>--n_features 3</code><br>
-  <code>--n_samples 10</code><br>
-  <code>--dof 3.0</code><br>
-  <code>--condition 10000.0</code><br>
-  <code>--n_points 201</code><br>
-  <code>--axis_width 0.45\textwidth</code><br>
-  <code>--axis_height 4.6cm</code><br>
-  <code>--backend numpy</code><br>
-  <code>--seed 42</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">590ac0f · 2026-08-19</span>
 </span>
 
@@ -341,18 +333,9 @@ uv run python 1-context/riemann_gconvexite/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/context_riemann_gconvexite.json" data-title="context_riemann_gconvexite"></div>
 <details class="exp-params" open>
-<summary>parameters · gconvexite</summary>
-<div class="exp-log-text">--n_features 3
---n_samples 10
---dof 3.0
---condition 10000.0
---n_points 201
---axis_width 0.45\textwidth
---axis_height 4.6cm
---backend numpy
---seed 42
-
-commit 590ac0f · 2026-08-19</div>
+<summary>commands · gconvexite (1)</summary>
+<div class="exp-log-text"># commit 590ac0f
+uv run python 1-context/riemann_gconvexite/main.py</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>
