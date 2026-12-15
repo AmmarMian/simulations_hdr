@@ -87,9 +87,9 @@ for index, ratio in enumerate(ratios):
         go.Bar(
             x=centers, y=counts, width=edges[1] - edges[0],
             marker=dict(color=hex_to_rgba(C_OFF, 0.55), line=dict(width=0)),
-            name="valeurs propres de la SCM",
+            name="eigenvalues of the SCM",
             legendgroup="hist", showlegend=index == 0,
-            hovertemplate="λ = %{x:.3f}<br>densité = %{y:.3f}<extra></extra>",
+            hovertemplate="λ = %{x:.3f}<br>density = %{y:.3f}<extra></extra>",
         ),
         row=1, col=column,
     )
@@ -99,7 +99,7 @@ for index, ratio in enumerate(ratios):
         go.Scatter(
             x=grid, y=density(grid, ratio), mode="lines",
             line=dict(color=C_ON, width=2),
-            name="loi de Marchenko-Pastur",
+            name="Marchenko-Pastur density",
             legendgroup="mp", showlegend=index == 0,
             hovertemplate="λ = %{x:.3f}<br>ρ = %{y:.3f}<extra></extra>",
         ),
@@ -112,7 +112,7 @@ for index, ratio in enumerate(ratios):
         go.Scatter(
             x=[1.0, 1.0], y=[0.0, 1.25 * float(counts.max())], mode="lines",
             line=dict(color=INK2, width=1.2, dash="dash"),
-            name="spectre vrai", legendgroup="truth", showlegend=index == 0,
+            name="true spectrum", legendgroup="truth", showlegend=index == 0,
             hoverinfo="skip",
         ),
         row=1, col=column,
@@ -133,7 +133,7 @@ for index, ratio in enumerate(ratios):
     # histogram so that the three panels stay comparable.
     fig.update_yaxes(
         **axis_common, range=[0.0, 1.25 * float(counts.max())],
-        title=dict(text="densité" if index == 0 else None,
+        title=dict(text="density" if index == 0 else None,
                    font=TITLE, standoff=10),
         row=1, col=column,
     )
@@ -155,7 +155,7 @@ fig.update_layout(
         font=dict(family=FONT_SANS, size=12, color=MUTED),
     ),
     title=dict(
-        text=f"d = {d}, spectre vrai constant égal à 1",
+        text=f"d = {d}, true spectrum constant, equal to 1",
         font=dict(family=FONT_SANS, size=12, color=MUTED),
         x=0.0, xanchor="left", y=0.02, yanchor="bottom",
     ),

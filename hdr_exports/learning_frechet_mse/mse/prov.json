@@ -1,6 +1,4 @@
 {
-  "git_sha": "6149f77*",
-  "script": "3-learning/frechet_mse/main.py",
   "args": {
     "n_trials": 100,
     "seed": 42,
@@ -39,6 +37,12 @@
     "axis_height": "5.2cm",
     "storage_path": "results/learning_frechet_mse/run_43"
   },
+  "commands": [
+    {
+      "cmd": "uv run python 3-learning/frechet_mse/main.py --n_features 64 --n-trials 100",
+      "commit": "6149f7714539ee724b1dd5022487282e45024f27"
+    }
+  ],
   "hdr": {
     "id": "mse",
     "exp": "learning_frechet_mse",
@@ -47,8 +51,8 @@
     "sha_short": "6149f77",
     "run_date": "2026-08-27",
     "run_month": "2026-08",
+    "registered_at": "2026-12-15T23:01:31Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-08-27T11:12:21Z"
+    "embed_npy": false
   }
 }

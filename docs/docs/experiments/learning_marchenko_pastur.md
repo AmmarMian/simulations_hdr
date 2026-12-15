@@ -20,14 +20,7 @@ uv run python 3-learning/marchenko_pastur/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · marchenko</span>
-  <code>--n-trials 400</code><br>
-  <code>--seed 42</code><br>
-  <code>--backend numpy</code><br>
-  <code>--n_features 200</code><br>
-  <code>--ratios 0.1 0.5 1.0</code><br>
-  <code>--n_bins 80</code><br>
-  <code>--axis_width 0.31\textwidth</code><br>
-  <code>--axis_height 4.4cm</code><br>
+  <code>1 command, listed below</code><br>
   <span class="mn-date">3acd057 · 2026-08-27</span>
 </span>
 
@@ -327,17 +320,9 @@ uv run python 3-learning/marchenko_pastur/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/learning_marchenko_pastur.json" data-title="learning_marchenko_pastur"></div>
 <details class="exp-params" open>
-<summary>parameters · marchenko</summary>
-<div class="exp-log-text">--n-trials 400
---seed 42
---backend numpy
---n_features 200
---ratios 0.1 0.5 1.0
---n_bins 80
---axis_width 0.31\textwidth
---axis_height 4.4cm
-
-commit 3acd057 · 2026-08-27</div>
+<summary>commands · marchenko (1)</summary>
+<div class="exp-log-text"># commit 3acd057
+uv run python 3-learning/marchenko_pastur/main.py --n_features 200 --n-trials 400</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

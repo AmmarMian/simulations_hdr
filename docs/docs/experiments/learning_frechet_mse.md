@@ -20,21 +20,8 @@ uv run python 3-learning/frechet_mse/main.py
 
 <span class="marginnote">
   <span class="mn-label">Run · mse</span>
-  <code>--n-trials 100</code><br>
-  <code>--seed 42</code><br>
-  <code>--backend numpy</code><br>
-  <code>--n_features 64</code><br>
-  <code>--n_samples 65 68 80 100 150 200 300</code><br>
-  <code>--n_matrices_fixed 10</code><br>
-  <code>--n_matrices 3 5 20 30 40 60 80 100</code><br>
-  <code>--n_samples_fixed 128</code><br>
-  <code>--condition_number 100.0</code><br>
-  <code>--scale 0.1</code><br>
-  <code>--n_iterations_max 100</code><br>
-  <code>--tol 1e-06</code><br>
-  <code>--axis_width 0.44\textwidth</code><br>
-  <code>--axis_height 5.2cm</code><br>
-  <span class="mn-date">6149f77 + uncommitted changes · 2026-08-27</span>
+  <code>1 command, listed below</code><br>
+  <span class="mn-date">6149f77 · 2026-08-27</span>
 </span>
 
 
@@ -529,23 +516,9 @@ uv run python 3-learning/frechet_mse/main.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/learning_frechet_mse.json" data-title="learning_frechet_mse"></div>
 <details class="exp-params" open>
-<summary>parameters · mse</summary>
-<div class="exp-log-text">--n-trials 100
---seed 42
---backend numpy
---n_features 64
---n_samples 65 68 80 100 150 200 300
---n_matrices_fixed 10
---n_matrices 3 5 20 30 40 60 80 100
---n_samples_fixed 128
---condition_number 100.0
---scale 0.1
---n_iterations_max 100
---tol 1e-06
---axis_width 0.44\textwidth
---axis_height 5.2cm
-
-commit 6149f77 + uncommitted changes · 2026-08-27</div>
+<summary>commands · mse (1)</summary>
+<div class="exp-log-text"># commit 6149f77
+uv run python 3-learning/frechet_mse/main.py --n_features 64 --n-trials 100</div>
 </details>
 <details class="exp-log">
 <summary>stdout</summary>

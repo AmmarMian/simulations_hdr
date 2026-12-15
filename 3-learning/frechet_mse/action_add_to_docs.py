@@ -2,8 +2,8 @@
 """Qanat action: export the two MSE panels as Plotly JSON.
 
 Reads results.npz — the per-trial squared distances of every method, for both
-sweeps — and rebuilds the two panels: mean curve in dB with a 5/95
-interpercentile band, against the number of samples and against the number of
+sweeps — and rebuilds the two panels: mean curve in dB with a band between
+the 2.5 % and 97.5 % quantiles, against the number of samples and against the number of
 matrices.
 
 Output: docs/docs/assets/data/learning_frechet_mse.json
@@ -50,11 +50,11 @@ n_matrices = r["n_matrices"]
 # Same order and same colours as the exported figure, so that the interactive
 # version and the one in the dissertation read as the same picture.
 METHODS = [
-    ("SCM", "#c0504d"),
-    ("LW", "#dea11f"),
-    ("OAS", "#9a6fb0"),
-    ("LW-NL", "#4a7c9e"),
-    ("RMT", "#59bfa3"),
+    ("SCM", "#2E8F6E"),
+    ("LW", "#2F6DB5"),
+    ("OAS", "#6b5d4f"),
+    ("LW-NL", "#B87F00"),
+    ("RMT", "#B3261E"),
 ]
 
 TICK = dict(family=FONT_MONO, size=12, color=MUTED)
@@ -63,8 +63,8 @@ TITLE = dict(family=FONT_SANS, size=13, color=INK2)
 fig = make_subplots(
     rows=1, cols=2, horizontal_spacing=0.09,
     subplot_titles=[
-        f"contre le nombre d'échantillons (K = {int(r['n_matrices_fixed'])})",
-        f"contre le nombre de matrices (N = {int(r['n_samples_fixed'])})",
+        f"against the number of samples (K = {int(r['n_matrices_fixed'])})",
+        f"against the number of matrices (N = {int(r['n_samples_fixed'])})",
     ],
 )
 
@@ -73,8 +73,8 @@ for column, (axis, prefix) in enumerate(
 ):
     for name_method, colour in METHODS:
         decibels = 10 * np.log10(r[f"{prefix}_{name_method}"])
-        low = np.percentile(decibels, 5, axis=1)
-        high = np.percentile(decibels, 95, axis=1)
+        low = np.percentile(decibels, 2.5, axis=1)
+        high = np.percentile(decibels, 97.5, axis=1)
 
         # Band first, as one closed polygon: going out along the low edge and
         # back along the high one.
@@ -82,7 +82,7 @@ for column, (axis, prefix) in enumerate(
             go.Scatter(
                 x=np.concatenate([axis, axis[::-1]]),
                 y=np.concatenate([low, high[::-1]]),
-                fill="toself", fillcolor=hex_to_rgba(colour, 0.13),
+                mode="lines", fill="toself", fillcolor=hex_to_rgba(colour, 0.13),
                 line=dict(width=0), hoverinfo="skip",
                 showlegend=False, legendgroup=name_method,
             ),
@@ -90,7 +90,7 @@ for column, (axis, prefix) in enumerate(
         )
         fig.add_trace(
             go.Scatter(
-                x=axis, y=decibels.mean(axis=1), mode="lines+markers",
+                x=axis, y=10 * np.log10(r[f"{prefix}_{name_method}"].mean(axis=1)), mode="lines+markers",
                 line=dict(color=colour, width=2),
                 marker=dict(size=5, color=colour),
                 name=name_method, legendgroup=name_method,
@@ -121,17 +121,17 @@ fig.update_layout(
         font=dict(family=FONT_SANS, size=12, color=MUTED),
     ),
     xaxis={**axis_common, "type": "log",
-           "title": dict(text="nombre d'échantillons N", font=TITLE, standoff=12)},
+           "title": dict(text="number of samples N", font=TITLE, standoff=12)},
     yaxis={**axis_common,
-           "title": dict(text="eqm (dB)", font=TITLE, standoff=12)},
+           "title": dict(text="2d δ²(estimated mean, true mean) (dB)", font=TITLE, standoff=12)},
     xaxis2={**axis_common, "type": "log",
-            "title": dict(text="nombre de matrices K", font=TITLE, standoff=12)},
+            "title": dict(text="number of matrices K", font=TITLE, standoff=12)},
     yaxis2={**axis_common,
-            "title": dict(text="eqm (dB)", font=TITLE, standoff=12)},
+            "title": dict(text="", font=TITLE, standoff=12)},
     title=dict(
-        text=f"d = {int(r['n_features'])}, {int(r['n_trials'])} tirages, "
-             f"conditionnement {float(r['condition_number']):g} · "
-             "bandes : interpercentiles 5/95",
+        text=f"d = {int(r['n_features'])}, {int(r['n_trials'])} draws, "
+             f"condition number {float(r['condition_number']):g} · "
+             "bands: 2.5 % and 97.5 % quantiles",
         font=dict(family=FONT_SANS, size=12, color=MUTED),
         x=0.0, xanchor="left", y=0.015, yanchor="bottom",
     ),

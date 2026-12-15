@@ -1,6 +1,4 @@
 {
-  "git_sha": "3acd057",
-  "script": "3-learning/marchenko_pastur/main.py",
   "args": {
     "n_trials": 400,
     "seed": 42,
@@ -20,6 +18,12 @@
     "axis_height": "4.4cm",
     "storage_path": "results/learning_marchenko_pastur/run_41"
   },
+  "commands": [
+    {
+      "cmd": "uv run python 3-learning/marchenko_pastur/main.py --n_features 200 --n-trials 400",
+      "commit": "3acd0570213e4de14085b5ce3735c58394750df2"
+    }
+  ],
   "hdr": {
     "id": "marchenko",
     "exp": "learning_marchenko_pastur",
@@ -28,8 +32,8 @@
     "sha_short": "3acd057",
     "run_date": "2026-08-27",
     "run_month": "2026-08",
+    "registered_at": "2026-12-15T23:01:31Z",
     "seed": "42",
-    "embed_npy": false,
-    "registered_at": "2026-08-27T09:01:28Z"
+    "embed_npy": false
   }
 }
