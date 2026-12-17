@@ -13,9 +13,10 @@ by hand, but can be:
         --with "numpy<1.24" --with "scipy<1.11" \
         python reference_run.py <repo at c9489d3> <out.npz>
 
-The eight configurations are those of ``benchmark_animal.py`` and
+The first eight configurations are those of ``benchmark_animal.py`` and
 ``benchmark_gps.py`` at that commit (geometry, rank, degrees of freedom,
-lambda sequence, preprocessing). Only ``EllipticalGL._learn_graph`` is
+lambda sequence, preprocessing); the ninth, ``GGMzero``, is GGM on animals with
+the lambda sequence of the earlier version of the script. Only ``EllipticalGL._learn_graph`` is
 re-written here, line for line, so that the solver can be asked for its log
 (``logverbosity=2``); the costs, gradients, manifolds and solver settings are
 imported from the repository unchanged.
@@ -57,6 +58,8 @@ CONFIGS = {
     ("gnss", "EGM"): ("SPD", None, 5, [0, 0.56]),
     ("gnss", "GGFM"): ("factor", 4, 1e3, [0.5]),
     ("gnss", "EGFM"): ("factor", 4, 5, [1.5]),
+    # GGM as in benchmark_animal.py before commit 2f43227 (2023-04-07): first stage at lambda = 0
+    ("animals", "GGMzero"): ("SPD", None, 1e3, [0, 0.075]),
 }
 
 

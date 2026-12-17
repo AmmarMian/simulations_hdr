@@ -105,30 +105,34 @@ def run_reference(repo: Path, out: Path) -> None:
 # Modularity printed under each graph of the article (Fig. 1 animals, Fig. 2 GNSS)
 PAPER_MODULARITY = {
     "animals_GGM": 0.54, "animals_EGM": 0.44, "animals_GGFM": 0.79, "animals_EGFM": 0.80,
+    "animals_GGMzero": 0.54,  # GGM again, earlier version of the script
     "gnss_GGM": 0.51, "gnss_EGM": 0.59, "gnss_GGFM": 0.61, "gnss_EGFM": 0.60,
 }
 GNSS_STATIONS = ("BOMG BORG CASG CRAG DERG DSRG ENCG ENOG FERG FJAG FOAG FREG GBNG GBSG "
                  "GITG GPNG GPSG HDLG PRAG RVLG SNEG TRCG").split()
 
 
-def paper_adjacency(sigma, geometry):
-    """Weighted adjacency |P_ij| of the article's graph, see paper_graph."""
-    P = np.linalg.inv(sigma) if geometry == "SPD" else np.linalg.pinv(sigma)
-    A = np.abs(P)
-    A[A < (1e-1 if geometry == "SPD" else 1e-2)] = 0.0
+def paper_adjacency(sigma, geometry, name):
+    """Weighted adjacency of the article's graph, see paper_graph."""
+    A = np.linalg.inv(sigma) if geometry == "SPD" else np.linalg.pinv(sigma)
+    if name == "animals":
+        A = np.abs(A)  # benchmark_gps.py keeps the sign of the coefficients
+    tol = 1e-2 if geometry != "SPD" else {"animals": 1e-1, "gnss": 2.5e-2}[name]
+    A[np.abs(A) < tol] = 0.0
     np.fill_diagonal(A, 0.0)
     return A
 
 
-def paper_graph(sigma, geometry):
+def paper_graph(sigma, geometry, name):
     """The graph as benchmark_animal.py / benchmark_gps.py build it at c9489d3:
-    |inv(Sigma)| (pinv for the factor model), entries below 1e-2 (factor) or
-    1e-1 (SPD) set to zero, no diagonal, weighted by |P_ij|; modularity of the
+    P = inv(Sigma) (pinv for the factor model), entries of |P| below 1e-2 (factor),
+    1e-1 (SPD, animals) or 2.5e-2 (SPD, GNSS) set to zero, no diagonal, weighted by
+    |P_ij| for animals and by P_ij, with its sign, for GNSS; modularity of the
     greedy communities (networkx), communities by label propagation."""
     import networkx as nx
     from networkx.algorithms import community as nx_comm
 
-    A = paper_adjacency(sigma, geometry)
+    A = paper_adjacency(sigma, geometry, name)
     G = nx.from_numpy_array(A)
     m = nx_comm.modularity(G, nx_comm.greedy_modularity_communities(G)) if G.number_of_edges() else float("nan")
     return G.number_of_edges(), m, [sorted(c) for c in nx_comm.label_propagation_communities(G)]
@@ -243,14 +247,14 @@ def main():
         })
         r = rows[-1]
         x_best = x_hom if f_hom <= f_cont else x_cont
-        e_pub, m_pub, comm_pub = paper_graph(covariance(geometry, x_pub), geometry)
-        e_best, m_best, comm_best = paper_graph(covariance(geometry, x_best), geometry)
+        e_pub, m_pub, comm_pub = paper_graph(covariance(geometry, x_pub), geometry, name)
+        e_best, m_best, comm_best = paper_graph(covariance(geometry, x_best), geometry, name)
         r.update({"paper_modularity": PAPER_MODULARITY[tag], "pub_graph_edges": e_pub, "pub_graph_modularity": m_pub,
                   "best_graph_edges": e_best, "best_graph_modularity": m_best})
         covariances[f"{tag}_published"] = covariance(geometry, x_pub)
         covariances[f"{tag}_best"] = covariance(geometry, x_best)
         if name == "animals":
-            graph_tables.write(out, tag, names[name], *(paper_adjacency(covariances[f"{tag}_{e}"], geometry)
+            graph_tables.write(out, tag, names[name], *(paper_adjacency(covariances[f"{tag}_{e}"], geometry, name)
                                                         for e in ("published", "best")))
         communities[tag] = {"published_end_point": comm_pub, "best_point": comm_best}
         print(f"{tag:14s} published: {r['pub_iterations']:4d} it ({r['pub_reason']}), |grad| {r['pub_grad']:.1e}, "
@@ -287,7 +291,7 @@ def write_preview(out: Path, tags):
             f"\\addplot+[mark=none] table[x=it, y=gap, restrict expr to domain={{\\thisrow{{phase}}}}{{0:0}}] {{{t}.dat}};\n"
             f"\\addplot+[mark=none, dashed] table[x=it, y=gap, restrict expr to domain={{\\thisrow{{phase}}}}{{1:1}}] {{{t}.dat}};")
     (out / "convergence.tex").write_text(
-        "\\begin{tikzpicture}\n\\begin{groupplot}[group style={group size=2 by 4}, "
+        "\\begin{tikzpicture}\n\\begin{groupplot}[group style={group size=2 by 5}, "
         "xmode=log, ymode=log, width=6cm, height=4cm, xlabel={iteration}, ylabel={$f-f^\\star$}]\n"
         + "\n".join(panels) + "\n\\end{groupplot}\n\\end{tikzpicture}\n")
 
