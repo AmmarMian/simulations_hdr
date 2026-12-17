@@ -178,6 +178,13 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
             "Materialises the full repeated array in RAM."
         ),
     )
+    parser.add_argument(
+        "--n-dates",
+        type=int,
+        default=None,
+        help="Keep only the first N dates of the series, before any repetition "
+             "(default: all dates).",
+    )
 
 
 @dataclass
@@ -323,6 +330,12 @@ def load_sits(args) -> np.ndarray:
     time_first_path = require_time_first(args.data_path)
     logger.info("Loading data...")
     sits = np.load(time_first_path, mmap_mode="r")  # (T, rows, cols, features)
+
+    n_dates = getattr(args, "n_dates", None)
+    if n_dates is not None:
+        if not 2 <= n_dates <= sits.shape[0]:
+            raise ValueError(f"--n-dates must lie in [2, {sits.shape[0]}], got {n_dates}")
+        sits = np.ascontiguousarray(sits[:n_dates])
 
     if args.debug:
         sits = np.ascontiguousarray(sits[:, :100, :100, :])

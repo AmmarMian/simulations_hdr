@@ -11,17 +11,22 @@
 # reste loin du maximum de vraisemblance en dimension 12 et la statistique
 # devient négative.
 #
-# Usage : bash uavsar_maps.sh [--storage_path DIR] [--backend torch-cuda]
+# Avec --dates 2,4, seule la zone est traitée, sur les 2 puis les 4 premières
+# dates de la série (sorties dans datesN/).
+#
+# Usage : bash uavsar_maps.sh [--storage_path DIR] [--backend torch-cuda] [--dates 2,4]
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DATA_DIR="${SCRIPT_DIR}/../../data/SAR"
 OUT="${SCRIPT_DIR}/uavsar_results"
 BACKEND="torch-cuda"
+DATES=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --storage_path|--storage-path) OUT="$2"; shift 2 ;;
     --backend) BACKEND="$2"; shift 2 ;;
+    --dates) DATES="$2"; shift 2 ;;
     *) shift ;;
   esac
 done
@@ -39,6 +44,21 @@ np.save(d + "scene4_uav200_time_first.npy", np.ascontiguousarray(c.transpose(3, 
 PY
 fi
 
+# Les quatre détecteurs sur la zone : zone <sous-dossier> <options de dates>
+zone() {
+  local sub="$1"; shift
+  local D=(--data-path "$DATA_DIR/scene4_uav200.npy" --wavelet "$@" "${COM[@]}" --export-path "$OUT/$sub")
+  uv run "$SCRIPT_DIR/offline_dcg.py" "${D[@]}"
+  uv run "$SCRIPT_DIR/offline_kronecker.py" "${D[@]}"
+  uv run "$SCRIPT_DIR/online_dcg.py" "${D[@]}" --iter-max 30
+  uv run "$SCRIPT_DIR/online_kronecker.py" "${D[@]}"
+}
+
+if [[ -n "$DATES" ]]; then
+  for n in ${DATES//,/ }; do zone "dates$n" --n-dates "$n"; done
+  exit 0
+fi
+
 # A. scène entière
 for det in gaussian dcg; do
   uv run "$SCRIPT_DIR/offline_$det.py" --data-path "$DATA_DIR/Scene4_cropped.npy" "${COM[@]}" \
@@ -47,9 +67,5 @@ done
 
 # B. zone 200x200, hors ligne / en ligne
 for rep in 1 5 10; do
-  D=(--data-path "$DATA_DIR/scene4_uav200.npy" --wavelet --repeat-times "$rep" "${COM[@]}" --export-path "$OUT/rep$rep")
-  uv run "$SCRIPT_DIR/offline_dcg.py" "${D[@]}"
-  uv run "$SCRIPT_DIR/offline_kronecker.py" "${D[@]}"
-  uv run "$SCRIPT_DIR/online_dcg.py" "${D[@]}" --iter-max 30
-  uv run "$SCRIPT_DIR/online_kronecker.py" "${D[@]}"
+  zone "rep$rep" --repeat-times "$rep"
 done

@@ -6,6 +6,7 @@ Expects the layout written by uavsar_maps.sh:
   full/   offline Gaussian and robust GLRT maps on the whole scene
   repN/   offline and online maps (robust and Kronecker) on the 200x200 zone,
           the series replayed N times as a palindrome (T = 68 N)
+  datesN/ same maps on the first N dates only (T = N)
 
 Writes two figures:
   {name}.cartes.json   full scene, Gaussian vs robust
@@ -80,8 +81,13 @@ if g and r:
     export(fig, name, "cartes", source=full)
     written += 1
 
-reps = sorted((p for p in run_dir.glob("rep*") if p.is_dir()),
-              key=lambda p: int(re.sub(r"\D", "", p.name)))
+def n_dates(p: Path) -> int:
+    n = int(re.sub(r"\D", "", p.name))
+    return n if p.name.startswith("dates") else 68 * n
+
+
+reps = sorted((p for pat in ("rep*", "dates*") for p in run_dir.glob(pat) if p.is_dir()),
+              key=n_dates)
 PAIRS = [("robust", "dcg_torch", "dcg_online_"),
          ("Kronecker", "kronecker_a3b4_torch", "kronecker_online_")]
 if reps:
@@ -89,8 +95,7 @@ if reps:
     fig = make_subplots(rows=len(reps), cols=4, horizontal_spacing=.015,
                         vertical_spacing=.07,
                         subplot_titles=titles + [""] * 4 * (len(reps) - 1),
-                        row_titles=[f"T = {68 * int(re.sub(r'[^0-9]', '', p.name))}"
-                                    for p in reps])
+                        row_titles=[f"T = {n_dates(p)}" for p in reps])
     for i, rep in enumerate(reps):
         for k, (det, off_p, on_p) in enumerate(PAIRS):
             off, on = latest(rep, off_p), latest(rep, on_p)
@@ -101,7 +106,7 @@ if reps:
             if off and on:
                 rho = spearman(off, on)
                 fig.add_annotation(
-                    text=f"ρ = {rho:.2f}", showarrow=False,
+                    text=f"ρ = {rho:.3f}", showarrow=False,
                     xref=f"x{4 * i + 2 * k + 2} domain",
                     yref=f"y{4 * i + 2 * k + 2} domain",
                     x=.98, y=.02, xanchor="right", yanchor="bottom",
