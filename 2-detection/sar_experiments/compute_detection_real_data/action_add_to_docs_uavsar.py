@@ -12,6 +12,7 @@ Writes two figures:
   {name}.cartes.json   full scene, Gaussian vs robust
   {name}.enligne.json  one row per T: robust offline / online, Kronecker
                        offline / online, with Spearman's rho of each pair
+                       (--label replaces "enligne")
 
 Maps are drawn as in the dissertation: log10 of the statistic, clipped to its
 2nd-99.5th percentiles, inferno colormap, one scale per map.
@@ -113,7 +114,7 @@ if reps:
                     bgcolor="rgba(255,255,255,.85)")
     tidy(fig)
     style(fig, height=260 * len(reps) + 60)
-    export(fig, name, "enligne", source=run_dir)
+    export(fig, name, args.label or "enligne", source=run_dir)
     written += 1
 
 if not written:

@@ -215,6 +215,12 @@ uv run python 2-detection/sar_experiments/compute_detection_real_data/offline_ga
 </div>
 <p class="param-help">Repeat the time axis N times using a palindrome bounce (e.g. T=68, repeat=2 → 136 frames: 0..67, 66..1, 0..1, ...). Materialises the full repeated array in RAM.</p>
 </div>
+<div class="param">
+<div class="param-head">
+<span class="param-flag">--n-dates</span><span class="param-type">int</span>
+</div>
+<p class="param-help">Keep only the first N dates of the series, before any repetition (default: all dates).</p>
+</div>
 </div>
 
 ## Config

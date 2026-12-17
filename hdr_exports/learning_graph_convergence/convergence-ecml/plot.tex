@@ -1,5 +1,5 @@
 \begin{tikzpicture}
-\begin{groupplot}[group style={group size=2 by 4}, xmode=log, ymode=log, width=6cm, height=4cm, xlabel={iteration}, ylabel={$f-f^\star$}]
+\begin{groupplot}[group style={group size=2 by 5}, xmode=log, ymode=log, width=6cm, height=4cm, xlabel={iteration}, ylabel={$f-f^\star$}]
 \nextgroupplot[title={animals GGM}]
 \addplot+[mark=none] table[x=it, y=gap, restrict expr to domain={\thisrow{phase}}{0:0}] {animals_GGM.dat};
 \addplot+[mark=none, dashed] table[x=it, y=gap, restrict expr to domain={\thisrow{phase}}{1:1}] {animals_GGM.dat};
@@ -24,5 +24,8 @@
 \nextgroupplot[title={gnss EGFM}]
 \addplot+[mark=none] table[x=it, y=gap, restrict expr to domain={\thisrow{phase}}{0:0}] {gnss_EGFM.dat};
 \addplot+[mark=none, dashed] table[x=it, y=gap, restrict expr to domain={\thisrow{phase}}{1:1}] {gnss_EGFM.dat};
+\nextgroupplot[title={animals GGMzero}]
+\addplot+[mark=none] table[x=it, y=gap, restrict expr to domain={\thisrow{phase}}{0:0}] {animals_GGMzero.dat};
+\addplot+[mark=none, dashed] table[x=it, y=gap, restrict expr to domain={\thisrow{phase}}{1:1}] {animals_GGMzero.dat};
 \end{groupplot}
 \end{tikzpicture}

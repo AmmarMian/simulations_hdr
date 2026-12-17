@@ -19,6 +19,7 @@ Run:
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import numpy as np
 import plotly.graph_objects as go
@@ -28,7 +29,10 @@ from hdrlib.core.docs_figures import (
     MUTED, PALETTE, axis, docs_parser, export, line, resolve_run, style,
 )
 
-args = docs_parser(__doc__).parse_args()
+parser = docs_parser(__doc__)
+parser.add_argument("--override", default=None,
+                    help="Second sar_mc_power run (more trials on some T): its powers replace those at the same T.")
+args = parser.parse_args()
 run_dir, name = resolve_run(args)
 
 npz_path = next((p for p in sorted(run_dir.glob("*.npz"))), None)
@@ -42,12 +46,19 @@ BOUND = dict(color=MUTED, dash="dot", width=1.6)
 
 if "detectors" in keys and "pfa" in keys:
     T = d["T"]
+    power = {str(det): np.array(d[f"{det}_power"], dtype=float) for det in d["detectors"]}
+    if args.override:
+        o = np.load(next(iter(sorted(Path(args.override).glob("*.npz")))))
+        if float(o["pfa"]) != float(d["pfa"]) or not np.isin(o["T"], T).all():
+            sys.exit("--override: false alarm rate or dates do not match the main run")
+        for det in power:
+            power[det][np.searchsorted(T, o["T"])] = o[f"{det}_power"]
     fig = go.Figure()
-    for det in (str(x) for x in d["detectors"]):
+    for det in power:
         online = det.endswith("-O")
         base = det[:-2] if online else det
         color = PALETTE[0] if base.startswith("K-") else PALETTE[1]
-        fig.add_trace(line(T, d[f"{det}_power"], det, color,
+        fig.add_trace(line(T, power[det], det, color,
                            dash="dash" if online else "solid", markers=True,
                            hover_x="T"))
     pfa = float(d["pfa"])

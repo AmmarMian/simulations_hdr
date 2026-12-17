@@ -20,7 +20,7 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py
 
 <span class="marginnote">
   <span class="mn-label">Run · puissance-gaussien</span>
-  <code>1 command, listed below</code><br>
+  <code>2 commands, listed below</code><br>
   <span class="mn-date">c3b50e2 · 2026-12-10</span>
 </span>
 <span class="marginnote">
@@ -543,9 +543,11 @@ uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py
 <div class="exp-result-card">
 <div class="plotly-wrap" data-src="../../assets/data/sar_mc_power.gaussien.json" data-title="sar_mc_power — gaussien"></div>
 <details class="exp-params" open>
-<summary>commands · puissance-gaussien (1)</summary>
-<div class="exp-log-text"># commit c3b50e2
-uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 1000 --seed 42 --backend numpy --n-workers 12 --n-features 8 --T-max 500 --T-min 2 --n-T 12 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture gaussian --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000</div>
+<summary>commands · puissance-gaussien (2)</summary>
+<div class="exp-log-text">T = 2, 3, 5, 9: 30000 trials (run_20261217_gaussian_petitsT). T &gt;= 14: 1000 trials.
+# commit c3b50e2
+uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 1000 --seed 42 --backend numpy --n-workers 12 --n-features 8 --T-max 500 --T-min 2 --n-T 12 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture gaussian --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000
+uv run python 2-detection/sar_experiments/mc_simulations/mc_power_detectors.py --n-trials 30000 --seed 42 --backend numpy --n-workers 26 --n-features 8 --T-max 9 --T-min 2 --n-T 4 --sigma-seed 0 --sigma2-seed 1 --change-fraction 0.5 --pfa 0.01 --a 3 --b 4 --texture gaussian --nu 1.0 --rho-a0 0.3+0.7j --rho-b0 0.3+0.6j --rho-a1 0.3+0.5j --rho-b1 0.4+0.5j --step-rule fixed --init-mode mm --alpha-0 1.0 --iter-max 30 --tol 0.0001 --n-boot 2000</div>
 </details>
 </div>
 

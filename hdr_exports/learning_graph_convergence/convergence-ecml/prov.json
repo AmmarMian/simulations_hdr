@@ -16,13 +16,13 @@
   "hdr": {
     "id": "convergence-ecml",
     "exp": "learning_graph_convergence",
-    "run_id": 74,
-    "commit_sha": "9587274b61b24cf5ed8382c0f6aab6efb712afc6",
-    "sha_short": "9587274",
-    "run_date": "2026-12-14",
+    "run_id": 95,
+    "commit_sha": "bda291957146e36980c969d27912475845be9b81",
+    "sha_short": "bda2919",
+    "run_date": "2026-12-17",
     "run_month": "2026-12",
     "seed": "deterministic",
     "embed_npy": false,
-    "registered_at": "2026-12-14T10:41:13Z"
+    "registered_at": "2026-12-17T15:22:41Z"
   }
 }

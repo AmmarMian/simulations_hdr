@@ -21,9 +21,9 @@ embed_npy = false
 
 [figures.covmatexamples]
 exp       = "context_example_covariances"
-run_id    = 5
-sha       = "9bcab17"
-run_date  = "2026-07-02"
+run_id    = 89
+sha       = "1b917b0"
+run_date  = "2026-12-15"
 seed      = "42"
 embed_npy = false
 
@@ -91,14 +91,6 @@ run_date  = "2026-08-17"
 seed      = "42"
 embed_npy = false
 
-[figures.scmcov]
-exp       = "context_scm_grandnombres"
-run_id    = 7
-sha       = "7e9acc6"
-run_date  = "2026-07-02"
-seed      = "42"
-embed_npy = false
-
 [figures.scmmean]
 exp       = "context_scm_grandnombres"
 run_id    = 7
@@ -125,10 +117,90 @@ embed_npy = false
 
 [figures.convergence-ecml]
 exp       = "learning_graph_convergence"
-run_id    = 74
-sha       = "9587274"
-run_date  = "2026-12-14"
+run_id    = 95
+sha       = "bda2919"
+run_date  = "2026-12-17"
 seed      = "deterministic"
+embed_npy = false
+
+[figures.graphes-animals]
+exp       = "learning_graph_convergence"
+run_id    = 88
+sha       = "a58f97a"
+run_date  = "2026-12-15"
+seed      = "deterministic"
+embed_npy = false
+
+[figures.graphes-animals-converges]
+exp       = "learning_graph_convergence"
+run_id    = 88
+sha       = "a58f97a"
+run_date  = "2026-12-15"
+seed      = "deterministic"
+embed_npy = false
+
+[figures.graphes-valides]
+exp       = "learning_graph_factor"
+run_id    = protocol_20261211
+sha       = "55da3c8"
+run_date  = "2026-12-11"
+seed      = "deterministic"
+embed_npy = false
+
+[figures.protocole-ecml]
+exp       = "learning_graph_factor"
+run_id    = protocol_20261211
+sha       = "55da3c8"
+run_date  = "2026-12-11"
+seed      = "2023"
+embed_npy = false
+
+[figures.ablation-salinas]
+exp       = "learning_hyperspectral_rmt"
+run_id    = ablation_salinas_seed42
+sha       = "8acfc2a"
+run_date  = "2026-12-10"
+seed      = "42"
+embed_npy = false
+
+[figures.cartes-salinas]
+exp       = "learning_hyperspectral_rmt"
+run_id    = ablation_salinas_seed42
+sha       = "8acfc2a"
+run_date  = "2026-12-10"
+seed      = "42"
+embed_npy = false
+
+[figures.cartes-whuhi]
+exp       = "learning_hyperspectral_rmt"
+run_id    = km_grid_lst_20261210
+sha       = "ae6f286"
+run_date  = "2026-12-10"
+seed      = "42"
+embed_npy = false
+
+[figures.protocole]
+exp       = "learning_hyperspectral_rmt"
+run_id    = protocole_rmt_20261210
+sha       = "4384c53"
+run_date  = "2026-12-10"
+seed      = "10 graines"
+embed_npy = false
+
+[figures.whuhi-c]
+exp       = "learning_hyperspectral_rmt"
+run_id    = whuhi_figure_20261214
+sha       = "e14b429"
+run_date  = "2026-12-14"
+seed      = "10 graines"
+embed_npy = false
+
+[figures.whuhi-meilleur]
+exp       = "learning_hyperspectral_rmt"
+run_id    = whuhi_figure_20261214
+sha       = "e14b429"
+run_date  = "2026-12-14"
+seed      = "10 graines"
 embed_npy = false
 
 [figures.marchenko]
@@ -142,7 +214,7 @@ embed_npy = false
 [figures.benchmark-sar]
 exp       = "sar_bench_time"
 run_id    = 20261209
-sha       = "8727b4a"
+sha       = "8727b4a*"
 run_date  = "2026-12-09"
 seed      = "deterministic"
 embed_npy = false
@@ -150,32 +222,48 @@ embed_npy = false
 [figures.cartes-uavsar]
 exp       = "sar_det_uavsar"
 run_id    = 20261209
-sha       = "8727b4a"
+sha       = "8727b4a*"
 run_date  = "2026-12-09"
+seed      = "deterministic"
+embed_npy = false
+
+[figures.depart-enligne]
+exp       = "sar_det_uavsar"
+run_id    = 20261210_init
+sha       = "ea057bd*"
+run_date  = "2026-12-10"
 seed      = "deterministic"
 embed_npy = false
 
 [figures.enligne-uavsar]
 exp       = "sar_det_uavsar"
-run_id    = 20261209
-sha       = "8727b4a"
-run_date  = "2026-12-09"
+run_id    = 93
+sha       = "53a0b93"
+run_date  = "2026-12-17"
+seed      = "deterministic"
+embed_npy = false
+
+[figures.scenes-enligne]
+exp       = "sar_det_uavsar"
+run_id    = 20261210_final
+sha       = "147a8ce"
+run_date  = "2026-12-10"
 seed      = "deterministic"
 embed_npy = false
 
 [figures.serie-uavsar]
 exp       = "sar_det_uavsar"
 run_id    = 20261209
-sha       = "8727b4a"
+sha       = "d57bf6c"
 run_date  = "2026-12-09"
 seed      = "deterministic"
 embed_npy = false
 
 [figures.mse-icrb]
 exp       = "sar_mc_kron_mse"
-run_id    = 36
-sha       = "9512517"
-run_date  = "2026-08-25"
+run_id    = 55
+sha       = "313dbaf"
+run_date  = "2026-12-10"
 seed      = "42"
 embed_npy = false
 
@@ -189,17 +277,17 @@ embed_npy = false
 
 [figures.puissance-gaussien]
 exp       = "sar_mc_power"
-run_id    = 20261209_gaussian
-sha       = "8727b4a"
-run_date  = "2026-12-09"
+run_id    = 20261210_gaussian
+sha       = "c3b50e2"
+run_date  = "2026-12-10"
 seed      = "42"
 embed_npy = false
 
 [figures.puissance-k]
 exp       = "sar_mc_power"
-run_id    = 20261209_k
-sha       = "8727b4a"
-run_date  = "2026-12-09"
+run_id    = 20261210_k
+sha       = "c3b50e2"
+run_date  = "2026-12-10"
 seed      = "42"
 embed_npy = false
 
@@ -249,4 +337,36 @@ run_id    = 38
 sha       = "9512517"
 run_date  = "2026-08-25"
 seed      = "42"
+embed_npy = false
+
+[figures.cout-bn]
+exp       = "spdnet_batchnorm_cost"
+run_id    = 76-79
+sha       = "959b9b7"
+run_date  = "2026-12-14"
+seed      = "graine 42, 5 répétitions"
+embed_npy = false
+
+[figures.benchmark-bn]
+exp       = "spdnet_benchmark"
+run_id    = E1_batchnorm_1aa9e62
+sha       = "26672d7"
+run_date  = "2026-11-25"
+seed      = "5 graines"
+embed_npy = false
+
+[figures.gpr-decalage]
+exp       = "spdnet_jstars"
+run_id    = JSTARS25
+sha       = "db8ed85"
+run_date  = "2026-12-14"
+seed      = "100 tirages"
+embed_npy = false
+
+[figures.gpr-donnees]
+exp       = "spdnet_jstars"
+run_id    = JSTARS25
+sha       = "db8ed85"
+run_date  = "2026-12-14"
+seed      = "100 tirages"
 embed_npy = false
