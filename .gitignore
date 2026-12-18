@@ -55,3 +55,6 @@ data/hyperspectral/
 
 # Published ECML23 code, checked out by 3-learning/graph_factor/convergence/main.py
 data/graphs/graphfactormodel-*/
+
+# EEG recording fetched by 4-deeplearning/eeg_covariance on first use
+data/eeg/

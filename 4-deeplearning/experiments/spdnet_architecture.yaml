@@ -1,0 +1,16 @@
+name: spdnet_architecture
+description: One covariance of Salinas followed through a small trained SPDnet, and three windows with their predicted probabilities
+path: 4-deeplearning/architecture_figure
+executable: 4-deeplearning/architecture_figure/main.py
+executable_command: uv run python
+tags:
+  - deeplearning
+  - spdnet
+  - illustration
+actions:
+  - register:
+      name: register
+      executable: register_latex.py
+      executable_command: uv run python
+      description: Stage a chosen figure to hdr_exports/ for the LaTeX dissertation
+group: "Deep learning · SPDnet"
