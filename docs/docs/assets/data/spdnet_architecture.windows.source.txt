@@ -1,0 +1,1 @@
+results/spdnet_architecture/run_96/architecture.npz

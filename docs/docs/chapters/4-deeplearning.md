@@ -11,11 +11,17 @@ chapters share.
 
 ## Data
 
-All four experiments here are simulated — nothing to download.
+`spdnet_architecture` and `spdnet_eeg_covariance` download what they need on
+first run: the Salinas hyperspectral scene into `data/hyperspectral/`, and one
+recording of the
+[EEG Motor Movement/Imagery Dataset](https://physionet.org/content/eegmmidb/1.0.0/)
+(PhysioNet) into `data/eeg/`. `spdnet_batchnorm_cost`, `spdnet_reeig_spectrum`,
+`spdnet_stiefel_aggregation` and `spdnet_wishart_model` are simulated.
 
-The published versions of this work also used real datasets (HDM05, HyperLeaf,
-Rices90, and EEG recordings). Those are not redistributable, so the experiments
-that used them are not part of this repository.
+The other pages either read back results computed elsewhere (`spdnet_benchmark`,
+`spdnet_federated`, `spdnet_jstars`) or need HDM05 and HyperLeaf, which are not
+distributed with this repository. The ground-penetrating radar images behind
+`spdnet_jstars` are not public.
 
 ## Caveats
 
@@ -37,6 +43,17 @@ Use `--device cpu` or `--device cuda`.
 <div class="exp-grid">
 <div class="exp-card">
 <div class="exp-card-head">
+<div class="exp-name">spdnet_architecture</div>
+<span class="exp-results-badge">Results available</span>
+</div>
+<div class="exp-desc">One covariance of Salinas followed through a small trained SPDnet, and three windows with their predicted probabilities</div>
+<div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">illustration</span></div>
+<div class="exp-run"><code>uv run python 4-deeplearning/architecture_figure/main.py</code></div>
+<a class="exp-details-link" href="../../experiments/spdnet_architecture/">Parameters &amp; details →</a>
+</div>
+
+<div class="exp-card">
+<div class="exp-card-head">
 <div class="exp-name">spdnet_batchnorm_cost</div>
 <span class="exp-results-badge">Results available</span>
 </div>
@@ -55,6 +72,17 @@ Use `--device cpu` or `--device cuda`.
 <div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">spdnet</span><span class="exp-tag">batchnorm</span><span class="exp-tag">benchmark</span></div>
 <div class="exp-run"><code>uv run python 4-deeplearning/benchmark_e1/collect_e1.py &lt;E1 dir&gt; &lt;out dir&gt;</code></div>
 <a class="exp-details-link" href="../../experiments/spdnet_benchmark/">Parameters &amp; details →</a>
+</div>
+
+<div class="exp-card">
+<div class="exp-card-head">
+<div class="exp-name">spdnet_eeg_covariance</div>
+<span class="exp-results-badge">Results available</span>
+</div>
+<div class="exp-desc">Covariance of one EEG trial of PhysioNet's motor imagery data set, next to the electrodes it was recorded on</div>
+<div class="exp-tags"><span class="exp-tag">deeplearning</span><span class="exp-tag">eeg</span><span class="exp-tag">illustration</span></div>
+<div class="exp-run"><code>uv run --with mne python 4-deeplearning/eeg_covariance/main.py</code></div>
+<a class="exp-details-link" href="../../experiments/spdnet_eeg_covariance/">Parameters &amp; details →</a>
 </div>
 
 <div class="exp-card">

@@ -24,8 +24,8 @@ METHODS = ["scnn", "rrt", "rft", "rcnet", "srcnet"]  # box positions 0..4
 COLOURS = {"steelblue": "scnn", "darkorange": "rrt", "forestgreen": "rft",
            "crimson": "rcnet", "mediumpurple": "srcnet"}
 SCENARIOS = {"elv": "A", "frq": "B", "grd": "C", "sand": "D"}
-TITLES = {"A": "A. hauteur du radar", "B": "B. fréquence", "C": "C. gravier sec contre gravier",
-          "D": "D. sable humide contre sable sec"}
+TITLES = {"A": "A. hauteur du radar", "B": "B. fréquence", "C": "C. gravier sec contre humide",
+          "D": "D. sable humide contre sec"}
 NUM = r"-?[0-9.]+(?:e-?[0-9]+)?"
 
 

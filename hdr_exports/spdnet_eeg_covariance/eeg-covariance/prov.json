@@ -1,0 +1,31 @@
+{
+  "args": {
+    "storage_path": "results/spdnet_eeg_covariance/run_97",
+    "data_path": "data/eeg",
+    "trial": 0,
+    "duration": 4.0,
+    "low": 8.0,
+    "high": 32.0,
+    "shown": 1.0,
+    "threshold": 0.55,
+    "seed": 0
+  },
+  "commands": [
+    {
+      "cmd": "uv run --with mne python 4-deeplearning/eeg_covariance/main.py --data_path <data>/eeg",
+      "commit": "3ca106e95eae7f26a470535e2f93a513b1a0a45c"
+    }
+  ],
+  "hdr": {
+    "id": "eeg-covariance",
+    "exp": "spdnet_eeg_covariance",
+    "run_id": 97,
+    "commit_sha": "3ca106e95eae7f26a470535e2f93a513b1a0a45c",
+    "sha_short": "3ca106e",
+    "run_date": "2026-12-18",
+    "run_month": "2026-12",
+    "registered_at": "2026-12-18T14:49:32Z",
+    "seed": "deterministic",
+    "embed_npy": false
+  }
+}

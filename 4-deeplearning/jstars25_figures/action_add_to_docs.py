@@ -38,7 +38,7 @@ style(fig, height=460, xaxis=axis("fraction of the base used for training"), xax
 fig.update_layout(legend=dict(orientation="h", y=-.22, x=.5, xanchor="center"), margin=dict(b=100))
 export(fig, name, "donnees", source=run_dir / "gpr-donnees" / "ratio.dat")
 
-SCENARIOS = {"A": "A. radar height", "B": "B. frequency", "C": "C. dry gravel vs gravel", "D": "D. wet sand vs dry sand"}
+SCENARIOS = {"A": "A. radar height", "B": "B. frequency", "C": "C. dry gravel vs wet gravel", "D": "D. wet sand vs dry sand"}
 box = read(run_dir / "gpr-decalage" / "decalage.dat")
 out = defaultdict(list)
 for q in read(run_dir / "gpr-decalage" / "decalage_atypiques.dat"):

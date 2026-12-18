@@ -1,0 +1,39 @@
+{
+  "args": {
+    "storage_path": "results/spdnet_architecture/run_96",
+    "data_path": "data/hyperspectral",
+    "hidden": [
+      20,
+      12
+    ],
+    "eps": 0.001,
+    "half": 5,
+    "crops": [
+      4,
+      6,
+      14
+    ],
+    "per_class": 150,
+    "epochs": 60,
+    "lr": 0.005,
+    "seed": 42
+  },
+  "commands": [
+    {
+      "cmd": "uv run python 4-deeplearning/architecture_figure/main.py --data_path <data>/hyperspectral",
+      "commit": "3ca106e95eae7f26a470535e2f93a513b1a0a45c"
+    }
+  ],
+  "hdr": {
+    "id": "architecture-spdnet",
+    "exp": "spdnet_architecture",
+    "run_id": 96,
+    "commit_sha": "3ca106e95eae7f26a470535e2f93a513b1a0a45c",
+    "sha_short": "3ca106e",
+    "run_date": "2026-12-18",
+    "run_month": "2026-12",
+    "registered_at": "2026-12-18T14:49:32Z",
+    "seed": "deterministic",
+    "embed_npy": false
+  }
+}

@@ -8,6 +8,11 @@ tags:
   - spdnet
   - illustration
 actions:
+  - add_to_docs:
+      name: add_to_docs
+      executable: 4-deeplearning/architecture_figure/action_add_to_docs.py
+      executable_command: uv run python
+      description: Export the run as Plotly JSON for the documentation site
   - register:
       name: register
       executable: register_latex.py
